@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -100,6 +101,7 @@ fun TasksScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var pendingDelete by remember { mutableStateOf<DsTask?>(null) }
+    var pendingClear by remember { mutableStateOf(false) }
     var filter by rememberSaveable { mutableStateOf(TaskFilter.ALL) }
     val notifications = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -127,6 +129,15 @@ fun TasksScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.nav_tasks)) },
                 actions = {
+                    IconButton(
+                        onClick = { pendingClear = true },
+                        enabled = state.tasks.any { it.status == "finished" },
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Delete,
+                            contentDescription = stringResource(R.string.task_clear_completed),
+                        )
+                    }
                     IconButton(onClick = onSettingsClick) {
                         Icon(
                             imageVector = Icons.Filled.Settings,
@@ -221,6 +232,28 @@ fun TasksScreen(
             onConfirm = {
                 viewModel.delete(task)
                 pendingDelete = null
+            },
+        )
+    }
+
+    if (pendingClear) {
+        val count = state.tasks.count { it.status == "finished" }
+        AlertDialog(
+            onDismissRequest = { pendingClear = false },
+            title = { Text(stringResource(R.string.task_clear_completed)) },
+            text = { Text(stringResource(R.string.task_clear_body, count)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.clearCompleted()
+                        pendingClear = false
+                    },
+                ) { Text(stringResource(R.string.task_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingClear = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
             },
         )
     }

@@ -147,7 +147,7 @@ class DsmClient(
     }
 
     /** Runs pause, resume or delete for the given task ids. */
-    suspend fun taskAction(method: String, ids: List<String>) {
+    suspend fun taskAction(method: String, ids: List<String>, forceComplete: Boolean = false) {
         require(ids.isNotEmpty()) { "No task id given" }
         val entry = apiEntry(API_DS_TASK)
         val params = mutableListOf(
@@ -156,8 +156,26 @@ class DsmClient(
             "method" to method,
             "id" to ids.joinToString(","),
         )
-        if (method == "delete") params += "force_complete" to "false"
+        if (method == "delete") params += "force_complete" to forceComplete.toString()
         decode(post(entry.path, params), JsonObject.serializer())
+    }
+
+    /** Changes the destination folder of one task (Task API v2, method edit). */
+    suspend fun editDestination(id: String, destination: String) {
+        val entry = apiEntry(API_DS_TASK)
+        decode(
+            post(
+                entry.path,
+                listOf(
+                    "api" to API_DS_TASK,
+                    "version" to "2",
+                    "method" to "edit",
+                    "id" to id,
+                    "destination" to destination,
+                ),
+            ),
+            JsonObject.serializer(),
+        )
     }
 
     /** Adds URL tasks (http, ftp, magnet, ...). */

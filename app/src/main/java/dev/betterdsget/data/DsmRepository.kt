@@ -119,10 +119,13 @@ class DsmRepository(
 
     suspend fun tasks(): List<DsTask> = withSession { it.listTasks() }
 
-    suspend fun taskAction(method: String, ids: List<String>) =
-        withSession { it.taskAction(method, ids) }
+    suspend fun taskAction(method: String, ids: List<String>, forceComplete: Boolean = false) =
+        withSession { it.taskAction(method, ids, forceComplete) }
 
     suspend fun taskDetail(id: String) = withSession { it.taskDetail(id) }
+
+    suspend fun editDestination(id: String, destination: String) =
+        withSession { it.editDestination(id, destination) }
 
     suspend fun createTasks(urls: List<String>, destination: String?) =
         withSession { it.createUrlTasks(urls, destination) }

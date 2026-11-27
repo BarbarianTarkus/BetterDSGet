@@ -79,6 +79,31 @@ class TasksViewModel(private val repository: DsmRepository) : ViewModel() {
 
     fun delete(task: DsTask) = act("delete", task.id)
 
+    fun changeDestination(id: String, destination: String) {
+        viewModelScope.launch {
+            runCatching { repository.editDestination(id, destination) }
+            refresh()
+        }
+    }
+
+    /** Ends the download now, keeping the files already fetched (delete with force_complete). */
+    fun finishNow(task: DsTask) {
+        viewModelScope.launch {
+            runCatching { repository.taskAction("delete", listOf(task.id), forceComplete = true) }
+            refresh()
+        }
+    }
+
+    /** Removes every task that has finished, as the NAS "clear completed" action does. */
+    fun clearCompleted() {
+        val ids = state.value.tasks.filter { it.status == "finished" }.map { it.id }
+        if (ids.isEmpty()) return
+        viewModelScope.launch {
+            runCatching { repository.taskAction("delete", ids) }
+            refresh()
+        }
+    }
+
     private fun act(method: String, id: String) {
         viewModelScope.launch {
             runCatching { repository.taskAction(method, listOf(id)) }

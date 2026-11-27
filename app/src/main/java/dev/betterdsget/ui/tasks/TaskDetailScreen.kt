@@ -3,20 +3,24 @@ package dev.betterdsget.ui.tasks
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,12 +40,13 @@ import dev.betterdsget.dsm.api.TaskFile
 import dev.betterdsget.ui.formatBytes
 import dev.betterdsget.ui.formatSpeed
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun TaskDetailScreen(viewModel: TasksViewModel, taskId: String) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val task = state.tasks.firstOrNull { it.id == taskId }
     var pendingDelete by remember { mutableStateOf(false) }
+    var pendingDestination by remember { mutableStateOf(false) }
     var detail by remember(taskId) { mutableStateOf<DsTask?>(null) }
 
     LaunchedEffect(taskId, task?.status) {
@@ -89,7 +94,7 @@ fun TaskDetailScreen(viewModel: TasksViewModel, taskId: String) {
                 )
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when {
                     task.canResume() -> Button(onClick = { viewModel.resume(task) }) {
                         Text(stringResource(R.string.task_resume))
@@ -97,6 +102,14 @@ fun TaskDetailScreen(viewModel: TasksViewModel, taskId: String) {
 
                     task.canPause() -> Button(onClick = { viewModel.pause(task) }) {
                         Text(stringResource(R.string.task_pause))
+                    }
+                }
+                OutlinedButton(onClick = { pendingDestination = true }) {
+                    Text(stringResource(R.string.task_change_destination))
+                }
+                if (task.canPause() || task.canResume()) {
+                    OutlinedButton(onClick = { viewModel.finishNow(task) }) {
+                        Text(stringResource(R.string.task_finish_now))
                     }
                 }
                 OutlinedButton(onClick = { pendingDelete = true }) {
@@ -135,6 +148,47 @@ fun TaskDetailScreen(viewModel: TasksViewModel, taskId: String) {
             },
         )
     }
+
+    if (pendingDestination && task != null) {
+        ChangeDestinationDialog(
+            initial = task.destination.orEmpty(),
+            onDismiss = { pendingDestination = false },
+            onConfirm = { path ->
+                viewModel.changeDestination(task.id, path)
+                pendingDestination = false
+            },
+        )
+    }
+}
+
+@Composable
+private fun ChangeDestinationDialog(
+    initial: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
+    var path by remember { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.task_change_destination)) },
+        text = {
+            OutlinedTextField(
+                value = path,
+                onValueChange = { path = it },
+                singleLine = true,
+                label = { Text(stringResource(R.string.task_info_destination)) },
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onConfirm(path.trim()) },
+                enabled = path.isNotBlank(),
+            ) { Text(stringResource(R.string.settings_save)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        },
+    )
 }
 
 @Composable
