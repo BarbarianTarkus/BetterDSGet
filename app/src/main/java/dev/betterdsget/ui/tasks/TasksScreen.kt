@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -34,6 +35,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -91,6 +93,7 @@ fun TasksScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var pendingDelete by remember { mutableStateOf<DsTask?>(null) }
+    var filter by rememberSaveable { mutableStateOf(TaskFilter.ALL) }
 
     DisposableEffect(Unit) {
         viewModel.setActive(true)
@@ -129,19 +132,37 @@ fun TasksScreen(
                 .padding(innerPadding),
         ) {
             when {
-                state.tasks.isNotEmpty() -> LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 88.dp),
-                ) {
-                    items(state.tasks, key = { it.id }) { task ->
-                        TaskRow(
-                            task = task,
-                            onClick = { onTaskClick(task.id) },
-                            onPause = { viewModel.pause(task) },
-                            onResume = { viewModel.resume(task) },
-                            onDelete = { pendingDelete = task },
+                state.tasks.isNotEmpty() -> Column(modifier = Modifier.fillMaxSize()) {
+                    FilterRow(filter, onFilter = { filter = it })
+                    val visible = state.tasks.filter { task ->
+                        when (filter) {
+                            TaskFilter.ALL -> true
+                            TaskFilter.ACTIVE -> task.canPause() || task.canResume()
+                            TaskFilter.EMULE -> task.type == "emule"
+                        }
+                    }
+                    if (visible.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.tasks_empty),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(24.dp),
                         )
-                        HorizontalDivider()
+                    }
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(bottom = 88.dp),
+                    ) {
+                        items(visible, key = { it.id }) { task ->
+                            TaskRow(
+                                task = task,
+                                onClick = { onTaskClick(task.id) },
+                                onPause = { viewModel.pause(task) },
+                                onResume = { viewModel.resume(task) },
+                                onDelete = { pendingDelete = task },
+                            )
+                            HorizontalDivider()
+                        }
                     }
                 }
 
@@ -183,6 +204,30 @@ fun TasksScreen(
                 pendingDelete = null
             },
         )
+    }
+}
+
+internal enum class TaskFilter(@StringRes val label: Int) {
+    ALL(R.string.filter_all),
+    ACTIVE(R.string.filter_active),
+    EMULE(R.string.filter_emule),
+}
+
+@Composable
+private fun FilterRow(current: TaskFilter, onFilter: (TaskFilter) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        TaskFilter.entries.forEach { option ->
+            FilterChip(
+                selected = option == current,
+                onClick = { onFilter(option) },
+                label = { Text(stringResource(option.label)) },
+            )
+        }
     }
 }
 

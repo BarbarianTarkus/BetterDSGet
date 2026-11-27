@@ -106,8 +106,10 @@
     <string name="rss_updating">Updating…</string>
     <string name="rss_never_updated">Never updated</string>
     <string name="nav_browser">Browser</string>
-    <string name="nav_bt">BT</string>
-    <string name="bt_search">Search</string>
+    <string name="filter_all">All</string>
+    <string name="filter_active">Active</string>
+    <string name="filter_emule">eMule</string>
+    <string name="nav_bt">BT</string>    <string name="bt_search">Search</string>
     <string name="bt_search_hint">Search torrents on the NAS</string>
     <string name="bt_add">Add</string>
     <string name="bt_empty">No results yet</string>
