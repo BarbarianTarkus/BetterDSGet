@@ -154,7 +154,8 @@ class DsmRepository(
     suspend fun btSearchStart(keyword: String): String =
         withSession { it.btSearchStart(keyword) }
 
-    suspend fun btSearchList(taskId: String) = withSession { it.btSearchList(taskId) }
+    suspend fun btSearchList(taskId: String, sortBy: String = "SEEDS", sortDirection: String = "DESC") =
+        withSession { it.btSearchList(taskId, sortBy, sortDirection) }
 
     suspend fun btSearchClean(taskId: String) = withSession { it.btSearchClean(taskId) }
 

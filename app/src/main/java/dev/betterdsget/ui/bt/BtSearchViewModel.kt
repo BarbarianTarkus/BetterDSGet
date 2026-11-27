@@ -27,7 +27,7 @@ class BtSearchViewModel(private val repository: DsmRepository) : ViewModel() {
     private val _state = MutableStateFlow(BtUiState())
     val state = _state.asStateFlow()
 
-    fun search(keyword: String) {
+    fun search(keyword: String, sortBy: String = "SEEDS", ascending: Boolean = false) {
         val query = keyword.trim()
         if (query.isEmpty() || _state.value.searching) return
         viewModelScope.launch {
@@ -37,7 +37,11 @@ class BtSearchViewModel(private val repository: DsmRepository) : ViewModel() {
                 var finished = false
                 var polls = 0
                 while (!finished && polls < MAX_POLLS) {
-                    val list = repository.btSearchList(taskId)
+                    val list = repository.btSearchList(
+                        taskId = taskId,
+                        sortBy = sortBy,
+                        sortDirection = if (ascending) "ASC" else "DESC",
+                    )
                     _state.update { it.copy(results = list?.items.orEmpty()) }
                     finished = list?.finished == true
                     polls++

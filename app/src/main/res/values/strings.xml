@@ -128,4 +128,10 @@
     <string name="browser_bookmarks">Bookmarks</string>
     <string name="browser_no_bookmarks">No bookmarks yet</string>
     <string name="browser_open">Open</string>
+    <string name="bt_sort_seeds">Seeds</string>
+    <string name="bt_sort_size">Size</string>
+    <string name="bt_sort_date">Date</string>
+    <string name="bt_sort_title">Title</string>
+    <string name="bt_sort_ascending">Ascending</string>
+    <string name="bt_sort_descending">Descending</string>
 </resources>

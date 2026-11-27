@@ -1,5 +1,8 @@
 package dev.betterdsget.ui.bt
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -8,9 +11,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -25,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -45,6 +51,14 @@ fun BtSearchScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var keyword by rememberSaveable { mutableStateOf("") }
+    var sortBy by rememberSaveable { mutableStateOf("SEEDS") }
+    var ascending by rememberSaveable { mutableStateOf(false) }
+    var lastQuery by rememberSaveable { mutableStateOf("") }
+
+    fun runSearch(query: String) {
+        lastQuery = query
+        viewModel.search(query, sortBy, ascending)
+    }
 
     LaunchedEffect(state.signedOut) {
         if (state.signedOut) {
@@ -64,22 +78,52 @@ fun BtSearchScreen(
                         singleLine = true,
                         placeholder = { Text(stringResource(R.string.bt_search_hint)) },
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        keyboardActions = KeyboardActions(onSearch = { viewModel.search(keyword) }),
+                        keyboardActions = KeyboardActions(onSearch = { runSearch(keyword) }),
                     )
                 },
                 actions = {
-                    IconButton(onClick = { viewModel.search(keyword) }) {
+                    IconButton(onClick = { runSearch(keyword) }) {
                         Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.bt_search))
                     }
                 },
             )
         },
     ) { inner ->
-        if (state.searching && state.results.isEmpty()) {
-            CircularProgressIndicator(modifier = Modifier.padding(inner).fillMaxSize())
-            return@Scaffold
-        }
-        LazyColumn(modifier = Modifier.fillMaxSize().padding(inner)) {
+        Column(modifier = Modifier.fillMaxSize().padding(inner)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SORT_OPTIONS.forEach { (key, label) ->
+                    FilterChip(
+                        selected = sortBy == key,
+                        onClick = {
+                            sortBy = key
+                            if (lastQuery.isNotBlank()) viewModel.search(lastQuery, key, ascending)
+                        },
+                        label = { Text(stringResource(label)) },
+                    )
+                }
+                IconButton(
+                    onClick = {
+                        ascending = !ascending
+                        if (lastQuery.isNotBlank()) viewModel.search(lastQuery, sortBy, ascending)
+                    },
+                ) {
+                    Icon(
+                        Icons.Filled.ArrowDropDown,
+                        contentDescription = stringResource(
+                            if (ascending) R.string.bt_sort_ascending else R.string.bt_sort_descending,
+                        ),
+                    )
+                }
+            }
+            if (state.searching && state.results.isEmpty()) {
+                CircularProgressIndicator(modifier = Modifier.fillMaxSize())
+                return@Column
+            }
+            LazyColumn(modifier = Modifier.fillMaxSize()) {
             state.error?.let { error ->
                 item {
                     ListItem(
@@ -127,6 +171,14 @@ fun BtSearchScreen(
                     )
                 }
             }
+            }
         }
     }
 }
+
+private val SORT_OPTIONS = listOf(
+    "SEEDS" to R.string.bt_sort_seeds,
+    "SIZE" to R.string.bt_sort_size,
+    "DATE" to R.string.bt_sort_date,
+    "TITLE" to R.string.bt_sort_title,
+)
