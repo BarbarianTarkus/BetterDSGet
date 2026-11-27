@@ -40,6 +40,9 @@
     <string name="login_error_certificate">The NAS certificate changed. Sign in on the NAS and try again.</string>
     <string name="login_error_no_download_station">Download Station is not installed on this NAS</string>
     <string name="login_error_server">The NAS rejected the request</string>
+    <string name="login_error_server_code">The NAS rejected the request (code %1$d)</string>
+    <string name="login_show_password">Show</string>
+    <string name="login_hide_password">Hide</string>
 
     <!-- Settings -->
     <string name="settings_server">Server</string>

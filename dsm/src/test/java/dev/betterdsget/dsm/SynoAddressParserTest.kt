@@ -28,7 +28,9 @@ class SynoAddressParserTest {
     @Test
     fun ipv6IsBracketed() {
         assertEquals("https://[fe80::1]:5001", SynoAddressParser.parse("fe80::1").baseUrl)
-        assertEquals("https://[fe80::1]:5000", SynoAddressParser.parse("[fe80::1]:5000").baseUrl)
+        // A typed 5000 means plain HTTP, unless the scheme says otherwise.
+        assertEquals("http://[fe80::1]:5000", SynoAddressParser.parse("[fe80::1]:5000").baseUrl)
+        assertEquals("https://[fe80::1]:5000", SynoAddressParser.parse("https://[fe80::1]:5000").baseUrl)
     }
 
     @Test
@@ -40,5 +42,16 @@ class SynoAddressParserTest {
     @Test
     fun whitespaceIsIgnored() {
         assertEquals("https://nas.local:5001", SynoAddressParser.parse("  nas.local  ").baseUrl)
+    }
+
+    @Test
+    fun typedDsmPortDecidesScheme() {
+        assertEquals("https://192.168.1.129:5001", SynoAddressParser.parse("192.168.1.129:5001", secure = false).baseUrl)
+        assertEquals("http://nas.local:5000", SynoAddressParser.parse("nas.local:5000", secure = true).baseUrl)
+        assertEquals("https://nas.local:8001", SynoAddressParser.parse("nas.local:8001", secure = false).baseUrl)
+        // An explicit scheme still wins, and a non-standard port keeps the toggle.
+        assertEquals("http://nas.local:5001", SynoAddressParser.parse("http://nas.local:5001").baseUrl)
+        assertEquals("https://nas.local:4433", SynoAddressParser.parse("nas.local:4433").baseUrl)
+        assertEquals("http://nas.local:4433", SynoAddressParser.parse("nas.local:4433", secure = false).baseUrl)
     }
 }

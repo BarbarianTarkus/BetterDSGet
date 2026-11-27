@@ -21,10 +21,14 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
@@ -34,6 +38,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -123,13 +128,31 @@ fun LoginScreen(onLoggedIn: () -> Unit) {
                     ),
                 )
 
+                var passwordVisible by remember { mutableStateOf(false) }
                 OutlinedTextField(
                     value = state.password,
                     onValueChange = { value -> viewModel.edit { it.copy(password = value) } },
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text(stringResource(R.string.login_password)) },
                     singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
+                    visualTransformation = if (passwordVisible) {
+                        VisualTransformation.None
+                    } else {
+                        PasswordVisualTransformation()
+                    },
+                    trailingIcon = {
+                        TextButton(onClick = { passwordVisible = !passwordVisible }) {
+                            Text(
+                                stringResource(
+                                    if (passwordVisible) {
+                                        R.string.login_hide_password
+                                    } else {
+                                        R.string.login_show_password
+                                    },
+                                ),
+                            )
+                        }
+                    },
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Password,
                         imeAction = if (state.otpRequired) ImeAction.Next else ImeAction.Done,
@@ -174,7 +197,9 @@ fun LoginScreen(onLoggedIn: () -> Unit) {
 
                 state.error?.let { message ->
                     Text(
-                        text = stringResource(message),
+                        text = state.errorCode
+                            ?.let { stringResource(message, it) }
+                            ?: stringResource(message),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error,
                     )

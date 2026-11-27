@@ -49,12 +49,13 @@ object SynoAddressParser {
 
         val host: String
         val port: Int
+        var explicitPort: Int? = null
         when {
             authority.startsWith("[") -> {
                 val end = authority.indexOf(']')
                 host = authority.substring(1, end)
-                port = authority.substring(end + 1).removePrefix(":").toIntOrNull()
-                    ?: defaultPort(isSecure)
+                explicitPort = authority.substring(end + 1).removePrefix(":").toIntOrNull()
+                port = explicitPort ?: defaultPort(isSecure)
             }
 
             authority.count { it == ':' } > 1 -> {
@@ -65,13 +66,18 @@ object SynoAddressParser {
             else -> {
                 val separator = authority.lastIndexOf(':')
                 host = if (separator >= 0) authority.substring(0, separator) else authority
-                port = if (separator >= 0) {
+                explicitPort = if (separator >= 0) {
                     authority.substring(separator + 1).toIntOrNull()?.takeIf { it in 1..65535 }
-                        ?: defaultPort(isSecure)
                 } else {
-                    defaultPort(isSecure)
+                    null
                 }
+                port = explicitPort ?: defaultPort(isSecure)
             }
+        }
+
+        // A typed DSM port beats the toggle: 5001/8001 mean HTTPS, 5000/8000 mean HTTP.
+        if (schemeSeparator <= 0) {
+            secureForPort(explicitPort)?.let { isSecure = it }
         }
 
         return SynoAddress(
@@ -83,4 +89,10 @@ object SynoAddressParser {
     }
 
     private fun defaultPort(secure: Boolean) = if (secure) DEFAULT_HTTPS_PORT else DEFAULT_HTTP_PORT
+
+    private fun secureForPort(port: Int?): Boolean? = when (port) {
+        DEFAULT_HTTPS_PORT, SRM_HTTPS_PORT -> true
+        DEFAULT_HTTP_PORT, SRM_HTTP_PORT -> false
+        else -> null
+    }
 }

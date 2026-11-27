@@ -31,6 +31,7 @@ data class LoginUiState(
     val otpRequired: Boolean = false,
     val busy: Boolean = false,
     @StringRes val error: Int? = null,
+    val errorCode: Int? = null,
     val done: Boolean = false,
 ) {
     val canSubmit: Boolean
@@ -81,7 +82,7 @@ class LoginViewModel(
             return
         }
 
-        _state.update { it.copy(busy = true, error = null) }
+        _state.update { it.copy(busy = true, error = null, errorCode = null) }
         viewModelScope.launch {
             try {
                 val did = repository.connect(
@@ -109,6 +110,7 @@ class LoginViewModel(
                         busy = false,
                         otpRequired = it.otpRequired || e.isOtpRequired(),
                         error = e.toMessage(),
+                        errorCode = e.toErrorCode(),
                     )
                 }
             }
@@ -117,6 +119,9 @@ class LoginViewModel(
 
     private fun Exception.isOtpRequired(): Boolean =
         this is DsmException && code in OTP_CODES
+
+    private fun Exception.toErrorCode(): Int? =
+        (this as? DsmException)?.code?.takeIf { it !in MAPPED_CODES }
 
     private fun Exception.toMessage(): Int {
         if (generateSequence(this as Throwable) { it.cause }.any { it is CertificateChangedException }) {
@@ -137,7 +142,7 @@ class LoginViewModel(
                 -> R.string.login_error_password_expired
 
                 DsmException.AUTH_ACCOUNT_LOCKED -> R.string.login_error_account_locked
-                else -> R.string.login_error_server
+                else -> R.string.login_error_server_code
             }
 
             is SSLException -> R.string.login_error_certificate
@@ -148,5 +153,17 @@ class LoginViewModel(
 
     private companion object {
         val OTP_CODES = setOf(DsmException.AUTH_OTP_REQUIRED, DsmException.AUTH_OTP_ENFORCED)
+        val MAPPED_CODES = setOf(
+            DsmException.AUTH_INVALID_CREDENTIALS,
+            DsmException.AUTH_ACCOUNT_DISABLED,
+            DsmException.AUTH_NO_PERMISSION,
+            DsmException.AUTH_OTP_REQUIRED,
+            DsmException.AUTH_OTP_INVALID,
+            DsmException.AUTH_OTP_ENFORCED,
+            DsmException.AUTH_TOO_MANY_ATTEMPTS,
+            DsmException.AUTH_PASSWORD_EXPIRED,
+            DsmException.AUTH_MUST_CHANGE_PASSWORD,
+            DsmException.AUTH_ACCOUNT_LOCKED,
+        )
     }
 }
