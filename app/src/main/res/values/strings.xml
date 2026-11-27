@@ -105,4 +105,18 @@
     <string name="rss_update_all">Update all</string>
     <string name="rss_updating">Updating…</string>
     <string name="rss_never_updated">Never updated</string>
+    <string name="nav_browser">Browser</string>
+    <string name="nav_bt">BT</string>
+    <string name="bt_search">Search</string>
+    <string name="bt_search_hint">Search torrents on the NAS</string>
+    <string name="bt_add">Add</string>
+    <string name="bt_empty">No results yet</string>
+    <string name="bt_empty_hint">Search a keyword to look through the NAS built-in indexes</string>
+    <string name="bt_searching">Searching…</string>
+    <string name="browser_address_hint">Search or enter address</string>
+    <string name="browser_go">Go</string>
+    <string name="browser_add_bookmark">Bookmark this page</string>
+    <string name="browser_bookmarks">Bookmarks</string>
+    <string name="browser_no_bookmarks">No bookmarks yet</string>
+    <string name="browser_open">Open</string>
 </resources>

@@ -45,6 +45,9 @@ class DsmClientTest {
             }
             "/webapi/DownloadStation/task.cgi" -> TaskListJson
             "/webapi/entry.cgi" -> when {
+                body.contains("api=SYNO.DownloadStation.BTSearch") && body.contains("method=start") -> BtStartJson
+                body.contains("api=SYNO.DownloadStation.BTSearch") && body.contains("method=list") -> BtListJson
+                body.contains("api=SYNO.DownloadStation.BTSearch") -> """{"success":true}"""
                 body.contains("api=SYNO.DownloadStation.Schedule") -> ScheduleJson
                 body.contains("method=getconfig") -> ConfigJson
                 body.contains("method=getinfo") -> """{"success":true,"data":{"version":3,"version_string":"3.10.1","is_manager":true}}"""
@@ -53,6 +56,28 @@ class DsmClientTest {
             else -> """{"success":true,"data":{}}"""
         }
     }
+
+    @Test
+    fun `bt search starts polls and cleans`() = runTest {
+        client.loadApiInfo()
+        client.login(account = "nas", password = "secret", otp = null, trustDevice = true, deviceId = null, deviceName = "Pixel")
+
+        val taskId = client.btSearchStart("ubuntu")
+        val list = client.btSearchList(taskId)
+        client.btSearchClean(taskId)
+
+        assertEquals("btsearch_mock", taskId)
+        assertTrue(list!!.finished)
+        assertEquals("Ubuntu 24.04", list.items.single().title)
+        val start = requestBodies.first { it.contains("method=start") }
+        val poll = requestBodies.first { it.contains("method=list") && it.contains("BTSearch") }
+        assertTrue(start.contains("keyword=ubuntu"))
+        assertTrue(poll.contains("taskid=btsearch_mock"))
+        assertTrue(poll.contains("sort_by=SEEDS"))
+    }
+
+    private val BtStartJson = """{"success":true,"data":{"taskid":"btsearch_mock"}}"""
+    private val BtListJson = """{"success":true,"data":{"taskid":"btsearch_mock","finished":true,"offset":0,"total":1,"items":[{"id":"bt_1","title":"Ubuntu 24.04","size":"5.9 GB","seeds":812,"leechs":34,"date":"2026-04-25","module_title":"Mock","download_uri":"magnet:?xt=urn:btih:1","external_link":""}]}}"""
 
     @Test
     fun `probe then login returns the device token`() = runTest {
@@ -206,7 +231,8 @@ class DsmClientTest {
                 "SYNO.Core.Desktop.Timeout":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
                 "SYNO.DownloadStation.Task":{"path":"DownloadStation/task.cgi","minVersion":1,"maxVersion":3},
             "SYNO.DownloadStation.Schedule":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
-            "SYNO.DownloadStation2.Task":{"path":"entry.cgi","minVersion":1,"maxVersion":1}
+            "SYNO.DownloadStation2.Task":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
+                "SYNO.DownloadStation.BTSearch":{"path":"entry.cgi","minVersion":1,"maxVersion":1}
             }}"""
         }
 }

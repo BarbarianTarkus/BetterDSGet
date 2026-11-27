@@ -146,6 +146,13 @@ class DsmRepository(
 
     suspend fun updateRssFeed(id: String?) = withSession { it.updateRssFeed(id) }
 
+    suspend fun btSearchStart(keyword: String): String =
+        withSession { it.btSearchStart(keyword) }
+
+    suspend fun btSearchList(taskId: String) = withSession { it.btSearchList(taskId) }
+
+    suspend fun btSearchClean(taskId: String) = withSession { it.btSearchClean(taskId) }
+
     suspend fun signOut() {
         runCatching { client?.logout() }
         client = null

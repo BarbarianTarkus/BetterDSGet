@@ -1,6 +1,8 @@
 package dev.betterdsget.dsm
 
 import dev.betterdsget.dsm.api.ApiEntry
+import dev.betterdsget.dsm.api.BtListData
+import dev.betterdsget.dsm.api.BtStartData
 import dev.betterdsget.dsm.api.AuthParams
 import dev.betterdsget.dsm.api.DsConfig
 import dev.betterdsget.dsm.api.DsInfo
@@ -317,6 +319,53 @@ class DsmClient(
     private fun apiEntry(name: String): ApiEntry =
         apis[name] ?: throw DsmException(103, "$name is not supported by this NAS")
 
+    /**
+     * BT search runs on the NAS: start a keyword search, then poll [btSearchList] with
+     * the returned task id. Results carry a download_uri Download Station can take.
+     */
+    suspend fun btSearchStart(keyword: String): String {
+        val entry = apiEntry(API_DS_BTSEARCH)
+        val data = decode(
+            post(entry.path, listOf("api" to API_DS_BTSEARCH, "version" to "1", "method" to "start", "keyword" to keyword)),
+            BtStartData.serializer(),
+        )
+        return data?.taskid?.takeIf { it.isNotBlank() } ?: throw DsmException(0, "Search did not start")
+    }
+
+    suspend fun btSearchList(
+        taskId: String,
+        sortBy: String = "SEEDS",
+        sortDirection: String = "DESC",
+        offset: Int = 0,
+        limit: Int = 100,
+    ): BtListData? {
+        val entry = apiEntry(API_DS_BTSEARCH)
+        return decode(
+            post(
+                entry.path,
+                listOf(
+                    "api" to API_DS_BTSEARCH,
+                    "version" to "1",
+                    "method" to "list",
+                    "taskid" to taskId,
+                    "sort_by" to sortBy,
+                    "sort_direction" to sortDirection,
+                    "offset" to offset.toString(),
+                    "limit" to limit.toString(),
+                ),
+            ),
+            BtListData.serializer(),
+        )
+    }
+
+    suspend fun btSearchClean(taskId: String) {
+        val entry = apiEntry(API_DS_BTSEARCH)
+        decode(
+            post(entry.path, listOf("api" to API_DS_BTSEARCH, "version" to "1", "method" to "clean", "taskid" to taskId)),
+            JsonObject.serializer(),
+        )
+    }
+
     private suspend fun post(path: String, params: List<Pair<String, String>>): String =
         withContext(Dispatchers.IO) {
             val body = FormBody.Builder().apply {
@@ -354,6 +403,7 @@ class DsmClient(
         const val API_DS_TASK = "SYNO.DownloadStation.Task"
         const val API_DS_RSS_SITE = "SYNO.DownloadStation.RSS.Site"
         const val API_DS_RSS_FEED = "SYNO.DownloadStation.RSS.Feed"
+        const val API_DS_BTSEARCH = "SYNO.DownloadStation.BTSearch"
         const val TASK_API_VERSION = 1
     }
 }

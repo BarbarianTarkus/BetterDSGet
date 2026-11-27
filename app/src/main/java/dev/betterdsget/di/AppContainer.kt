@@ -1,6 +1,7 @@
 package dev.betterdsget.di
 
 import android.content.Context
+import dev.betterdsget.data.BookmarkStore
 import dev.betterdsget.data.DsmRepository
 import dev.betterdsget.data.ProfileStore
 import kotlinx.coroutines.CoroutineScope
@@ -15,6 +16,8 @@ class AppContainer(
     deviceName: String,
 ) {
     val profileStore = ProfileStore(context)
+
+    val bookmarks = BookmarkStore(context)
 
     val dsmRepository = DsmRepository(profileStore, deviceName)
 }

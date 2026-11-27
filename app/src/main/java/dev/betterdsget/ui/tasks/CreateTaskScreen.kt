@@ -38,14 +38,14 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 
 @Serializable
-data object CreateTaskKey : NavKey
+data class CreateTaskKey(val link: String? = null) : NavKey
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CreateTaskScreen(viewModel: TasksViewModel, onDone: () -> Unit) {
+fun CreateTaskScreen(viewModel: TasksViewModel, initialLink: String? = null, onDone: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var urls by remember { mutableStateOf("") }
+    var urls by remember { mutableStateOf(initialLink.orEmpty()) }
     var destination by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }

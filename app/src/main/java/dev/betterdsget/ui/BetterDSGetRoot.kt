@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -32,6 +34,12 @@ import dev.betterdsget.BetterDSGetApplication
 import dev.betterdsget.R
 import dev.betterdsget.data.Profile
 import dev.betterdsget.di.AppContainer
+import dev.betterdsget.ui.browser.BrowserKey
+import dev.betterdsget.ui.bt.BtSearchKey
+import dev.betterdsget.ui.bt.BtSearchScreen
+import dev.betterdsget.ui.bt.BtSearchViewModel
+import dev.betterdsget.ui.browser.BrowserScreen
+import dev.betterdsget.ui.browser.BrowserState
 import dev.betterdsget.ui.login.LoginKey
 import dev.betterdsget.ui.login.LoginScreen
 import dev.betterdsget.ui.rss.RssKey
@@ -93,11 +101,16 @@ private fun AppNav(
     val scope = rememberCoroutineScope()
     val tasksViewModel: TasksViewModel = viewModel { TasksViewModel(container.dsmRepository) }
     val rssViewModel: RssViewModel = viewModel { RssViewModel(container.dsmRepository) }
+    val btViewModel: BtSearchViewModel = viewModel { BtSearchViewModel(container.dsmRepository) }
+    val context = LocalContext.current
+    val browser = remember {
+        BrowserState(context) { link -> backStack.add(CreateTaskKey(link)) }
+    }
 
     Scaffold(
         bottomBar = {
             val tab = backStack.lastOrNull()
-            if (tab is TasksKey || tab is RssKey || tab is SettingsKey) {
+            if (tab is TasksKey || tab is BtSearchKey || tab is RssKey || tab is BrowserKey || tab is SettingsKey) {
                 NavigationBar {
                     NavigationBarItem(
                         selected = tab is TasksKey,
@@ -106,10 +119,22 @@ private fun AppNav(
                         label = { Text(stringResource(R.string.nav_tasks)) },
                     )
                     NavigationBarItem(
+                        selected = tab is BtSearchKey,
+                        onClick = { backStack.jumpTo(BtSearchKey) },
+                        icon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                        label = { Text(stringResource(R.string.nav_bt)) },
+                    )
+                    NavigationBarItem(
                         selected = tab is RssKey,
                         onClick = { backStack.jumpTo(RssKey) },
                         icon = { Icon(Icons.Filled.Refresh, contentDescription = null) },
                         label = { Text(stringResource(R.string.nav_rss)) },
+                    )
+                    NavigationBarItem(
+                        selected = tab is BrowserKey,
+                        onClick = { backStack.jumpTo(BrowserKey) },
+                        icon = { Icon(Icons.Filled.Menu, contentDescription = null) },
+                        label = { Text(stringResource(R.string.nav_browser)) },
                     )
                     NavigationBarItem(
                         selected = tab is SettingsKey,
@@ -130,7 +155,6 @@ private fun AppNav(
             entry<LoginKey> {
                 LoginScreen(
                     onLoggedIn = {
-                        android.util.Log.w("BetterDSGet", "onLoggedIn")
                         backStack.clear()
                         backStack.add(TasksKey)
                     },
@@ -146,9 +170,8 @@ private fun AppNav(
                     viewModel = tasksViewModel,
                     onTaskClick = { taskId -> backStack.add(TaskDetailKey(taskId)) },
                     onSettingsClick = { backStack.add(SettingsKey) },
-                    onCreateClick = { backStack.add(CreateTaskKey) },
+                    onCreateClick = { backStack.add(CreateTaskKey()) },
                     onSignedOut = {
-                        android.util.Log.w("BetterDSGet", "tasks onSignedOut")
                         backStack.clear()
                         backStack.add(LoginKey)
                     },
@@ -168,9 +191,10 @@ private fun AppNav(
                 ServerSettingsScreen(serverViewModel)
             }
 
-            entry<CreateTaskKey> {
+            entry<CreateTaskKey> { key ->
                 CreateTaskScreen(
                     viewModel = tasksViewModel,
+                    initialLink = key.link,
                     onDone = { backStack.removeLastOrNull() },
                 )
             }
@@ -193,11 +217,25 @@ private fun AppNav(
                 RssScreen(
                     viewModel = rssViewModel,
                     onSignedOut = {
-                        android.util.Log.w("BetterDSGet", "tasks onSignedOut")
                         backStack.clear()
                         backStack.add(LoginKey)
                     },
                 )
+            }
+
+            entry<BtSearchKey> {
+                BtSearchScreen(
+                    viewModel = btViewModel,
+                    onAdd = { link -> backStack.add(CreateTaskKey(link)) },
+                    onSignedOut = {
+                        backStack.clear()
+                        backStack.add(LoginKey)
+                    },
+                )
+            }
+
+            entry<BrowserKey> {
+                BrowserScreen(browser = browser, bookmarks = container.bookmarks)
             }
         },
         )
