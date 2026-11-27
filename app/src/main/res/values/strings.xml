@@ -78,5 +78,23 @@
     <!-- Settings -->
     <string name="settings_server">Server</string>
     <string name="settings_account">Account</string>
+    <string name="settings_server_title">Download Station</string>
+    <string name="settings_ds_version">Download Station %1$s</string>
+    <string name="settings_speed_limits">Speed limits</string>
+    <string name="settings_kbps">KB/s. 0 means unlimited.</string>
+    <string name="settings_unlimited">Unlimited</string>
+    <string name="settings_bt_down">BT download limit</string>
+    <string name="settings_bt_up">BT upload limit</string>
+    <string name="settings_http_down">HTTP download limit</string>
+    <string name="settings_ftp_down">FTP download limit</string>
+    <string name="settings_nzb_down">NZB download limit</string>
+    <string name="settings_emule_down">eMule download limit</string>
+    <string name="settings_emule_up">eMule upload limit</string>
+    <string name="settings_destination">Default destination</string>
+    <string name="settings_destination_hint">NAS folder, e.g. /volume1/downloads</string>
+    <string name="settings_schedule_enabled">Download schedule enabled</string>
+    <string name="settings_emule_enabled">eMule enabled</string>
+    <string name="settings_save">Save</string>
+    <string name="settings_saved">Saved</string>
     <string name="settings_sign_out">Sign out</string>
 </resources>

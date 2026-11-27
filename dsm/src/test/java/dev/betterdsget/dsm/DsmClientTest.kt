@@ -44,6 +44,12 @@ class DsmClientTest {
                 authResponse
             }
             "/webapi/DownloadStation/task.cgi" -> TaskListJson
+            "/webapi/entry.cgi" -> when {
+                body.contains("api=SYNO.DownloadStation.Schedule") -> ScheduleJson
+                body.contains("method=getconfig") -> ConfigJson
+                body.contains("method=getinfo") -> """{"success":true,"data":{"version":3,"version_string":"3.10.1","is_manager":true}}"""
+                else -> """{"success":true,"data":{}}"""
+            }
             else -> """{"success":true,"data":{}}"""
         }
     }
@@ -85,6 +91,34 @@ class DsmClientTest {
         val failure = runCatching { client.loadApiInfo() }.exceptionOrNull()
 
         assertTrue(failure is DownloadStationMissingException)
+    }
+
+    @Test
+    fun `config decodes limits and destination`() = runTest {
+        client.loadApiInfo()
+        val config = client.config()
+        assertEquals(1000, config?.bt_max_download)
+        assertEquals(2000, config?.http_max_download)
+        assertEquals("downloads", config?.default_destination)
+        assertTrue(requestBodies.last().contains("additional=transfer%2Cfile"))
+    }
+
+    @Test
+    fun `schedule decodes both flags`() = runTest {
+        client.loadApiInfo()
+        val schedule = client.schedule()
+        assertEquals(false, schedule?.enabled)
+        assertEquals(true, schedule?.emule_enabled)
+    }
+
+    @Test
+    fun `set server config sends the key at version 2`() = runTest {
+        client.loadApiInfo()
+        client.setServerConfig("bt_max_download", "4096")
+        val body = requestBodies.last()
+        assertTrue(body.contains("method=setserverconfig"))
+        assertTrue(body.contains("version=2"))
+        assertTrue(body.contains("bt_max_download=4096"))
     }
 
     @Test
@@ -135,6 +169,16 @@ class DsmClientTest {
 
     private var withoutDownloadStation = false
 
+    private val ConfigJson =
+        """{"success":true,"data":{"bt_max_download":1000,"bt_max_upload":500,
+          "ftp_max_download":0,"http_max_download":2000,"nzb_max_download":0,
+          "emule_max_download":0,"emule_max_upload":0,
+          "default_destination":"downloads","emule_enabled":false,
+          "unzip_service_enabled":true}}"""
+
+    private val ScheduleJson =
+        """{"success":true,"data":{"enabled":false,"emule_enabled":true}}"""
+
     private val TaskListJson = """{"success":true,"data":{"total":1,"offset":0,"tasks":[
         {"id":"dbid_42","title":"ubuntu.iso","type":"bt","status":"downloading","size":10000,
          "additional":{"detail":{"destination":"/volume1/downloads"},
@@ -150,7 +194,8 @@ class DsmClientTest {
                 "SYNO.API.Auth":{"path":"auth.cgi","minVersion":1,"maxVersion":6},
                 "SYNO.DownloadStation.Info":{"path":"entry.cgi","minVersion":1,"maxVersion":8},
                 "SYNO.Core.Desktop.Timeout":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
-                "SYNO.DownloadStation.Task":{"path":"DownloadStation/task.cgi","minVersion":1,"maxVersion":3}
+                "SYNO.DownloadStation.Task":{"path":"DownloadStation/task.cgi","minVersion":1,"maxVersion":3},
+            "SYNO.DownloadStation.Schedule":{"path":"entry.cgi","minVersion":1,"maxVersion":1}
             }}"""
         }
 }

@@ -2,6 +2,9 @@ package dev.betterdsget.dsm
 
 import dev.betterdsget.dsm.api.ApiEntry
 import dev.betterdsget.dsm.api.AuthParams
+import dev.betterdsget.dsm.api.DsConfig
+import dev.betterdsget.dsm.api.DsInfo
+import dev.betterdsget.dsm.api.DsSchedule
 import dev.betterdsget.dsm.api.DsTask
 import dev.betterdsget.dsm.api.Envelope
 import dev.betterdsget.dsm.api.LoginData
@@ -158,8 +161,68 @@ class DsmClient(
         decode(post(entry.path, params), JsonObject.serializer())
     }
 
-    /** One task with its file list. */
-    suspend fun taskDetail(id: String): DsTask? {
+    suspend fun info(): DsInfo? = decode(
+        post(apiEntry(API_DS_INFO).path, listOf("api" to API_DS_INFO, "version" to "1", "method" to "getinfo")),
+        DsInfo.serializer(),
+    )
+
+    suspend fun config(): DsConfig? = decode(
+        post(
+            apiEntry(API_DS_INFO).path,
+            listOf(
+                "api" to API_DS_INFO,
+                "version" to infoVersion().toString(),
+                "method" to "getconfig",
+                "additional" to "transfer,file",
+            ),
+        ),
+        DsConfig.serializer(),
+    )
+
+    suspend fun schedule(): DsSchedule? = decode(
+        post(
+            apiEntry(API_DS_SCHEDULE).path,
+            listOf("api" to API_DS_SCHEDULE, "version" to "1", "method" to "getconfig"),
+        ),
+        DsSchedule.serializer(),
+    )
+
+    /** Writes one Download Station setting, e.g. "bt_max_download" to "0" for unlimited. */
+    suspend fun setServerConfig(key: String, value: String) {
+        decode(
+            post(
+                apiEntry(API_DS_INFO).path,
+                listOf(
+                    "api" to API_DS_INFO,
+                    "version" to infoVersion().toString(),
+                    "method" to "setserverconfig",
+                    key to value,
+                ),
+            ),
+            JsonObject.serializer(),
+        )
+    }
+
+    /** Writes one schedule flag: "enabled" or "emule_enabled", value "yes" or "no". */
+    suspend fun setSchedule(key: String, value: String) {
+        decode(
+            post(
+                apiEntry(API_DS_SCHEDULE).path,
+                listOf(
+                    "api" to API_DS_SCHEDULE,
+                    "version" to "1",
+                    "method" to "setconfig",
+                    key to value,
+                ),
+            ),
+            JsonObject.serializer(),
+        )
+    }
+
+    private fun infoVersion(): Int =
+        apiEntry(API_DS_INFO).maxVersion.coerceAtMost(2).coerceAtLeast(1)
+
+    /** One task with its file list. */    suspend fun taskDetail(id: String): DsTask? {
         val entry = apiEntry(API_DS_TASK)
         val data = decode(
             post(
@@ -212,6 +275,7 @@ class DsmClient(
         const val API_AUTH = "SYNO.API.Auth"
         const val API_DS_INFO = "SYNO.DownloadStation.Info"
         const val API_SESSION_CHECK = "SYNO.Core.Desktop.Timeout"
+        const val API_DS_SCHEDULE = "SYNO.DownloadStation.Schedule"
         const val API_DS_TASK = "SYNO.DownloadStation.Task"
         const val TASK_API_VERSION = 1
     }

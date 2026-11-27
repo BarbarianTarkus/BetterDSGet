@@ -22,6 +22,8 @@ import dev.betterdsget.data.Profile
 import dev.betterdsget.di.AppContainer
 import dev.betterdsget.ui.login.LoginKey
 import dev.betterdsget.ui.login.LoginScreen
+import dev.betterdsget.ui.settings.ServerSettingsScreen
+import dev.betterdsget.ui.settings.ServerSettingsViewModel
 import dev.betterdsget.ui.settings.SettingsScreen
 import dev.betterdsget.ui.tasks.CreateTaskKey
 import dev.betterdsget.ui.tasks.CreateTaskScreen
@@ -37,6 +39,9 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data object SettingsKey : NavKey
+
+@Serializable
+data object ServerSettingsKey : NavKey
 
 private sealed interface ProfileState {
     data object Loading : ProfileState
@@ -110,6 +115,13 @@ private fun AppNav(
                 TaskDetailScreen(viewModel = tasksViewModel, taskId = key.taskId)
             }
 
+            entry<ServerSettingsKey> {
+                val serverViewModel: ServerSettingsViewModel = viewModel {
+                    ServerSettingsViewModel(container.dsmRepository)
+                }
+                ServerSettingsScreen(serverViewModel)
+            }
+
             entry<CreateTaskKey> {
                 CreateTaskScreen(
                     viewModel = tasksViewModel,
@@ -120,6 +132,7 @@ private fun AppNav(
             entry<SettingsKey> {
                 SettingsScreen(
                     profile = profile,
+                    onServerSettings = { backStack.add(ServerSettingsKey) },
                     onSignOut = {
                         scope.launch {
                             container.dsmRepository.signOut()

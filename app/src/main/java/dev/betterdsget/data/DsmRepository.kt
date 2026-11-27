@@ -103,6 +103,18 @@ class DsmRepository(
     suspend fun createTasks(urls: List<String>, destination: String?) =
         withSession { it.createUrlTasks(urls, destination) }
 
+    suspend fun info() = withSession { it.info() }
+
+    suspend fun config() = withSession { it.config() }
+
+    suspend fun schedule() = withSession { it.schedule() }
+
+    suspend fun setServerConfig(key: String, value: String) =
+        withSession { it.setServerConfig(key, value) }
+
+    suspend fun setSchedule(key: String, value: String) =
+        withSession { it.setSchedule(key, value) }
+
     suspend fun signOut() {
         runCatching { client?.logout() }
         client = null

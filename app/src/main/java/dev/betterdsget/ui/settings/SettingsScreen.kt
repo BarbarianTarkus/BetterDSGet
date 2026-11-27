@@ -1,5 +1,6 @@
 package dev.betterdsget.ui.settings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,6 +26,7 @@ import dev.betterdsget.data.Profile
 @Composable
 fun SettingsScreen(
     profile: Profile?,
+    onServerSettings: () -> Unit,
     onSignOut: () -> Unit,
 ) {
     Scaffold(
@@ -45,6 +47,11 @@ fun SettingsScreen(
                         Text(profile.account, style = MaterialTheme.typography.bodyMedium)
                     },
                     overlineContent = { Text(stringResource(R.string.settings_server)) },
+                )
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.settings_server_title)) },
+                    supportingContent = { Text(stringResource(R.string.settings_speed_limits)) },
+                    modifier = Modifier.clickable(onClick = onServerSettings),
                 )
                 HorizontalDivider()
                 OutlinedButton(
