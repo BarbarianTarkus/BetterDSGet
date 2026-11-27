@@ -341,6 +341,22 @@ class DsmClient(
         )?.files.orEmpty()
     }
 
+    /** Adds an RSS site; Download Station creates a feed per site. */
+    suspend fun addRssSite(url: String) {
+        val entry = apiEntry(API_DS_RSS_SITE)
+        decode(
+            post(
+                entry.path,
+                listOf(
+                    "api" to API_DS_RSS_SITE,
+                    "version" to "1",
+                    "method" to "add",
+                    "url" to url,
+                ),
+            ),
+            JsonObject.serializer(),
+        )
+    }
     /** Refreshes one feed, or every feed when [id] is null. */
     suspend fun updateRssFeed(id: String?) {
         val entry = apiEntry(API_DS_RSS_FEED)

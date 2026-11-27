@@ -55,6 +55,23 @@ class RssViewModel(private val repository: DsmRepository) : ViewModel() {
         }
     }
 
+    /** Adds a feed by its site URL, then reloads. */
+    fun addSite(url: String) {
+        val target = url.trim()
+        if (target.isEmpty()) return
+        viewModelScope.launch {
+            _state.update { it.copy(busy = -1, error = null) }
+            try {
+                repository.addRssSite(target)
+                delay()
+                val feeds = repository.rssFeeds()
+                _state.update { it.copy(feeds = feeds, busy = null) }
+            } catch (e: Exception) {
+                _state.update { it.copy(busy = null, error = e.messageRes(), signedOut = e.isSignedOut()) }
+            }
+        }
+    }
+
     /** DSM needs a moment before the last-update stamp reflects the refresh. */
     private suspend fun delay() = kotlinx.coroutines.delay(1_500)
 

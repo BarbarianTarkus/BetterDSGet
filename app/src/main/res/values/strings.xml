@@ -143,4 +143,6 @@
     <string name="folder_pick_title">Choose folder</string>
     <string name="folder_use">Use this folder</string>
     <string name="folder_empty">No sub folders</string>
+    <string name="rss_add_site">Add feed</string>
+    <string name="rss_site_url">Feed or site URL</string>
 </resources>
