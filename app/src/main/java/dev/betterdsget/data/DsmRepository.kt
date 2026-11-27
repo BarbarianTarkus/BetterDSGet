@@ -103,6 +103,9 @@ class DsmRepository(
     suspend fun createTasks(urls: List<String>, destination: String?) =
         withSession { it.createUrlTasks(urls, destination) }
 
+    suspend fun createFileTask(name: String, bytes: ByteArray, destination: String?) =
+        withSession { it.createFileTask(name, bytes, destination) }
+
     suspend fun info() = withSession { it.info() }
 
     suspend fun config() = withSession { it.config() }

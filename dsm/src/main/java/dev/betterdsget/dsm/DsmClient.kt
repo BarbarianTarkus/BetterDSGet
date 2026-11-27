@@ -17,8 +17,11 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import okhttp3.FormBody
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 
 /**
  * Talks the DSM web API over one HTTP client. The client must keep cookies:
@@ -161,6 +164,38 @@ class DsmClient(
         decode(post(entry.path, params), JsonObject.serializer())
     }
 
+    /**
+     * Adds one .torrent or .nzb. DSM names the multipart part after the file, so the
+     * name has to survive: quotes and newlines are dropped.
+     */
+    suspend fun createFileTask(name: String, bytes: ByteArray, destination: String?) {
+        val entry = apiEntry(API_DS2_TASK)
+        val safeName = name.filter { it != '"' && it != '\n' && it != '\r' }.ifBlank { "upload.torrent" }
+        val parts = mutableListOf(
+            "api" to API_DS2_TASK,
+            "version" to entry.maxVersion.coerceAtMost(1).coerceAtLeast(1).toString(),
+            "method" to "create",
+            "type" to "file",
+        )
+        destination?.trim()?.takeIf { it.isNotEmpty() }?.let { parts += "destination" to it }
+        sessionId?.let { parts += "_sid" to it }
+        val body = MultipartBody.Builder().setType(MultipartBody.FORM).apply {
+            parts.forEach { (key, value) -> addFormDataPart(key, value) }
+            addFormDataPart(safeName, safeName, bytes.toRequestBody("application/octet-stream".toMediaType()))
+        }.build()
+        val request = Request.Builder()
+            .url(address.baseUrl + "/webapi/" + entry.path.trimStart('/'))
+            .post(body)
+            .build()
+        withContext(Dispatchers.IO) {
+            http.newCall(request).execute().use { response ->
+                val text = response.body.bytes().toString(Charsets.UTF_8)
+                if (!response.isSuccessful) throw DsmException(-response.code, text.take(200))
+                decode(text, JsonObject.serializer())
+            }
+        }
+    }
+
     suspend fun info(): DsInfo? = decode(
         post(apiEntry(API_DS_INFO).path, listOf("api" to API_DS_INFO, "version" to "1", "method" to "getinfo")),
         DsInfo.serializer(),
@@ -276,6 +311,7 @@ class DsmClient(
         const val API_DS_INFO = "SYNO.DownloadStation.Info"
         const val API_SESSION_CHECK = "SYNO.Core.Desktop.Timeout"
         const val API_DS_SCHEDULE = "SYNO.DownloadStation.Schedule"
+        const val API_DS2_TASK = "SYNO.DownloadStation2.Task"
         const val API_DS_TASK = "SYNO.DownloadStation.Task"
         const val TASK_API_VERSION = 1
     }

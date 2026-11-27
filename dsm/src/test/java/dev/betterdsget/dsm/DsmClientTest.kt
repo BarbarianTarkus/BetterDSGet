@@ -94,6 +94,16 @@ class DsmClientTest {
     }
 
     @Test
+    fun `file task uploads the file as a named multipart part`() = runTest {
+        client.loadApiInfo()
+        client.createFileTask("movie.torrent", byteArrayOf(1, 2, 3), "downloads")
+        val body = requestBodies.last()
+        assertTrue(body.contains("filename=\"movie.torrent\""))
+        assertTrue(body.contains("name=\"destination\""))
+        assertTrue(body.contains("file"))
+    }
+
+    @Test
     fun `config decodes limits and destination`() = runTest {
         client.loadApiInfo()
         val config = client.config()
@@ -195,7 +205,8 @@ class DsmClientTest {
                 "SYNO.DownloadStation.Info":{"path":"entry.cgi","minVersion":1,"maxVersion":8},
                 "SYNO.Core.Desktop.Timeout":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
                 "SYNO.DownloadStation.Task":{"path":"DownloadStation/task.cgi","minVersion":1,"maxVersion":3},
-            "SYNO.DownloadStation.Schedule":{"path":"entry.cgi","minVersion":1,"maxVersion":1}
+            "SYNO.DownloadStation.Schedule":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
+            "SYNO.DownloadStation2.Task":{"path":"entry.cgi","minVersion":1,"maxVersion":1}
             }}"""
         }
 }

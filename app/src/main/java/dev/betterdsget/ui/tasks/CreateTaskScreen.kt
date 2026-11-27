@@ -1,5 +1,8 @@
 package dev.betterdsget.ui.tasks
 
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -18,14 +22,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import dev.betterdsget.R
 import dev.betterdsget.data.NotSignedInException
 import dev.betterdsget.dsm.DsmException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -34,17 +43,41 @@ data object CreateTaskKey : NavKey
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreateTaskScreen(viewModel: TasksViewModel, onDone: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var urls by remember { mutableStateOf("") }
     var destination by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var pickedName by remember { mutableStateOf<String?>(null) }
+    var pickedBytes by remember { mutableStateOf<ByteArray?>(null) }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val name = runCatching {
+                context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                    ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+            }.getOrNull() ?: "upload.torrent"
+            val bytes = withContext(Dispatchers.IO) {
+                context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            }
+            if (bytes == null) {
+                error = "Cannot read that file"
+            } else {
+                pickedName = name
+                pickedBytes = bytes
+            }
+        }
+    }
 
     fun submit() {
-        if (busy || urls.isBlank()) return
+        if (busy) return
+        val file = pickedBytes
+        if (file == null && urls.isBlank()) return
         busy = true
         error = null
-        val list = urls.lines().map { it.trim() }.filter { it.isNotEmpty() }
-        viewModel.create(list, destination) { failure ->
+        val done: (Throwable?) -> Unit = { failure ->
             busy = false
             when {
                 failure == null -> onDone()
@@ -52,6 +85,13 @@ fun CreateTaskScreen(viewModel: TasksViewModel, onDone: () -> Unit) {
                 failure is NotSignedInException -> onDone()
                 else -> error = "Cannot reach the NAS"
             }
+        }
+        val name = pickedName ?: "upload"
+        if (file != null) {
+            viewModel.createFile(name, file, destination, done)
+        } else {
+            val list = urls.lines().map { it.trim() }.filter { it.isNotEmpty() }
+            viewModel.create(list, destination, done)
         }
     }
 
@@ -82,13 +122,25 @@ fun CreateTaskScreen(viewModel: TasksViewModel, onDone: () -> Unit) {
                 supportingText = { Text(stringResource(R.string.task_new_destination_hint)) },
                 singleLine = true,
             )
+            OutlinedButton(
+                onClick = { picker.launch(arrayOf("*/*")) },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.task_new_pick_file))
+            }
+            pickedName?.let {
+                Text(
+                    text = stringResource(R.string.task_new_file_picked, it),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
             error?.let {
                 Text(it, color = MaterialTheme.colorScheme.error)
             }
             Button(
                 onClick = ::submit,
                 modifier = Modifier.fillMaxWidth(),
-                enabled = !busy && urls.isNotBlank(),
+                enabled = !busy && (urls.isNotBlank() || pickedBytes != null),
             ) {
                 Text(stringResource(R.string.task_new_add))
             }

@@ -93,6 +93,17 @@ class TasksViewModel(private val repository: DsmRepository) : ViewModel() {
         }
     }
 
+    /** Adds one .torrent/.nzb; [onResult] gets the failure, or null on success. */
+    fun createFile(name: String, bytes: ByteArray, destination: String?, onResult: (Throwable?) -> Unit) {
+        viewModelScope.launch {
+            val failure = runCatching {
+                repository.createFileTask(name, bytes, destination)
+            }.exceptionOrNull()
+            if (failure == null) refresh()
+            onResult(failure)
+        }
+    }
+
     /** Adds the URLs; [onResult] gets the failure, or null on success. */
     fun create(urls: List<String>, destination: String?, onResult: (Throwable?) -> Unit) {
         viewModelScope.launch {
