@@ -4,6 +4,8 @@ import android.content.Context
 import dev.betterdsget.data.BookmarkStore
 import dev.betterdsget.data.DsmRepository
 import dev.betterdsget.data.ProfileStore
+import dev.betterdsget.data.TaskSummaryStore
+import dev.betterdsget.data.TaskWatchStore
 import kotlinx.coroutines.CoroutineScope
 
 /**
@@ -20,4 +22,8 @@ class AppContainer(
     val bookmarks = BookmarkStore(context)
 
     val dsmRepository = DsmRepository(profileStore, deviceName)
+
+    val taskWatch = TaskWatchStore(context)
+
+    val taskSummary = TaskSummaryStore(context)
 }

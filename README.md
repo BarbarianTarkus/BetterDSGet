@@ -6,7 +6,10 @@ BetterDSGet talks to the DSM Web API directly (address, DDNS or LAN) to manage
 downloads on your NAS: tasks, RSS, BT search, eMule and server settings — in a
 Compose UI built for phones, foldables and tablets.
 
-> Status: early development (M1 login). Not usable yet.
+> Status: working preview. Login (2FA + trusted device), task list and detail,
+> new tasks (links and .torrent/.nzb upload), server settings, RSS, BT search,
+> eMule filter, in-app browser with tap-to-add, bookmarks, background completion
+> notifications and a home screen widget are implemented. Not yet released.
 
 ## Why
 

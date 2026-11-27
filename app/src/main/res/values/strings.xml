@@ -106,6 +106,9 @@
     <string name="rss_updating">Updating…</string>
     <string name="rss_never_updated">Never updated</string>
     <string name="nav_browser">Browser</string>
+    <string name="notification_channel">Download status</string>
+    <string name="notification_finished">Download complete: %1$s</string>
+    <string name="notification_failed">Download failed: %1$s</string>
     <string name="filter_all">All</string>
     <string name="filter_active">Active</string>
     <string name="filter_emule">eMule</string>

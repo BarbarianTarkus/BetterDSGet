@@ -65,6 +65,8 @@ dependencies {
     implementation(libs.navigation3.runtime)
     implementation(libs.navigation3.ui)
     implementation(libs.adaptive.navigation3)
+implementation(libs.work.runtime)
+implementation(libs.glance.appwidget)
 
     debugImplementation(libs.compose.ui.tooling)
 
