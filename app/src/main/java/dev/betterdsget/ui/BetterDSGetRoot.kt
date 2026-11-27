@@ -42,6 +42,9 @@ import dev.betterdsget.ui.browser.BrowserScreen
 import dev.betterdsget.ui.browser.BrowserState
 import dev.betterdsget.ui.login.LoginKey
 import dev.betterdsget.ui.login.LoginScreen
+import dev.betterdsget.ui.rss.RssItemsKey
+import dev.betterdsget.ui.rss.RssItemsScreen
+import dev.betterdsget.ui.rss.RssItemsViewModel
 import dev.betterdsget.ui.rss.RssKey
 import dev.betterdsget.ui.rss.RssScreen
 import dev.betterdsget.ui.rss.RssViewModel
@@ -216,6 +219,23 @@ private fun AppNav(
             entry<RssKey> {
                 RssScreen(
                     viewModel = rssViewModel,
+                    onFeedClick = { feed -> backStack.add(RssItemsKey(feed.id.toString(), feed.title)) },
+                    onSignedOut = {
+                        backStack.clear()
+                        backStack.add(LoginKey)
+                    },
+                )
+            }
+
+            entry<RssItemsKey> { key ->
+                val itemsViewModel: RssItemsViewModel =
+                    viewModel(key = "rss-items-${key.feedId}") {
+                        RssItemsViewModel(container.dsmRepository, key.feedId)
+                    }
+                RssItemsScreen(
+                    viewModel = itemsViewModel,
+                    title = key.title,
+                    onAdd = { link -> backStack.add(CreateTaskKey(link)) },
                     onSignedOut = {
                         backStack.clear()
                         backStack.add(LoginKey)

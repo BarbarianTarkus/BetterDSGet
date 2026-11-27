@@ -1,5 +1,6 @@
 package dev.betterdsget.ui.rss
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -38,6 +39,7 @@ data object RssKey : NavKey
 @Composable
 fun RssScreen(
     viewModel: RssViewModel,
+    onFeedClick: (RssFeed) -> Unit,
     onSignedOut: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -68,7 +70,12 @@ fun RssScreen(
 
                 else -> LazyColumn {
                     items(state.feeds, key = { it.id }) { feed ->
-                        FeedRow(feed = feed, busy = state.busy != null, onUpdate = { viewModel.update(feed.id.toString()) })
+                        FeedRow(
+                            feed = feed,
+                            busy = state.busy != null,
+                            onClick = { onFeedClick(feed) },
+                            onUpdate = { viewModel.update(feed.id.toString()) },
+                        )
                     }
                 }
             }
@@ -77,12 +84,18 @@ fun RssScreen(
 }
 
 @Composable
-private fun FeedRow(feed: RssFeed, busy: Boolean, onUpdate: () -> Unit) {
+private fun FeedRow(
+    feed: RssFeed,
+    busy: Boolean,
+    onClick: () -> Unit,
+    onUpdate: () -> Unit,
+) {
     val updated = feed.last_update.takeIf { it > 0 }
         ?.let { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it * 1000)) }
         ?: stringResource(R.string.rss_never_updated)
 
     ListItem(
+        modifier = Modifier.clickable(onClick = onClick),
         headlineContent = { Text(feed.title) },
         supportingContent = {
             Text(if (feed.is_updating) stringResource(R.string.rss_updating) else updated)

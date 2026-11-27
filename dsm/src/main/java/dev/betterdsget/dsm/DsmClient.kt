@@ -12,6 +12,8 @@ import dev.betterdsget.dsm.api.Envelope
 import dev.betterdsget.dsm.api.LoginData
 import dev.betterdsget.dsm.api.RssFeed
 import dev.betterdsget.dsm.api.RssFeedData
+import dev.betterdsget.dsm.api.RssItem
+import dev.betterdsget.dsm.api.RssItemData
 import dev.betterdsget.dsm.api.RssSite
 import dev.betterdsget.dsm.api.RssSiteData
 import dev.betterdsget.dsm.api.TaskListData
@@ -298,6 +300,23 @@ class DsmClient(
         return decode(
             post(entry.path, listOf("api" to API_DS_RSS_FEED, "version" to "1", "method" to "list")),
             RssFeedData.serializer(),
+        )?.feeds.orEmpty()
+    }
+
+    /** Lists the entries (download links) of one feed. */
+    suspend fun rssFeedItems(feedId: String): List<RssItem> {
+        val entry = apiEntry(API_DS_RSS_FEED)
+        return decode(
+            post(
+                entry.path,
+                listOf(
+                    "api" to API_DS_RSS_FEED,
+                    "version" to "1",
+                    "method" to "list",
+                    "id" to feedId,
+                ),
+            ),
+            RssItemData.serializer(),
         )?.feeds.orEmpty()
     }
 

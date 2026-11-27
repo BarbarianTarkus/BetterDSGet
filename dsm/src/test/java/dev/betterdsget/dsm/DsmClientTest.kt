@@ -45,6 +45,8 @@ class DsmClientTest {
             }
             "/webapi/DownloadStation/task.cgi" -> TaskListJson
             "/webapi/entry.cgi" -> when {
+                body.contains("api=SYNO.DownloadStation.RSS.Feed") &&
+                    body.contains("method=list") -> RssItemsJson
                 body.contains("api=SYNO.DownloadStation.BTSearch") && body.contains("method=start") -> BtStartJson
                 body.contains("api=SYNO.DownloadStation.BTSearch") && body.contains("method=list") -> BtListJson
                 body.contains("api=SYNO.DownloadStation.BTSearch") -> """{"success":true}"""
@@ -78,6 +80,19 @@ class DsmClientTest {
 
     private val BtStartJson = """{"success":true,"data":{"taskid":"btsearch_mock"}}"""
     private val BtListJson = """{"success":true,"data":{"taskid":"btsearch_mock","finished":true,"offset":0,"total":1,"items":[{"id":"bt_1","title":"Ubuntu 24.04","size":"5.9 GB","seeds":812,"leechs":34,"date":"2026-04-25","module_title":"Mock","download_uri":"magnet:?xt=urn:btih:1","external_link":""}]}}"""
+    private val RssItemsJson = """{"success":true,"data":{"feeds":[{"title":"Ubuntu 24.04","size":"5.9 GB","time":1764203600,"download_uri":"magnet:?xt=urn:btih:1","external_link":""}],"total":1}}"""
+
+    @Test
+    fun `rss feed items are listed for the feed id`() = runTest {
+        client.loadApiInfo()
+        client.login(account = "nas", password = "secret", otp = null, trustDevice = true, deviceId = null, deviceName = "Pixel")
+
+        val items = client.rssFeedItems("0")
+
+        assertEquals("Ubuntu 24.04", items.single().title)
+        val request = requestBodies.first { it.contains("RSS.Feed") && it.contains("method=list") }
+        assertTrue(request.contains("id=0"))
+    }
 
     @Test
     fun `probe then login returns the device token`() = runTest {
@@ -232,7 +247,8 @@ class DsmClientTest {
                 "SYNO.DownloadStation.Task":{"path":"DownloadStation/task.cgi","minVersion":1,"maxVersion":3},
             "SYNO.DownloadStation.Schedule":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
             "SYNO.DownloadStation2.Task":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
-                "SYNO.DownloadStation.BTSearch":{"path":"entry.cgi","minVersion":1,"maxVersion":1}
+                "SYNO.DownloadStation.BTSearch":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
+            "SYNO.DownloadStation.RSS.Feed":{"path":"entry.cgi","minVersion":1,"maxVersion":1}
             }}"""
         }
 }
