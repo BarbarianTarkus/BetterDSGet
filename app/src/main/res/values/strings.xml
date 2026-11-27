@@ -9,6 +9,29 @@
     <!-- Tasks -->
     <string name="tasks_empty">No tasks</string>
     <string name="tasks_select_hint">Select a task to see its details</string>
+    <string name="task_status_waiting">Waiting</string>
+    <string name="task_status_downloading">Downloading</string>
+    <string name="task_status_paused">Paused</string>
+    <string name="task_status_finishing">Finishing</string>
+    <string name="task_status_finished">Completed</string>
+    <string name="task_status_checking">Checking</string>
+    <string name="task_status_seeding">Seeding</string>
+    <string name="task_status_extracting">Extracting</string>
+    <string name="task_status_error">Error</string>
+    <string name="task_status_captcha">Captcha required</string>
+    <string name="task_pause">Pause</string>
+    <string name="task_resume">Resume</string>
+    <string name="task_delete">Delete</string>
+    <string name="task_delete_title">Delete this task?</string>
+    <string name="task_delete_body">It is removed from Download Station. Files already downloaded stay on the NAS.</string>
+    <string name="task_retry">Retry</string>
+    <string name="task_info_size">Size</string>
+    <string name="task_info_downloaded">Downloaded</string>
+    <string name="task_info_uploaded">Uploaded</string>
+    <string name="task_info_down_speed">Download speed</string>
+    <string name="task_info_up_speed">Upload speed</string>
+    <string name="task_info_destination">Destination</string>
+    <string name="cancel">Cancel</string>
 
     <!-- Login -->
     <string name="login_title">Sign in</string>

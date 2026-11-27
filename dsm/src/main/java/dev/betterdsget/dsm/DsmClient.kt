@@ -2,8 +2,10 @@ package dev.betterdsget.dsm
 
 import dev.betterdsget.dsm.api.ApiEntry
 import dev.betterdsget.dsm.api.AuthParams
+import dev.betterdsget.dsm.api.DsTask
 import dev.betterdsget.dsm.api.Envelope
 import dev.betterdsget.dsm.api.LoginData
+import dev.betterdsget.dsm.api.TaskListData
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
@@ -44,7 +46,7 @@ class DsmClient(
                 "api" to API_INFO,
                 "version" to "1",
                 "method" to "query",
-                "query" to REQUIRED_APIS.joinToString(","),
+                "query" to "all",
             ),
         )
         apis = decode(text, MapSerializer(String.serializer(), ApiEntry.serializer())).orEmpty()
@@ -112,6 +114,38 @@ class DsmClient(
         sessionId = null
     }
 
+    /** Live task list with transfer counters. */
+    suspend fun listTasks(): List<DsTask> {
+        val entry = apiEntry(API_DS_TASK)
+        val text = post(
+            entry.path,
+            listOf(
+                "api" to API_DS_TASK,
+                "version" to TASK_API_VERSION.toString(),
+                "method" to "list",
+                "additional" to "detail,transfer",
+            ),
+        )
+        return decode(text, TaskListData.serializer())?.tasks.orEmpty()
+    }
+
+    /** Runs pause, resume or delete for the given task ids. */
+    suspend fun taskAction(method: String, ids: List<String>) {
+        require(ids.isNotEmpty()) { "No task id given" }
+        val entry = apiEntry(API_DS_TASK)
+        val params = mutableListOf(
+            "api" to API_DS_TASK,
+            "version" to TASK_API_VERSION.toString(),
+            "method" to method,
+            "id" to ids.joinToString(","),
+        )
+        if (method == "delete") params += "force_complete" to "false"
+        decode(post(entry.path, params), JsonObject.serializer())
+    }
+
+    private fun apiEntry(name: String): ApiEntry =
+        apis[name] ?: throw DsmException(103, "$name is not supported by this NAS")
+
     private suspend fun post(path: String, params: List<Pair<String, String>>): String =
         withContext(Dispatchers.IO) {
             val body = FormBody.Builder().apply {
@@ -140,6 +174,7 @@ class DsmClient(
         const val API_AUTH = "SYNO.API.Auth"
         const val API_DS_INFO = "SYNO.DownloadStation.Info"
         const val API_SESSION_CHECK = "SYNO.Core.Desktop.Timeout"
-        val REQUIRED_APIS = listOf(API_AUTH, API_DS_INFO, API_SESSION_CHECK)
+        const val API_DS_TASK = "SYNO.DownloadStation.Task"
+        const val TASK_API_VERSION = 1
     }
 }

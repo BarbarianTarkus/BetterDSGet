@@ -43,6 +43,7 @@ class DsmClientTest {
                 exchange.responseHeaders.add("Set-Cookie", "id=sid-1; Path=/")
                 authResponse
             }
+            "/webapi/DownloadStation/task.cgi" -> TaskListJson
             else -> """{"success":true,"data":{}}"""
         }
     }
@@ -86,6 +87,36 @@ class DsmClientTest {
         assertTrue(failure is DownloadStationMissingException)
     }
 
+    @Test
+    fun `task list decodes progress and transfer counters`() = runTest {
+        client.loadApiInfo()
+        client.login("nas", "secret", null, true, null, "Pixel - BetterDSGet")
+
+        val tasks = client.listTasks()
+
+        assertEquals(1, tasks.size)
+        val task = tasks.first()
+        assertEquals("dbid_42", task.id)
+        assertEquals("downloading", task.status)
+        assertEquals(0.25f, task.progress)
+        assertEquals(2_500, task.downloadSpeed)
+        assertEquals("/volume1/downloads", task.destination)
+        assertTrue(requestBodies.last().contains("additional=detail%2Ctransfer"))
+    }
+
+    @Test
+    fun `delete sends force_complete false`() = runTest {
+        client.loadApiInfo()
+        client.login("nas", "secret", null, true, null, "Pixel - BetterDSGet")
+
+        client.taskAction("delete", listOf("dbid_42", "dbid_43"))
+
+        val body = requestBodies.last()
+        assertTrue(body.contains("method=delete"))
+        assertTrue(body.contains("id=dbid_42%2Cdbid_43"))
+        assertTrue(body.contains("force_complete=false"))
+    }
+
     private fun HttpExchange.respond(text: String) {
         val bytes = text.toByteArray()
         sendResponseHeaders(200, bytes.size.toLong())
@@ -94,6 +125,13 @@ class DsmClientTest {
 
     private var withoutDownloadStation = false
 
+    private val TaskListJson = """{"success":true,"data":{"total":1,"offset":0,"tasks":[
+        {"id":"dbid_42","title":"ubuntu.iso","type":"bt","status":"downloading","size":10000,
+         "additional":{"detail":{"destination":"/volume1/downloads"},
+                       "transfer":{"size_downloaded":2500,"size_uploaded":0,
+                                   "speed_download":2500,"speed_upload":0}}}
+    ]}}"""
+
     private val ApiInfoJson: String
         get() = if (withoutDownloadStation) {
             """{"success":true,"data":{"SYNO.API.Auth":{"path":"auth.cgi","minVersion":1,"maxVersion":6}}}"""
@@ -101,7 +139,8 @@ class DsmClientTest {
             """{"success":true,"data":{
                 "SYNO.API.Auth":{"path":"auth.cgi","minVersion":1,"maxVersion":6},
                 "SYNO.DownloadStation.Info":{"path":"entry.cgi","minVersion":1,"maxVersion":8},
-                "SYNO.Core.Desktop.Timeout":{"path":"entry.cgi","minVersion":1,"maxVersion":1}
+                "SYNO.Core.Desktop.Timeout":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
+                "SYNO.DownloadStation.Task":{"path":"DownloadStation/task.cgi","minVersion":1,"maxVersion":3}
             }}"""
         }
 }

@@ -12,9 +12,9 @@ import kotlinx.coroutines.CoroutineScope
 class AppContainer(
     val appScope: CoroutineScope,
     context: Context,
+    deviceName: String,
 ) {
     val profileStore = ProfileStore(context)
 
-    val dsmRepository = DsmRepository(profileStore)
+    val dsmRepository = DsmRepository(profileStore, deviceName)
 }
-

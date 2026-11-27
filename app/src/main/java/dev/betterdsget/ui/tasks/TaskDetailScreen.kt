@@ -1,33 +1,138 @@
 package dev.betterdsget.ui.tasks
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.betterdsget.R
+import dev.betterdsget.dsm.api.DsTask
+import dev.betterdsget.ui.formatBytes
+import dev.betterdsget.ui.formatSpeed
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TaskDetailScreen(taskId: String) {
+fun TaskDetailScreen(viewModel: TasksViewModel, taskId: String) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val task = state.tasks.firstOrNull { it.id == taskId }
+    var pendingDelete by remember { mutableStateOf(false) }
+
+    LaunchedEffect(task) {
+        if (task == null) viewModel.refresh()
+    }
+
     Scaffold(
-        topBar = { TopAppBar(title = { Text(taskId) }) },
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = task?.title ?: stringResource(R.string.nav_tasks),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+            )
+        },
     ) { innerPadding ->
-        Box(
+        if (task == null) {
+            TaskDetailPlaceholder()
+            return@Scaffold
+        }
+
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
-            contentAlignment = Alignment.Center,
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = taskId,
-                style = MaterialTheme.typography.bodyLarge,
+                text = buildString {
+                    append(statusText(task.status))
+                    task.progress?.let { append(" · ${(it * 100).toInt()}%") }
+                },
+                style = MaterialTheme.typography.titleMedium,
             )
+            task.progress?.let { progress ->
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (task.status == "paused" || task.status == "error") {
+                    Button(onClick = { viewModel.resume(task) }) {
+                        Text(stringResource(R.string.task_resume))
+                    }
+                } else {
+                    Button(onClick = { viewModel.pause(task) }) {
+                        Text(stringResource(R.string.task_pause))
+                    }
+                }
+                OutlinedButton(onClick = { pendingDelete = true }) {
+                    Text(stringResource(R.string.task_delete))
+                }
+            }
+
+            HorizontalDivider()
+
+            InfoRow(stringResource(R.string.task_info_size), task.size.formatBytes())
+            InfoRow(stringResource(R.string.task_info_downloaded), task.downloaded.formatBytes())
+            InfoRow(stringResource(R.string.task_info_uploaded), task.uploaded.formatBytes())
+            InfoRow(stringResource(R.string.task_info_down_speed), task.downloadSpeed.formatSpeed())
+            InfoRow(stringResource(R.string.task_info_up_speed), task.uploadSpeed.formatSpeed())
+            task.destination?.let { InfoRow(stringResource(R.string.task_info_destination), it) }
         }
     }
+
+    if (pendingDelete && task != null) {
+        DeleteTaskDialog(
+            task = task,
+            onDismiss = { pendingDelete = false },
+            onConfirm = {
+                viewModel.delete(task)
+                pendingDelete = false
+            },
+        )
+    }
 }
+
+@Composable
+private fun InfoRow(label: String, value: String) {
+    Column {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(text = value, style = MaterialTheme.typography.bodyLarge)
+    }
+}
+

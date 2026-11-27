@@ -2,12 +2,21 @@ package dev.betterdsget.data
 
 import dev.betterdsget.dsm.DsmClient
 import dev.betterdsget.dsm.SynoAddress
+import dev.betterdsget.dsm.SynoAddressParser
+import dev.betterdsget.dsm.api.DsTask
 import dev.betterdsget.dsm.net.DsmHttp
+import kotlinx.coroutines.flow.first
+
+/** The stored profile cannot sign in without the user (missing password, OTP, ...). */
+class NotSignedInException : Exception("Sign in required")
 
 /**
  * Holds the live DSM session. Survives screen changes; dropped on sign-out.
  */
-class DsmRepository(private val profiles: ProfileStore) {
+class DsmRepository(
+    private val profiles: ProfileStore,
+    private val deviceName: String,
+) {
 
     @Volatile
     private var client: DsmClient? = null
@@ -26,7 +35,7 @@ class DsmRepository(private val profiles: ProfileStore) {
         otp: String?,
         trustDevice: Boolean,
         deviceId: String?,
-        deviceName: String,
+        deviceName: String = this.deviceName,
     ): String? {
         val dsm = DsmClient(
             address = address,
@@ -49,6 +58,30 @@ class DsmRepository(private val profiles: ProfileStore) {
         client = dsm
         return did
     }
+
+    /**
+     * Returns the live session, signing in again from the saved profile when the
+     * process was restarted. Throws [NotSignedInException] when that is not possible.
+     */
+    suspend fun ensureClient(): DsmClient {
+        client?.let { return it }
+        val profile = profiles.profile.first() ?: throw NotSignedInException()
+        val password = profile.password ?: throw NotSignedInException()
+        connect(
+            address = SynoAddressParser.parse(profile.address, profile.secure),
+            account = profile.account,
+            password = password,
+            otp = null,
+            trustDevice = false,
+            deviceId = profile.deviceId,
+        )
+        return client ?: throw NotSignedInException()
+    }
+
+    suspend fun tasks(): List<DsTask> = ensureClient().listTasks()
+
+    suspend fun taskAction(method: String, ids: List<String>) =
+        ensureClient().taskAction(method, ids)
 
     suspend fun signOut() {
         runCatching { client?.logout() }

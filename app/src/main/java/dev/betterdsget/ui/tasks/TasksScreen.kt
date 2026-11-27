@@ -1,27 +1,50 @@
 package dev.betterdsget.ui.tasks
 
+import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.betterdsget.R
-import kotlinx.serialization.Serializable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
+import dev.betterdsget.R
+import dev.betterdsget.dsm.api.DsTask
+import dev.betterdsget.ui.formatBytes
+import dev.betterdsget.ui.formatSpeed
+import kotlinx.serialization.Serializable
 
 @Serializable
 data object TasksKey : NavKey
@@ -29,12 +52,48 @@ data object TasksKey : NavKey
 @Serializable
 data class TaskDetailKey(val taskId: String) : NavKey
 
+/** Statuses Download Station reports; anything unknown is shown as it comes. */
+@StringRes
+internal fun statusLabel(status: String): Int? = when (status) {
+    "waiting", "filehosting_waiting" -> R.string.task_status_waiting
+    "downloading" -> R.string.task_status_downloading
+    "paused" -> R.string.task_status_paused
+    "finishing" -> R.string.task_status_finishing
+    "finished" -> R.string.task_status_finished
+    "hash_checking" -> R.string.task_status_checking
+    "seeding" -> R.string.task_status_seeding
+    "extracting" -> R.string.task_status_extracting
+    "error" -> R.string.task_status_error
+    "captcha_needed" -> R.string.task_status_captcha
+    else -> null
+}
+
+@Composable
+internal fun statusText(status: String): String =
+    statusLabel(status)?.let { stringResource(it) } ?: status
+
+internal fun DsTask.isActive(): Boolean =
+    status in setOf("downloading", "seeding", "hash_checking", "extracting", "finishing", "filehosting_waiting")
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TasksScreen(
+    viewModel: TasksViewModel,
     onTaskClick: (String) -> Unit,
     onSettingsClick: () -> Unit,
+    onSignedOut: () -> Unit,
 ) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    var pendingDelete by remember { mutableStateOf<DsTask?>(null) }
+
+    DisposableEffect(Unit) {
+        viewModel.setActive(true)
+        onDispose { viewModel.setActive(false) }
+    }
+    LaunchedEffect(state.signedOut) {
+        if (state.signedOut) onSignedOut()
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -54,15 +113,129 @@ fun TasksScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = stringResource(R.string.tasks_empty),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            when {
+                state.tasks.isNotEmpty() -> LazyColumn(modifier = Modifier.fillMaxSize()) {
+                    items(state.tasks, key = { it.id }) { task ->
+                        TaskRow(
+                            task = task,
+                            onClick = { onTaskClick(task.id) },
+                            onPause = { viewModel.pause(task) },
+                            onResume = { viewModel.resume(task) },
+                            onDelete = { pendingDelete = task },
+                        )
+                        HorizontalDivider()
+                    }
+                }
+
+                state.loading -> CircularProgressIndicator(
+                    modifier = Modifier.align(Alignment.Center),
+                )
+
+                state.error != null -> Column(
+                    modifier = Modifier.align(Alignment.Center),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = stringResource(state.error!!),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    TextButton(onClick = viewModel::refresh) {
+                        Text(stringResource(R.string.task_retry))
+                    }
+                }
+
+                else -> Text(
+                    text = stringResource(R.string.tasks_empty),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.align(Alignment.Center),
+                )
+            }
         }
     }
+
+    pendingDelete?.let { task ->
+        DeleteTaskDialog(
+            task = task,
+            onDismiss = { pendingDelete = null },
+            onConfirm = {
+                viewModel.delete(task)
+                pendingDelete = null
+            },
+        )
+    }
+}
+
+@Composable
+private fun TaskRow(
+    task: DsTask,
+    onClick: () -> Unit,
+    onPause: () -> Unit,
+    onResume: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    ListItem(
+        modifier = Modifier.clickable(onClick = onClick),
+        headlineContent = {
+            Text(task.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        },
+        supportingContent = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = buildString {
+                        append(statusText(task.status))
+                        task.progress?.let { append(" · ${(it * 100).toInt()}%") }
+                        val speed = task.downloadSpeed
+                        if (speed > 0) append(" · ${speed.formatSpeed()}")
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                task.progress?.let { progress ->
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        },
+        trailingContent = {
+            Row {
+                if (task.status == "paused" || task.status == "error") {
+                    TextButton(onClick = onResume) { Text(stringResource(R.string.task_resume)) }
+                } else {
+                    TextButton(onClick = onPause) { Text(stringResource(R.string.task_pause)) }
+                }
+                TextButton(onClick = onDelete) { Text(stringResource(R.string.task_delete)) }
+            }
+        },
+    )
+}
+
+@Composable
+internal fun DeleteTaskDialog(
+    task: DsTask,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.task_delete_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(task.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.task_delete_body))
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) { Text(stringResource(R.string.task_delete)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        },
+    )
 }
 
 @Composable
@@ -71,15 +244,10 @@ fun TaskDetailPlaceholder() {
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.tasks_select_hint),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        Text(
+            text = stringResource(R.string.tasks_select_hint),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

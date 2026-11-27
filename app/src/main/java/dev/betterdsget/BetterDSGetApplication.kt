@@ -16,6 +16,7 @@ class BetterDSGetApplication : Application() {
         container = AppContainer(
             appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
             context = this,
+            deviceName = "${android.os.Build.MODEL} - BetterDSGet",
         )
     }
 }

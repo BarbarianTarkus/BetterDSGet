@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -27,6 +28,7 @@ import dev.betterdsget.ui.tasks.TaskDetailPlaceholder
 import dev.betterdsget.ui.tasks.TaskDetailScreen
 import dev.betterdsget.ui.tasks.TasksKey
 import dev.betterdsget.ui.tasks.TasksScreen
+import dev.betterdsget.ui.tasks.TasksViewModel
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -67,6 +69,7 @@ private fun AppNav(
     val backStack = rememberNavBackStack(initialStart)
     val listDetailStrategy = rememberListDetailSceneStrategy<NavKey>()
     val scope = rememberCoroutineScope()
+    val tasksViewModel: TasksViewModel = viewModel { TasksViewModel(container.dsmRepository) }
 
     NavDisplay(
         backStack = backStack,
@@ -88,15 +91,20 @@ private fun AppNav(
                 ),
             ) {
                 TasksScreen(
+                    viewModel = tasksViewModel,
                     onTaskClick = { taskId -> backStack.add(TaskDetailKey(taskId)) },
                     onSettingsClick = { backStack.add(SettingsKey) },
+                    onSignedOut = {
+                        backStack.clear()
+                        backStack.add(LoginKey)
+                    },
                 )
             }
 
             entry<TaskDetailKey>(
                 metadata = ListDetailSceneStrategy.detailPane(),
             ) { key ->
-                TaskDetailScreen(taskId = key.taskId)
+                TaskDetailScreen(viewModel = tasksViewModel, taskId = key.taskId)
             }
 
             entry<SettingsKey> {
