@@ -65,7 +65,11 @@ fun LoginScreen(onLoggedIn: () -> Unit) {
     val focusManager = LocalFocusManager.current
 
     LaunchedEffect(state.done) {
-        if (state.done) onLoggedIn()
+        if (state.done) {
+            // Consume the flag so signing in again after a sign-out navigates too.
+            viewModel.edit { it.copy(done = false) }
+            onLoggedIn()
+        }
     }
 
     Scaffold(

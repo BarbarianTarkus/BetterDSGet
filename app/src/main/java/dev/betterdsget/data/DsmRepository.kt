@@ -1,6 +1,7 @@
 package dev.betterdsget.data
 
 import dev.betterdsget.dsm.DsmClient
+import dev.betterdsget.dsm.DsmException
 import dev.betterdsget.dsm.SynoAddress
 import dev.betterdsget.dsm.SynoAddressParser
 import dev.betterdsget.dsm.api.DsTask
@@ -78,15 +79,29 @@ class DsmRepository(
         return client ?: throw NotSignedInException()
     }
 
-    suspend fun tasks(): List<DsTask> = ensureClient().listTasks()
+    /**
+     * Runs [block] on the live session, signing in once more when DSM reports the
+     * session expired (119) — the NAS drops idle sessions long before the app does.
+     */
+    private suspend fun <T> withSession(block: suspend (DsmClient) -> T): T {
+        try {
+            return block(ensureClient())
+        } catch (e: DsmException) {
+            if (e.code != DsmException.SESSION_EXPIRED) throw e
+            client = null
+            return block(ensureClient())
+        }
+    }
+
+    suspend fun tasks(): List<DsTask> = withSession { it.listTasks() }
 
     suspend fun taskAction(method: String, ids: List<String>) =
-        ensureClient().taskAction(method, ids)
+        withSession { it.taskAction(method, ids) }
 
-    suspend fun taskDetail(id: String) = ensureClient().taskDetail(id)
+    suspend fun taskDetail(id: String) = withSession { it.taskDetail(id) }
 
     suspend fun createTasks(urls: List<String>, destination: String?) =
-        ensureClient().createUrlTasks(urls, destination)
+        withSession { it.createUrlTasks(urls, destination) }
 
     suspend fun signOut() {
         runCatching { client?.logout() }
