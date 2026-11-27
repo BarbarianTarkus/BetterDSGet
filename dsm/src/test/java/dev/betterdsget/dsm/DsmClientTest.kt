@@ -45,6 +45,8 @@ class DsmClientTest {
             }
             "/webapi/DownloadStation/task.cgi" -> TaskListJson
             "/webapi/entry.cgi" -> when {
+                body.contains("api=SYNO.Core.File") && body.contains("method=list") -> CoreFileJson
+                body.contains("api=SYNO.DownloadStation.RSS.Site") -> """{"success":true}"""
                 body.contains("api=SYNO.DownloadStation.RSS.Feed") &&
                     body.contains("method=list") -> RssItemsJson
                 body.contains("api=SYNO.DownloadStation.BTSearch") && body.contains("method=start") -> BtStartJson
@@ -80,6 +82,7 @@ class DsmClientTest {
 
     private val BtStartJson = """{"success":true,"data":{"taskid":"btsearch_mock"}}"""
     private val BtListJson = """{"success":true,"data":{"taskid":"btsearch_mock","finished":true,"offset":0,"total":1,"items":[{"id":"bt_1","title":"Ubuntu 24.04","size":"5.9 GB","seeds":812,"leechs":34,"date":"2026-04-25","module_title":"Mock","download_uri":"magnet:?xt=urn:btih:1","external_link":""}]}}"""
+    private val CoreFileJson = """{"success":true,"data":{"files":[{"path":"/volume1/video","name":"video","isdir":true}],"total":1}}"""
     private val RssItemsJson = """{"success":true,"data":{"feeds":[{"title":"Ubuntu 24.04","size":"5.9 GB","time":1764203600,"download_uri":"magnet:?xt=urn:btih:1","external_link":""}],"total":1}}"""
 
     @Test
@@ -92,6 +95,31 @@ class DsmClientTest {
         assertEquals("Ubuntu 24.04", items.single().title)
         val request = requestBodies.first { it.contains("RSS.Feed") && it.contains("method=list") }
         assertTrue(request.contains("id=0"))
+    }
+
+    @Test
+    fun `folders are listed for the destination picker`() = runTest {
+        client.loadApiInfo()
+        client.login(account = "nas", password = "secret", otp = null, trustDevice = true, deviceId = null, deviceName = "Pixel")
+
+        val folders = client.listFolders("/volume1")
+
+        assertEquals("video", folders.single().name)
+        val request = requestBodies.first { it.contains("SYNO.Core.File") }
+        assertTrue(request.contains("folder_path=%2Fvolume1"))
+        assertTrue(request.contains("filetype=dir"))
+    }
+
+    @Test
+    fun `rss site add posts the url`() = runTest {
+        client.loadApiInfo()
+        client.login(account = "nas", password = "secret", otp = null, trustDevice = true, deviceId = null, deviceName = "Pixel")
+
+        client.addRssSite("http://feed.example/rss")
+
+        val request = requestBodies.first { it.contains("RSS.Site") }
+        assertTrue(request.contains("method=add"))
+        assertTrue(request.contains("url=http%3A%2F%2Ffeed.example%2Frss"))
     }
 
     @Test
@@ -248,7 +276,9 @@ class DsmClientTest {
             "SYNO.DownloadStation.Schedule":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
             "SYNO.DownloadStation2.Task":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
                 "SYNO.DownloadStation.BTSearch":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
-            "SYNO.DownloadStation.RSS.Feed":{"path":"entry.cgi","minVersion":1,"maxVersion":1}
+            "SYNO.DownloadStation.RSS.Feed":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
+            "SYNO.DownloadStation.RSS.Site":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
+            "SYNO.Core.File":{"path":"entry.cgi","minVersion":1,"maxVersion":2}
             }}"""
         }
 }
