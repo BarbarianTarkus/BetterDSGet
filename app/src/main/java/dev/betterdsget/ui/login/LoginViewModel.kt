@@ -145,7 +145,7 @@ class LoginViewModel(
                 else -> R.string.login_error_server_code
             }
 
-            is SSLException -> R.string.login_error_certificate
+            is SSLException -> R.string.login_error_secure
             is IOException -> R.string.login_error_network
             else -> R.string.login_error_server
         }

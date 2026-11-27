@@ -31,6 +31,9 @@ object DsmHttp {
                 init(null, arrayOf(trustManager), null)
             }
             builder.sslSocketFactory(sslContext.socketFactory, trustManager)
+            // DSM's built-in certificate names the NAS "synology", so a hostname check would
+            // reject every IP or LAN name. The pinned fingerprint is the identity here.
+            builder.hostnameVerifier { _, _ -> true }
         }
         return builder.build()
     }
