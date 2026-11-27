@@ -134,4 +134,10 @@
     <string name="bt_sort_title">Title</string>
     <string name="bt_sort_ascending">Ascending</string>
     <string name="bt_sort_descending">Descending</string>
+    <string name="settings_app_lock">App lock</string>
+    <string name="lock_title">Enter PIN</string>
+    <string name="lock_set_pin">Set a PIN</string>
+    <string name="lock_pin">PIN</string>
+    <string name="lock_unlock">Unlock</string>
+    <string name="lock_wrong">Wrong PIN</string>
 </resources>

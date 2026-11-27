@@ -8,8 +8,9 @@ Compose UI built for phones, foldables and tablets.
 
 > Status: working preview. Login (2FA + trusted device), task list and detail,
 > new tasks (links and .torrent/.nzb upload), server settings, RSS, BT search,
-> eMule filter, in-app browser with tap-to-add, bookmarks, background completion
-> notifications and a home screen widget are implemented. Not yet released.
+> eMule filter, RSS feed items, BT search sorting, in-app browser with
+> tap-to-add, bookmarks, an app passcode lock, background completion notifications
+> and a home screen widget are implemented. Not yet released.
 
 ## Why
 

@@ -19,7 +19,10 @@ import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneSt
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Box
@@ -40,6 +43,7 @@ import dev.betterdsget.ui.bt.BtSearchScreen
 import dev.betterdsget.ui.bt.BtSearchViewModel
 import dev.betterdsget.ui.browser.BrowserScreen
 import dev.betterdsget.ui.browser.BrowserState
+import dev.betterdsget.ui.lock.LockScreen
 import dev.betterdsget.ui.login.LoginKey
 import dev.betterdsget.ui.login.LoginScreen
 import dev.betterdsget.ui.rss.RssItemsKey
@@ -81,12 +85,22 @@ fun BetterDSGetRoot() {
         container.profileStore.profile.map { ProfileState.Ready(it) as ProfileState }
     }.collectAsStateWithLifecycle(initialValue = ProfileState.Loading)
 
+    val lockEnabled by remember(container) { container.appLock.enabled }
+        .collectAsStateWithLifecycle(initialValue = false)
+    var unlocked by rememberSaveable { mutableStateOf(false) }
+
+    if (lockEnabled && !unlocked) {
+        LockScreen(store = container.appLock, onUnlocked = { unlocked = true })
+        return
+    }
+
     when (val current = state) {
         ProfileState.Loading -> Box(modifier = Modifier.fillMaxSize())
         is ProfileState.Ready -> AppNav(
             container = container,
             start = if (current.profile == null) LoginKey else TasksKey,
             profile = current.profile,
+            lockEnabled = lockEnabled,
         )
     }
 }
@@ -97,6 +111,7 @@ private fun AppNav(
     container: AppContainer,
     start: NavKey,
     profile: Profile?,
+    lockEnabled: Boolean,
 ) {
     val initialStart = remember { start }
     val backStack = rememberNavBackStack(initialStart)
@@ -205,6 +220,8 @@ private fun AppNav(
             entry<SettingsKey> {
                 SettingsScreen(
                     profile = profile,
+                    lockEnabled = lockEnabled,
+                    lock = container.appLock,
                     onServerSettings = { backStack.add(ServerSettingsKey) },
                     onSignOut = {
                         scope.launch {
