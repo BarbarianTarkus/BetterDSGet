@@ -29,6 +29,8 @@ data class TasksUiState(
 
 class TasksViewModel(private val repository: DsmRepository) : ViewModel() {
 
+    suspend fun folders(path: String) = repository.listFolders(path)
+
     private val _state = MutableStateFlow(TasksUiState())
     val state: StateFlow<TasksUiState> = _state.asStateFlow()
 

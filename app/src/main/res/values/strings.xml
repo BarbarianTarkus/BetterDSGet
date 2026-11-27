@@ -140,4 +140,7 @@
     <string name="lock_pin">PIN</string>
     <string name="lock_unlock">Unlock</string>
     <string name="lock_wrong">Wrong PIN</string>
+    <string name="folder_pick_title">Choose folder</string>
+    <string name="folder_use">Use this folder</string>
+    <string name="folder_empty">No sub folders</string>
 </resources>

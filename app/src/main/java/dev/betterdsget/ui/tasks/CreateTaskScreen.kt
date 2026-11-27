@@ -10,9 +10,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.List
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -51,6 +55,7 @@ fun CreateTaskScreen(viewModel: TasksViewModel, initialLink: String? = null, onD
     var error by remember { mutableStateOf<String?>(null) }
     var pickedName by remember { mutableStateOf<String?>(null) }
     var pickedBytes by remember { mutableStateOf<ByteArray?>(null) }
+    var showFolders by remember { mutableStateOf(false) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -121,6 +126,11 @@ fun CreateTaskScreen(viewModel: TasksViewModel, initialLink: String? = null, onD
                 label = { Text(stringResource(R.string.task_new_destination)) },
                 supportingText = { Text(stringResource(R.string.task_new_destination_hint)) },
                 singleLine = true,
+                trailingIcon = {
+                    IconButton(onClick = { showFolders = true }) {
+                        Icon(Icons.Filled.List, contentDescription = stringResource(R.string.folder_pick_title))
+                    }
+                },
             )
             OutlinedButton(
                 onClick = { picker.launch(arrayOf("*/*")) },
@@ -136,6 +146,17 @@ fun CreateTaskScreen(viewModel: TasksViewModel, initialLink: String? = null, onD
             }
             error?.let {
                 Text(it, color = MaterialTheme.colorScheme.error)
+            }
+            if (showFolders) {
+                FolderPickerDialog(
+                    startPath = destination,
+                    load = { path -> viewModel.folders(path) },
+                    onDismiss = { showFolders = false },
+                    onPick = {
+                        destination = it
+                        showFolders = false
+                    },
+                )
             }
             Button(
                 onClick = ::submit,

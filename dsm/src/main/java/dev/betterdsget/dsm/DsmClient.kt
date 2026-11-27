@@ -3,6 +3,8 @@ package dev.betterdsget.dsm
 import dev.betterdsget.dsm.api.ApiEntry
 import dev.betterdsget.dsm.api.BtListData
 import dev.betterdsget.dsm.api.BtStartData
+import dev.betterdsget.dsm.api.CoreFile
+import dev.betterdsget.dsm.api.CoreFileData
 import dev.betterdsget.dsm.api.AuthParams
 import dev.betterdsget.dsm.api.DsConfig
 import dev.betterdsget.dsm.api.DsInfo
@@ -320,6 +322,25 @@ class DsmClient(
         )?.feeds.orEmpty()
     }
 
+    /** Directories under [path], for picking a destination folder. */
+    suspend fun listFolders(path: String): List<CoreFile> {
+        val entry = apiEntry(API_CORE_FILE)
+        return decode(
+            post(
+                entry.path,
+                listOf(
+                    "api" to API_CORE_FILE,
+                    "version" to "1",
+                    "method" to "list",
+                    "folder_path" to path,
+                    "filetype" to "dir",
+                    "additional" to "[\"perm\"]",
+                ),
+            ),
+            CoreFileData.serializer(),
+        )?.files.orEmpty()
+    }
+
     /** Refreshes one feed, or every feed when [id] is null. */
     suspend fun updateRssFeed(id: String?) {
         val entry = apiEntry(API_DS_RSS_FEED)
@@ -441,6 +462,7 @@ class DsmClient(
         const val API_DS_RSS_SITE = "SYNO.DownloadStation.RSS.Site"
         const val API_DS_RSS_FEED = "SYNO.DownloadStation.RSS.Feed"
         const val API_DS_BTSEARCH = "SYNO.DownloadStation.BTSearch"
+        const val API_CORE_FILE = "SYNO.Core.File"
         const val TASK_API_VERSION = 1
     }
 }
