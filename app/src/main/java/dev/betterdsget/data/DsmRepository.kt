@@ -57,6 +57,7 @@ class DsmRepository(
             deviceName = deviceName,
         )
         client = dsm
+        profiles.setSid(dsm.sessionId)
         return did
     }
 
@@ -67,9 +68,21 @@ class DsmRepository(
     suspend fun ensureClient(): DsmClient {
         client?.let { return it }
         val profile = profiles.profile.first() ?: throw NotSignedInException()
+        val address = SynoAddressParser.parse(profile.address, profile.secure)
+
+        // The stored session keeps the app signed in after a restart, even when the
+        // password was not remembered; DSM answers 119 when the NAS dropped it.
+        profile.sid?.let { sid ->
+            val dsm = newClient(address)
+            dsm.loadApiInfo()
+            dsm.resumeSession(sid)
+            client = dsm
+            return dsm
+        }
+
         val password = profile.password ?: throw NotSignedInException()
         connect(
-            address = SynoAddressParser.parse(profile.address, profile.secure),
+            address = address,
             account = profile.account,
             password = password,
             otp = null,
@@ -78,6 +91,16 @@ class DsmRepository(
         )
         return client ?: throw NotSignedInException()
     }
+
+    private fun newClient(address: SynoAddress) = DsmClient(
+        address = address,
+        http = DsmHttp.client(
+            address = address,
+            pinKey = DsmHttp.pinKey(address),
+            readPin = profiles::readPin,
+            savePin = profiles::savePin,
+        ),
+    )
 
     /**
      * Runs [block] on the live session, signing in once more when DSM reports the
@@ -89,6 +112,7 @@ class DsmRepository(
         } catch (e: DsmException) {
             if (e.code != DsmException.SESSION_EXPIRED) throw e
             client = null
+            profiles.setSid(null)
             return block(ensureClient())
         }
     }
@@ -117,6 +141,10 @@ class DsmRepository(
 
     suspend fun setSchedule(key: String, value: String) =
         withSession { it.setSchedule(key, value) }
+
+    suspend fun rssFeeds() = withSession { it.rssFeeds() }
+
+    suspend fun updateRssFeed(id: String?) = withSession { it.updateRssFeed(id) }
 
     suspend fun signOut() {
         runCatching { client?.logout() }

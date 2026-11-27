@@ -99,4 +99,10 @@
     <string name="settings_save">Save</string>
     <string name="settings_saved">Saved</string>
     <string name="settings_sign_out">Sign out</string>
+    <string name="nav_rss">RSS</string>
+    <string name="rss_empty">No RSS feeds on this NAS</string>
+    <string name="rss_update">Update</string>
+    <string name="rss_update_all">Update all</string>
+    <string name="rss_updating">Updating…</string>
+    <string name="rss_never_updated">Never updated</string>
 </resources>

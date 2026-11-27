@@ -101,6 +101,7 @@ class LoginViewModel(
                         account = current.account.trim(),
                         password = current.password.takeIf { current.rememberPassword },
                         deviceId = did ?: saved?.deviceId,
+                        sid = repository.current()?.sessionId,
                     ),
                 )
                 _state.update { it.copy(busy = false, done = true) }

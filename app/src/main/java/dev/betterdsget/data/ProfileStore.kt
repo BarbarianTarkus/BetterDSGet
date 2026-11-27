@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -21,6 +22,8 @@ data class Profile(
     val password: String? = null,
     /** Device token from a trusted login, reused to skip the OTP. */
     val deviceId: String? = null,
+    /** DSM session id, kept so a restarted app keeps its session without the password. */
+    val sid: String? = null,
 )
 
 private val Context.profileDataStore: DataStore<Preferences> by preferencesDataStore("profile")
@@ -41,6 +44,11 @@ class ProfileStore(private val context: Context) {
 
     suspend fun save(profile: Profile) {
         context.profileDataStore.edit { it[KEY_PROFILE] = json.encodeToString(profile) }
+    }
+
+    suspend fun setSid(sid: String?) {
+        val current = profile.first() ?: return
+        save(current.copy(sid = sid))
     }
 
     suspend fun clear() {

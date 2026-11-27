@@ -1,6 +1,16 @@
 package dev.betterdsget.ui
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
@@ -9,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -18,10 +29,14 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import dev.betterdsget.BetterDSGetApplication
+import dev.betterdsget.R
 import dev.betterdsget.data.Profile
 import dev.betterdsget.di.AppContainer
 import dev.betterdsget.ui.login.LoginKey
 import dev.betterdsget.ui.login.LoginScreen
+import dev.betterdsget.ui.rss.RssKey
+import dev.betterdsget.ui.rss.RssScreen
+import dev.betterdsget.ui.rss.RssViewModel
 import dev.betterdsget.ui.settings.ServerSettingsScreen
 import dev.betterdsget.ui.settings.ServerSettingsViewModel
 import dev.betterdsget.ui.settings.SettingsScreen
@@ -77,15 +92,45 @@ private fun AppNav(
     val listDetailStrategy = rememberListDetailSceneStrategy<NavKey>()
     val scope = rememberCoroutineScope()
     val tasksViewModel: TasksViewModel = viewModel { TasksViewModel(container.dsmRepository) }
+    val rssViewModel: RssViewModel = viewModel { RssViewModel(container.dsmRepository) }
 
-    NavDisplay(
-        backStack = backStack,
-        onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
-        sceneStrategies = listOf(listDetailStrategy),
-        entryProvider = entryProvider {
+    Scaffold(
+        bottomBar = {
+            val tab = backStack.lastOrNull()
+            if (tab is TasksKey || tab is RssKey || tab is SettingsKey) {
+                NavigationBar {
+                    NavigationBarItem(
+                        selected = tab is TasksKey,
+                        onClick = { backStack.jumpTo(TasksKey) },
+                        icon = { Icon(Icons.Filled.Home, contentDescription = null) },
+                        label = { Text(stringResource(R.string.nav_tasks)) },
+                    )
+                    NavigationBarItem(
+                        selected = tab is RssKey,
+                        onClick = { backStack.jumpTo(RssKey) },
+                        icon = { Icon(Icons.Filled.Refresh, contentDescription = null) },
+                        label = { Text(stringResource(R.string.nav_rss)) },
+                    )
+                    NavigationBarItem(
+                        selected = tab is SettingsKey,
+                        onClick = { backStack.jumpTo(SettingsKey) },
+                        icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
+                        label = { Text(stringResource(R.string.nav_settings)) },
+                    )
+                }
+            }
+        },
+    ) { inner ->
+        NavDisplay(
+            modifier = Modifier.padding(inner),
+            backStack = backStack,
+            onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
+            sceneStrategies = listOf(listDetailStrategy),
+            entryProvider = entryProvider {
             entry<LoginKey> {
                 LoginScreen(
                     onLoggedIn = {
+                        android.util.Log.w("BetterDSGet", "onLoggedIn")
                         backStack.clear()
                         backStack.add(TasksKey)
                     },
@@ -103,6 +148,7 @@ private fun AppNav(
                     onSettingsClick = { backStack.add(SettingsKey) },
                     onCreateClick = { backStack.add(CreateTaskKey) },
                     onSignedOut = {
+                        android.util.Log.w("BetterDSGet", "tasks onSignedOut")
                         backStack.clear()
                         backStack.add(LoginKey)
                     },
@@ -142,6 +188,25 @@ private fun AppNav(
                     },
                 )
             }
+
+            entry<RssKey> {
+                RssScreen(
+                    viewModel = rssViewModel,
+                    onSignedOut = {
+                        android.util.Log.w("BetterDSGet", "tasks onSignedOut")
+                        backStack.clear()
+                        backStack.add(LoginKey)
+                    },
+                )
+            }
         },
-    )
+        )
+    }
+}
+
+/** Shows one tab, dropping the previous tab's detail screens. */
+private fun MutableList<NavKey>.jumpTo(key: NavKey) {
+    if (lastOrNull() == key) return
+    clear()
+    add(key)
 }

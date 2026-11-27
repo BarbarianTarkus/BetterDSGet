@@ -8,6 +8,10 @@ import dev.betterdsget.dsm.api.DsSchedule
 import dev.betterdsget.dsm.api.DsTask
 import dev.betterdsget.dsm.api.Envelope
 import dev.betterdsget.dsm.api.LoginData
+import dev.betterdsget.dsm.api.RssFeed
+import dev.betterdsget.dsm.api.RssFeedData
+import dev.betterdsget.dsm.api.RssSite
+import dev.betterdsget.dsm.api.RssSiteData
 import dev.betterdsget.dsm.api.TaskListData
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -37,6 +41,11 @@ class DsmClient(
 
     var sessionId: String? = null
         private set
+
+    /** Continues a session the caller stored earlier, skipping the password. */
+    fun resumeSession(sid: String) {
+        sessionId = sid
+    }
 
     fun api(name: String): ApiEntry? = apis[name]
 
@@ -254,6 +263,36 @@ class DsmClient(
         )
     }
 
+    /** RSS sites the Download Station follows. */
+    suspend fun rssSites(): List<RssSite> {
+        val entry = apiEntry(API_DS_RSS_SITE)
+        return decode(
+            post(entry.path, listOf("api" to API_DS_RSS_SITE, "version" to "1", "method" to "list")),
+            RssSiteData.serializer(),
+        )?.sites.orEmpty()
+    }
+
+    /** RSS feeds, with the time each was last refreshed. */
+    suspend fun rssFeeds(): List<RssFeed> {
+        val entry = apiEntry(API_DS_RSS_FEED)
+        return decode(
+            post(entry.path, listOf("api" to API_DS_RSS_FEED, "version" to "1", "method" to "list")),
+            RssFeedData.serializer(),
+        )?.feeds.orEmpty()
+    }
+
+    /** Refreshes one feed, or every feed when [id] is null. */
+    suspend fun updateRssFeed(id: String?) {
+        val entry = apiEntry(API_DS_RSS_FEED)
+        val params = mutableListOf(
+            "api" to API_DS_RSS_FEED,
+            "version" to "1",
+            "method" to "update",
+        )
+        id?.let { params += "id" to it }
+        decode(post(entry.path, params), JsonObject.serializer())
+    }
+
     private fun infoVersion(): Int =
         apiEntry(API_DS_INFO).maxVersion.coerceAtMost(2).coerceAtLeast(1)
 
@@ -313,6 +352,8 @@ class DsmClient(
         const val API_DS_SCHEDULE = "SYNO.DownloadStation.Schedule"
         const val API_DS2_TASK = "SYNO.DownloadStation2.Task"
         const val API_DS_TASK = "SYNO.DownloadStation.Task"
+        const val API_DS_RSS_SITE = "SYNO.DownloadStation.RSS.Site"
+        const val API_DS_RSS_FEED = "SYNO.DownloadStation.RSS.Feed"
         const val TASK_API_VERSION = 1
     }
 }
