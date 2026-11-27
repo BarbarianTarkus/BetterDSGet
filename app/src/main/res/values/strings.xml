@@ -36,6 +36,7 @@
     <string name="task_info_uploaded">Uploaded</string>
     <string name="task_info_down_speed">Download speed</string>
     <string name="task_info_up_speed">Upload speed</string>
+    <string name="task_info_files">%1$d files</string>
     <string name="task_info_destination">Destination</string>
     <string name="cancel">Cancel</string>
 

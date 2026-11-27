@@ -83,6 +83,8 @@ class DsmRepository(
     suspend fun taskAction(method: String, ids: List<String>) =
         ensureClient().taskAction(method, ids)
 
+    suspend fun taskDetail(id: String) = ensureClient().taskDetail(id)
+
     suspend fun createTasks(urls: List<String>, destination: String?) =
         ensureClient().createUrlTasks(urls, destination)
 

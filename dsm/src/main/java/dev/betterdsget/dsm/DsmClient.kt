@@ -158,6 +158,25 @@ class DsmClient(
         decode(post(entry.path, params), JsonObject.serializer())
     }
 
+    /** One task with its file list. */
+    suspend fun taskDetail(id: String): DsTask? {
+        val entry = apiEntry(API_DS_TASK)
+        val data = decode(
+            post(
+                entry.path,
+                listOf(
+                    "api" to API_DS_TASK,
+                    "version" to TASK_API_VERSION.toString(),
+                    "method" to "getinfo",
+                    "id" to id,
+                    "additional" to "detail,transfer,file",
+                ),
+            ),
+            TaskListData.serializer(),
+        )
+        return data?.tasks?.firstOrNull()
+    }
+
     private fun apiEntry(name: String): ApiEntry =
         apis[name] ?: throw DsmException(103, "$name is not supported by this NAS")
 

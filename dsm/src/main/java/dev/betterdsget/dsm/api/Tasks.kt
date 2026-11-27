@@ -28,6 +28,17 @@ data class DsTask(
 data class TaskAdditional(
     val detail: TaskDetail? = null,
     val transfer: TaskTransfer? = null,
+    val file: List<TaskFile> = emptyList(),
+)
+
+/** One file inside a task; only returned by `getinfo` with `additional=file`. */
+@Serializable
+data class TaskFile(
+    val index: Int = 0,
+    val filename: String = "",
+    val size: Long = 0,
+    val size_downloaded: Long = 0,
+    val priority: String? = null,
 )
 
 @Serializable

@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.betterdsget.R
 import dev.betterdsget.dsm.api.DsTask
+import dev.betterdsget.dsm.api.TaskFile
 import dev.betterdsget.ui.formatBytes
 import dev.betterdsget.ui.formatSpeed
 
@@ -41,9 +42,11 @@ fun TaskDetailScreen(viewModel: TasksViewModel, taskId: String) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val task = state.tasks.firstOrNull { it.id == taskId }
     var pendingDelete by remember { mutableStateOf(false) }
+    var detail by remember(taskId) { mutableStateOf<DsTask?>(null) }
 
-    LaunchedEffect(task) {
+    LaunchedEffect(taskId, task?.status) {
         if (task == null) viewModel.refresh()
+        viewModel.loadDetail(taskId) { detail = it }
     }
 
     Scaffold(
@@ -109,6 +112,16 @@ fun TaskDetailScreen(viewModel: TasksViewModel, taskId: String) {
             InfoRow(stringResource(R.string.task_info_down_speed), task.downloadSpeed.formatSpeed())
             InfoRow(stringResource(R.string.task_info_up_speed), task.uploadSpeed.formatSpeed())
             task.destination?.let { InfoRow(stringResource(R.string.task_info_destination), it) }
+
+            val files = detail?.additional?.file.orEmpty()
+            if (files.isNotEmpty()) {
+                HorizontalDivider()
+                Text(
+                    text = stringResource(R.string.task_info_files, files.size),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                files.take(MAX_FILES).forEach { file -> FileRow(file) }
+            }
         }
     }
 
@@ -123,6 +136,25 @@ fun TaskDetailScreen(viewModel: TasksViewModel, taskId: String) {
         )
     }
 }
+
+@Composable
+private fun FileRow(file: TaskFile) {
+    Column(Modifier.fillMaxWidth()) {
+        Text(
+            text = file.filename.substringAfterLast('/'),
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = "${file.size_downloaded.formatBytes()} / ${file.size.formatBytes()}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+private const val MAX_FILES = 200
 
 @Composable
 private fun InfoRow(label: String, value: String) {

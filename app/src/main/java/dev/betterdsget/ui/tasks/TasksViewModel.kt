@@ -86,6 +86,13 @@ class TasksViewModel(private val repository: DsmRepository) : ViewModel() {
         }
     }
 
+    /** Loads one task with its files; [onLoaded] gets null when the call fails. */
+    fun loadDetail(id: String, onLoaded: (DsTask?) -> Unit) {
+        viewModelScope.launch {
+            onLoaded(runCatching { repository.taskDetail(id) }.getOrNull())
+        }
+    }
+
     /** Adds the URLs; [onResult] gets the failure, or null on success. */
     fun create(urls: List<String>, destination: String?, onResult: (Throwable?) -> Unit) {
         viewModelScope.launch {
