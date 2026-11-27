@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- A NAS may serve DSM on plain HTTP (port 5000), so cleartext stays allowed.
+         HTTPS is still the default and self-signed certificates are pinned. -->
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
