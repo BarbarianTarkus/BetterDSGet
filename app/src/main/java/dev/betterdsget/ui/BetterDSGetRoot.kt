@@ -23,6 +23,8 @@ import dev.betterdsget.di.AppContainer
 import dev.betterdsget.ui.login.LoginKey
 import dev.betterdsget.ui.login.LoginScreen
 import dev.betterdsget.ui.settings.SettingsScreen
+import dev.betterdsget.ui.tasks.CreateTaskKey
+import dev.betterdsget.ui.tasks.CreateTaskScreen
 import dev.betterdsget.ui.tasks.TaskDetailKey
 import dev.betterdsget.ui.tasks.TaskDetailPlaceholder
 import dev.betterdsget.ui.tasks.TaskDetailScreen
@@ -94,6 +96,7 @@ private fun AppNav(
                     viewModel = tasksViewModel,
                     onTaskClick = { taskId -> backStack.add(TaskDetailKey(taskId)) },
                     onSettingsClick = { backStack.add(SettingsKey) },
+                    onCreateClick = { backStack.add(CreateTaskKey) },
                     onSignedOut = {
                         backStack.clear()
                         backStack.add(LoginKey)
@@ -105,6 +108,13 @@ private fun AppNav(
                 metadata = ListDetailSceneStrategy.detailPane(),
             ) { key ->
                 TaskDetailScreen(viewModel = tasksViewModel, taskId = key.taskId)
+            }
+
+            entry<CreateTaskKey> {
+                CreateTaskScreen(
+                    viewModel = tasksViewModel,
+                    onDone = { backStack.removeLastOrNull() },
+                )
             }
 
             entry<SettingsKey> {

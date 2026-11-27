@@ -83,6 +83,9 @@ class DsmRepository(
     suspend fun taskAction(method: String, ids: List<String>) =
         ensureClient().taskAction(method, ids)
 
+    suspend fun createTasks(urls: List<String>, destination: String?) =
+        ensureClient().createUrlTasks(urls, destination)
+
     suspend fun signOut() {
         runCatching { client?.logout() }
         client = null

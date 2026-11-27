@@ -117,6 +117,16 @@ class DsmClientTest {
         assertTrue(body.contains("force_complete=false"))
     }
 
+    @Test
+    fun `authenticated calls resend the session id`() = runTest {
+        client.loadApiInfo()
+        client.login("nas", "secret", null, true, null, "Pixel - BetterDSGet")
+
+        client.listTasks()
+
+        assertTrue(requestBodies.last().contains("_sid=sid-1"))
+    }
+
     private fun HttpExchange.respond(text: String) {
         val bytes = text.toByteArray()
         sendResponseHeaders(200, bytes.size.toLong())

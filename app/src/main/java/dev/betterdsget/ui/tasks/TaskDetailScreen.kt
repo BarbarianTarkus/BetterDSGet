@@ -87,12 +87,12 @@ fun TaskDetailScreen(viewModel: TasksViewModel, taskId: String) {
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (task.status == "paused" || task.status == "error") {
-                    Button(onClick = { viewModel.resume(task) }) {
+                when {
+                    task.canResume() -> Button(onClick = { viewModel.resume(task) }) {
                         Text(stringResource(R.string.task_resume))
                     }
-                } else {
-                    Button(onClick = { viewModel.pause(task) }) {
+
+                    task.canPause() -> Button(onClick = { viewModel.pause(task) }) {
                         Text(stringResource(R.string.task_pause))
                     }
                 }

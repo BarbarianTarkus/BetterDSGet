@@ -25,6 +25,12 @@
     <string name="task_delete_title">Delete this task?</string>
     <string name="task_delete_body">It is removed from Download Station. Files already downloaded stay on the NAS.</string>
     <string name="task_retry">Retry</string>
+    <string name="task_new">New task</string>
+    <string name="task_new_urls">Links</string>
+    <string name="task_new_urls_hint">One link per line: http, https, ftp, magnet or ed2k</string>
+    <string name="task_new_destination">Destination folder</string>
+    <string name="task_new_destination_hint">Optional. Leave empty for the Download Station default.</string>
+    <string name="task_new_add">Add</string>
     <string name="task_info_size">Size</string>
     <string name="task_info_downloaded">Downloaded</string>
     <string name="task_info_uploaded">Uploaded</string>

@@ -143,6 +143,21 @@ class DsmClient(
         decode(post(entry.path, params), JsonObject.serializer())
     }
 
+    /** Adds URL tasks (http, ftp, magnet, ...). */
+    suspend fun createUrlTasks(urls: List<String>, destination: String?) {
+        require(urls.isNotEmpty()) { "No URL given" }
+        val entry = apiEntry(API_DS_TASK)
+        val params = mutableListOf(
+            "api" to API_DS_TASK,
+            "version" to "1",
+            "method" to "create",
+            "type" to "url",
+            "url" to urls.joinToString("\n"),
+        )
+        destination?.trim()?.takeIf { it.isNotEmpty() }?.let { params += "destination" to it }
+        decode(post(entry.path, params), JsonObject.serializer())
+    }
+
     private fun apiEntry(name: String): ApiEntry =
         apis[name] ?: throw DsmException(103, "$name is not supported by this NAS")
 
@@ -150,13 +165,17 @@ class DsmClient(
         withContext(Dispatchers.IO) {
             val body = FormBody.Builder().apply {
                 params.forEach { (name, value) -> add(name, value) }
+                // DSM also accepts the session as a form field; send it so calls never
+                // depend on the cookie surviving redirects or a cookie-less client.
+                sessionId?.let { add("_sid", it) }
             }.build()
             val request = Request.Builder()
                 .url(address.baseUrl + "/webapi/" + path.trimStart('/'))
                 .post(body)
                 .build()
             http.newCall(request).execute().use { response ->
-                val text = response.body.string()
+                // DSM may omit the charset; its JSON is UTF-8 and OkHttp would fall back to Latin-1.
+                val text = response.body.bytes().toString(Charsets.UTF_8)
                 if (!response.isSuccessful) throw DsmException(-response.code, text.take(200))
                 text
             }

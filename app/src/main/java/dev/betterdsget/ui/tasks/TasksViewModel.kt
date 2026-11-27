@@ -57,14 +57,17 @@ class TasksViewModel(private val repository: DsmRepository) : ViewModel() {
                 val tasks = repository.tasks()
                 _state.update { it.copy(tasks = tasks, loading = false, error = null, signedOut = false) }
             } catch (e: NotSignedInException) {
+                android.util.Log.w(TAG, "tasks: not signed in", e)
                 _state.update { it.copy(loading = false, signedOut = true) }
             } catch (e: DsmException) {
+                android.util.Log.w(TAG, "tasks: dsm error ${e.code}", e)
                 if (e.code == DsmException.SESSION_EXPIRED) {
                     _state.update { it.copy(loading = false, signedOut = true) }
                 } else {
                     _state.update { it.copy(loading = false, error = e.toError()) }
                 }
             } catch (e: IOException) {
+                android.util.Log.w(TAG, "tasks: io error", e)
                 _state.update { it.copy(loading = false, error = R.string.login_error_network) }
             }
         }
@@ -83,6 +86,17 @@ class TasksViewModel(private val repository: DsmRepository) : ViewModel() {
         }
     }
 
+    /** Adds the URLs; [onResult] gets the failure, or null on success. */
+    fun create(urls: List<String>, destination: String?, onResult: (Throwable?) -> Unit) {
+        viewModelScope.launch {
+            val failure = runCatching {
+                repository.createTasks(urls, destination)
+            }.exceptionOrNull()
+            if (failure == null) refresh()
+            onResult(failure)
+        }
+    }
+
     private fun Exception.toError(): Int = when (this) {
         is java.net.UnknownHostException -> R.string.login_error_network
         else -> R.string.login_error_server
@@ -90,5 +104,6 @@ class TasksViewModel(private val repository: DsmRepository) : ViewModel() {
 
     private companion object {
         const val POLL_INTERVAL_MS = 2_000L
+        const val TAG = "BetterDSGet"
     }
 }

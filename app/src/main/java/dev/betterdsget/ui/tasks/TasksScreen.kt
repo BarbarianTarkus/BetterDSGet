@@ -7,15 +7,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -72,8 +75,10 @@ internal fun statusLabel(status: String): Int? = when (status) {
 internal fun statusText(status: String): String =
     statusLabel(status)?.let { stringResource(it) } ?: status
 
-internal fun DsTask.isActive(): Boolean =
-    status in setOf("downloading", "seeding", "hash_checking", "extracting", "finishing", "filehosting_waiting")
+internal fun DsTask.canPause(): Boolean =
+    status in setOf("waiting", "downloading", "seeding", "hash_checking", "extracting", "finishing")
+
+internal fun DsTask.canResume(): Boolean = status == "paused" || status == "error"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -81,6 +86,7 @@ fun TasksScreen(
     viewModel: TasksViewModel,
     onTaskClick: (String) -> Unit,
     onSettingsClick: () -> Unit,
+    onCreateClick: () -> Unit,
     onSignedOut: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -108,6 +114,14 @@ fun TasksScreen(
                 },
             )
         },
+        floatingActionButton = {
+            FloatingActionButton(onClick = onCreateClick) {
+                Icon(
+                    imageVector = Icons.Filled.Add,
+                    contentDescription = stringResource(R.string.task_new),
+                )
+            }
+        },
     ) { innerPadding ->
         Box(
             modifier = Modifier
@@ -115,7 +129,10 @@ fun TasksScreen(
                 .padding(innerPadding),
         ) {
             when {
-                state.tasks.isNotEmpty() -> LazyColumn(modifier = Modifier.fillMaxSize()) {
+                state.tasks.isNotEmpty() -> LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = 88.dp),
+                ) {
                     items(state.tasks, key = { it.id }) { task ->
                         TaskRow(
                             task = task,
@@ -203,10 +220,13 @@ private fun TaskRow(
         },
         trailingContent = {
             Row {
-                if (task.status == "paused" || task.status == "error") {
-                    TextButton(onClick = onResume) { Text(stringResource(R.string.task_resume)) }
-                } else {
-                    TextButton(onClick = onPause) { Text(stringResource(R.string.task_pause)) }
+                when {
+                    task.canResume() -> TextButton(onClick = onResume) {
+                        Text(stringResource(R.string.task_resume))
+                    }
+                    task.canPause() -> TextButton(onClick = onPause) {
+                        Text(stringResource(R.string.task_pause))
+                    }
                 }
                 TextButton(onClick = onDelete) { Text(stringResource(R.string.task_delete)) }
             }
