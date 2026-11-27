@@ -1,5 +1,8 @@
 package dev.betterdsget.di
 
+import android.content.Context
+import dev.betterdsget.data.DsmRepository
+import dev.betterdsget.data.ProfileStore
 import kotlinx.coroutines.CoroutineScope
 
 /**
@@ -8,4 +11,10 @@ import kotlinx.coroutines.CoroutineScope
  */
 class AppContainer(
     val appScope: CoroutineScope,
-)
+    context: Context,
+) {
+    val profileStore = ProfileStore(context)
+
+    val dsmRepository = DsmRepository(profileStore)
+}
+

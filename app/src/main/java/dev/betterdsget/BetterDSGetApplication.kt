@@ -15,6 +15,7 @@ class BetterDSGetApplication : Application() {
         super.onCreate()
         container = AppContainer(
             appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+            context = this,
         )
     }
 }

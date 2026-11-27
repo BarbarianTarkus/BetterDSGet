@@ -1,35 +1,87 @@
 package dev.betterdsget.ui
 
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
+import dev.betterdsget.BetterDSGetApplication
+import dev.betterdsget.data.Profile
+import dev.betterdsget.di.AppContainer
+import dev.betterdsget.ui.login.LoginKey
+import dev.betterdsget.ui.login.LoginScreen
 import dev.betterdsget.ui.settings.SettingsScreen
+import dev.betterdsget.ui.tasks.TaskDetailKey
 import dev.betterdsget.ui.tasks.TaskDetailPlaceholder
 import dev.betterdsget.ui.tasks.TaskDetailScreen
-import dev.betterdsget.ui.tasks.TasksScreen
-import dev.betterdsget.ui.tasks.TaskDetailKey
 import dev.betterdsget.ui.tasks.TasksKey
+import dev.betterdsget.ui.tasks.TasksScreen
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
 @Serializable
 data object SettingsKey : NavKey
 
-@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+private sealed interface ProfileState {
+    data object Loading : ProfileState
+    data class Ready(val profile: Profile?) : ProfileState
+}
+
 @Composable
 fun BetterDSGetRoot() {
-    val backStack = rememberNavBackStack(TasksKey)
+    val container = (LocalContext.current.applicationContext as BetterDSGetApplication).container
+    val state by remember(container) {
+        container.profileStore.profile.map { ProfileState.Ready(it) as ProfileState }
+    }.collectAsStateWithLifecycle(initialValue = ProfileState.Loading)
+
+    when (val current = state) {
+        ProfileState.Loading -> Box(modifier = Modifier.fillMaxSize())
+        is ProfileState.Ready -> AppNav(
+            container = container,
+            start = if (current.profile == null) LoginKey else TasksKey,
+            profile = current.profile,
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+@Composable
+private fun AppNav(
+    container: AppContainer,
+    start: NavKey,
+    profile: Profile?,
+) {
+    val initialStart = remember { start }
+    val backStack = rememberNavBackStack(initialStart)
     val listDetailStrategy = rememberListDetailSceneStrategy<NavKey>()
+    val scope = rememberCoroutineScope()
 
     NavDisplay(
         backStack = backStack,
         onBack = { backStack.removeLastOrNull() },
         sceneStrategies = listOf(listDetailStrategy),
         entryProvider = entryProvider {
+            entry<LoginKey> {
+                LoginScreen(
+                    onLoggedIn = {
+                        backStack.clear()
+                        backStack.add(TasksKey)
+                    },
+                )
+            }
+
             entry<TasksKey>(
                 metadata = ListDetailSceneStrategy.listPane(
                     detailPlaceholder = { TaskDetailPlaceholder() },
@@ -48,7 +100,16 @@ fun BetterDSGetRoot() {
             }
 
             entry<SettingsKey> {
-                SettingsScreen()
+                SettingsScreen(
+                    profile = profile,
+                    onSignOut = {
+                        scope.launch {
+                            container.dsmRepository.signOut()
+                            backStack.clear()
+                            backStack.add(LoginKey)
+                        }
+                    },
+                )
             }
         },
     )

@@ -1,0 +1,145 @@
+package dev.betterdsget.dsm
+
+import dev.betterdsget.dsm.api.ApiEntry
+import dev.betterdsget.dsm.api.AuthParams
+import dev.betterdsget.dsm.api.Envelope
+import dev.betterdsget.dsm.api.LoginData
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import okhttp3.FormBody
+import okhttp3.OkHttpClient
+import okhttp3.Request
+
+/**
+ * Talks the DSM web API over one HTTP client. The client must keep cookies:
+ * DSM hands out the session as a `id` cookie.
+ */
+class DsmClient(
+    private val address: SynoAddress,
+    private val http: OkHttpClient,
+    private val json: Json = Json { ignoreUnknownKeys = true },
+) {
+
+    private var apis: Map<String, ApiEntry> = emptyMap()
+
+    var sessionId: String? = null
+        private set
+
+    fun api(name: String): ApiEntry? = apis[name]
+
+    val authMaxVersion: Int get() = apis[API_AUTH]?.maxVersion ?: 1
+
+    val hasDownloadStation: Boolean get() = apis.containsKey(API_DS_INFO)
+
+    /** Loads the API map; required before [login]. */
+    suspend fun loadApiInfo() {
+        val text = post(
+            "query.cgi",
+            listOf(
+                "api" to API_INFO,
+                "version" to "1",
+                "method" to "query",
+                "query" to REQUIRED_APIS.joinToString(","),
+            ),
+        )
+        apis = decode(text, MapSerializer(String.serializer(), ApiEntry.serializer())).orEmpty()
+        if (!hasDownloadStation) throw DownloadStationMissingException()
+    }
+
+    /**
+     * Logs in and returns the device token (`did`) when the server issued one,
+     * so the caller can store it and skip the OTP next time.
+     */
+    suspend fun login(
+        account: String,
+        password: String,
+        otp: String?,
+        trustDevice: Boolean,
+        deviceId: String?,
+        deviceName: String,
+    ): String? {
+        if (apis.isEmpty()) loadApiInfo()
+        val entry = apis[API_AUTH] ?: throw DownloadStationMissingException()
+        val version = minOf(entry.maxVersion, 6).coerceAtLeast(entry.minVersion)
+        val text = post(
+            entry.path,
+            AuthParams.build(
+                account = account,
+                password = password,
+                otp = otp,
+                trustDevice = trustDevice,
+                deviceId = deviceId,
+                deviceName = deviceName,
+                version = version,
+                clientTimeSeconds = System.currentTimeMillis() / 1000,
+            ),
+        )
+        val data = decode(text, LoginData.serializer()) ?: throw DsmException(0, "Empty login response")
+        sessionId = data.sid
+        return data.did
+    }
+
+    /** Cheap authenticated call; throws [DsmException] when the session expired. */
+    suspend fun checkSession() {
+        val entry = apis[API_SESSION_CHECK] ?: return
+        val text = post(
+            entry.path,
+            listOf(
+                "api" to API_SESSION_CHECK,
+                "version" to entry.minVersion.toString(),
+                "method" to "check",
+            ),
+        )
+        decode(text, JsonObject.serializer())
+    }
+
+    suspend fun logout() {
+        val entry = apis[API_AUTH] ?: return
+        post(
+            entry.path,
+            listOf(
+                "api" to API_AUTH,
+                "version" to minOf(entry.maxVersion, 6).toString(),
+                "method" to "logout",
+                "session" to "DownloadStation",
+            ),
+        )
+        sessionId = null
+    }
+
+    private suspend fun post(path: String, params: List<Pair<String, String>>): String =
+        withContext(Dispatchers.IO) {
+            val body = FormBody.Builder().apply {
+                params.forEach { (name, value) -> add(name, value) }
+            }.build()
+            val request = Request.Builder()
+                .url(address.baseUrl + "/webapi/" + path.trimStart('/'))
+                .post(body)
+                .build()
+            http.newCall(request).execute().use { response ->
+                val text = response.body.string()
+                if (!response.isSuccessful) throw DsmException(-response.code, text.take(200))
+                text
+            }
+        }
+
+    private fun <T> decode(text: String, serializer: KSerializer<T>): T? {
+        val envelope = json.decodeFromString(Envelope.serializer(serializer), text)
+        envelope.error?.let { throw DsmException(it.code) }
+        if (!envelope.success) throw DsmException(0, "Request failed")
+        return envelope.data
+    }
+
+    private companion object {
+        const val API_INFO = "SYNO.API.Info"
+        const val API_AUTH = "SYNO.API.Auth"
+        const val API_DS_INFO = "SYNO.DownloadStation.Info"
+        const val API_SESSION_CHECK = "SYNO.Core.Desktop.Timeout"
+        val REQUIRED_APIS = listOf(API_AUTH, API_DS_INFO, API_SESSION_CHECK)
+    }
+}
