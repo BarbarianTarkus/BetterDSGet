@@ -45,7 +45,8 @@ data class RssFilter(
 
 @Serializable
 internal data class RssFilterData(
-    val filters: List<RssFilter> = emptyList(),
+    /** DSM answers the list call with `items`, not `filters`. */
+    val items: List<RssFilter> = emptyList(),
     val total: Int = 0,
 )
 

@@ -521,7 +521,7 @@ class DsmClient(
                 ),
             ),
             RssFilterData.serializer(),
-        )?.filters.orEmpty()
+        )?.items.orEmpty()
     }
 
     suspend fun addRssFilter(

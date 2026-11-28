@@ -115,7 +115,7 @@ class DsmClientTest {
     private val RssSitesJson = """{"success":true,"data":{"offset":0,"sites":[{"id":7,"title":"Linux distros","url":"https://example.invalid/rss","is_updating":false,"last_update":1764200000}],"total":1}}"""
 
     private val RssFiltersJson =
-        """{"success":true,"data":{"filters":[{"id":3,"name":"Grand Blue","match":"Grand Blue","not_match":"480p","destination":"/volume1/anime","is_regex":false}],"total":1}}"""
+        """{"success":true,"data":{"items":[{"id":3,"name":"Grand Blue","match":"Grand Blue","not_match":"480p","destination":"/volume1/anime","is_regex":false}],"total":1}}"""
 
     @Test
     fun `rss filters are listed added changed and deleted for the feed`() = runTest {
