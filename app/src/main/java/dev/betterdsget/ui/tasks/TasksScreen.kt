@@ -6,42 +6,58 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ListItem
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -51,17 +67,22 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.core.content.ContextCompat
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import dev.betterdsget.R
@@ -101,6 +122,9 @@ internal fun DsTask.canPause(): Boolean =
 
 internal fun DsTask.canResume(): Boolean = status == "paused" || status == "error"
 
+/** Statuses the Waiting filter groups; they are neither running nor done. */
+private val WAITING_STATUSES = setOf("waiting", "filehosting_waiting", "captcha_needed")
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TasksScreen(
@@ -117,6 +141,7 @@ fun TasksScreen(
     var sort by rememberSaveable { mutableStateOf(TaskSort.DEFAULT) }
     var ascending by rememberSaveable { mutableStateOf(true) }
     var sortMenu by remember { mutableStateOf(false) }
+    var overflowMenu by remember { mutableStateOf(false) }
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var selecting by rememberSaveable { mutableStateOf(false) }
@@ -146,9 +171,16 @@ fun TasksScreen(
         if (state.signedOut) onSignedOut()
     }
 
+    val visible = state.tasks
+        .filter { task -> task.matches(query) && task.matchesFilter(filter) }
+        .sortedFor(sort, ascending)
+
     Scaffold(
+        // The app's own Scaffold already applied the system insets around this screen.
+        contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
+                windowInsets = WindowInsets(0),
                 navigationIcon = {
                     if (selecting) {
                         IconButton(
@@ -165,35 +197,58 @@ fun TasksScreen(
                     }
                 },
                 title = {
-                    if (selecting) {
-                        Text(stringResource(R.string.task_selected, selected.size))
-                    } else if (searching) {
-                        OutlinedTextField(
+                    when {
+                        selecting -> Text(stringResource(R.string.task_selected, selected.size))
+                        searching -> OutlinedTextField(
                             value = query,
                             onValueChange = { query = it },
                             modifier = Modifier.fillMaxWidth(),
                             placeholder = { Text(stringResource(R.string.task_search_hint)) },
                             singleLine = true,
                         )
-                    } else {
-                        Text(stringResource(R.string.nav_tasks))
+                        else -> Text(stringResource(R.string.nav_tasks))
                     }
                 },
                 actions = {
                     if (selecting) {
                         val chosen = state.tasks.filter { it.id in selected }
-                        TextButton(
-                            onClick = { viewModel.actOnAll("pause", chosen.filter { it.canPause() }.map { it.id }) },
+                        IconButton(
+                            onClick = {
+                                if (selected.size == state.tasks.size) selected.clear()
+                                else selected.addAll(state.tasks.map { it.id })
+                            },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Check,
+                                contentDescription = stringResource(R.string.task_select),
+                            )
+                        }
+                        PauseIconButton(
+                            onClick = {
+                                viewModel.actOnAll("pause", chosen.filter { it.canPause() }.map { it.id })
+                            },
                             enabled = chosen.any { it.canPause() },
-                        ) { Text(stringResource(R.string.task_pause)) }
-                        TextButton(
-                            onClick = { viewModel.actOnAll("resume", chosen.filter { it.canResume() }.map { it.id }) },
+                        )
+                        IconButton(
+                            onClick = {
+                                viewModel.actOnAll("resume", chosen.filter { it.canResume() }.map { it.id })
+                            },
                             enabled = chosen.any { it.canResume() },
-                        ) { Text(stringResource(R.string.task_resume)) }
-                        TextButton(
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.PlayArrow,
+                                contentDescription = stringResource(R.string.task_resume),
+                            )
+                        }
+                        IconButton(
                             onClick = { pendingBulkDelete = true },
                             enabled = selected.isNotEmpty(),
-                        ) { Text(stringResource(R.string.task_delete)) }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Delete,
+                                contentDescription = stringResource(R.string.task_delete),
+                            )
+                        }
                     } else if (searching) {
                         IconButton(
                             onClick = {
@@ -216,71 +271,87 @@ fun TasksScreen(
                                 contentDescription = stringResource(R.string.task_search),
                             )
                         }
-                        IconButton(
-                            onClick = { selecting = true },
-                            enabled = state.tasks.isNotEmpty(),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Check,
-                                contentDescription = stringResource(R.string.task_select),
-                            )
-                        }
-                    }
-                    if (!selecting) {
-                    IconButton(onClick = { sortMenu = true }) {
-                        Icon(
-                            imageVector = Icons.Filled.List,
-                            contentDescription = stringResource(R.string.task_sort),
-                        )
-                        DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
-                            TaskSort.entries.forEach { option ->
+                        Box {
+                            IconButton(onClick = { sortMenu = true }) {
+                                Icon(
+                                    imageVector = Icons.Filled.List,
+                                    contentDescription = stringResource(R.string.task_sort),
+                                )
+                            }
+                            DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                                TaskSort.entries.forEach { option ->
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(option.label)) },
+                                        trailingIcon = { CheckMark(option == sort) },
+                                        onClick = { sort = option; sortMenu = false },
+                                    )
+                                }
+                                HorizontalDivider()
                                 DropdownMenuItem(
-                                    text = { Text(stringResource(option.label)) },
-                                    onClick = { sort = option; sortMenu = false },
+                                    text = { Text(stringResource(R.string.task_sort_ascending)) },
+                                    trailingIcon = { CheckMark(ascending) },
+                                    onClick = { ascending = true; sortMenu = false },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.task_sort_descending)) },
+                                    trailingIcon = { CheckMark(!ascending) },
+                                    onClick = { ascending = false; sortMenu = false },
+                                )
+                            }
+                        }
+                        Box {
+                            IconButton(onClick = { overflowMenu = true }) {
+                                Icon(
+                                    imageVector = Icons.Filled.MoreVert,
+                                    contentDescription = stringResource(R.string.more_options),
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = overflowMenu,
+                                onDismissRequest = { overflowMenu = false },
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.task_select)) },
+                                    enabled = state.tasks.isNotEmpty(),
+                                    onClick = {
+                                        selecting = true
+                                        overflowMenu = false
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.task_clear_completed)) },
+                                    enabled = state.tasks.any { it.status == "finished" },
+                                    onClick = {
+                                        pendingClear = true
+                                        overflowMenu = false
+                                    },
                                 )
                             }
                         }
                     }
-                    if (sort != TaskSort.DEFAULT) {
-                        IconButton(
-                            onClick = { ascending = !ascending },
-                            modifier = Modifier.rotate(if (ascending) 180f else 0f),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.ArrowDropDown,
-                                contentDescription = stringResource(
-                                    if (ascending) R.string.task_sort_ascending else R.string.task_sort_descending,
-                                ),
-                            )
-                        }
-                    }
-                    IconButton(
-                        onClick = { pendingClear = true },
-                        enabled = state.tasks.any { it.status == "finished" },
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Delete,
-                            contentDescription = stringResource(R.string.task_clear_completed),
-                        )
-                    }
-                    IconButton(onClick = onSettingsClick) {
-                        Icon(
-                            imageVector = Icons.Filled.Settings,
-                            contentDescription = stringResource(R.string.nav_settings),
-                        )
-                    }
-                    }
                 },
             )
         },
+        bottomBar = {
+            if (selecting) {
+                SelectionActions(
+                    count = selected.size,
+                    chosen = state.tasks.filter { it.id in selected },
+                    onPause = { tasks -> viewModel.actOnAll("pause", tasks.filter { it.canPause() }.map { it.id }) },
+                    onResume = { tasks -> viewModel.actOnAll("resume", tasks.filter { it.canResume() }.map { it.id }) },
+                    onDelete = { pendingBulkDelete = true },
+                )
+            }
+        },
         floatingActionButton = {
             if (!selecting) {
-                FloatingActionButton(onClick = onCreateClick) {
-                    Icon(
-                        imageVector = Icons.Filled.Add,
-                        contentDescription = stringResource(R.string.task_new),
-                    )
-                }
+                ExtendedFloatingActionButton(
+                    onClick = onCreateClick,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                    text = { Text(stringResource(R.string.task_new), maxLines = 1) },
+                )
             }
         },
     ) { innerPadding ->
@@ -291,44 +362,51 @@ fun TasksScreen(
         ) {
             when {
                 state.tasks.isNotEmpty() -> Column(modifier = Modifier.fillMaxSize()) {
-                    FilterRow(filter, onFilter = { filter = it })
-                    val visible = state.tasks.filter { task ->
-                        task.matches(query) && when (filter) {
-                            TaskFilter.ALL -> true
-                            TaskFilter.ACTIVE -> task.canPause() || task.canResume()
-                            TaskFilter.INACTIVE -> !task.canPause() && !task.canResume()
-                            TaskFilter.EMULE -> task.type == "emule"
-                        }
-                    }.sortedFor(sort, ascending)
+                    FilterRow(current = filter, onFilter = { filter = it })
+                    SummaryCard(tasks = state.tasks)
                     if (visible.isEmpty()) {
-                        Text(
-                            text = stringResource(R.string.tasks_empty),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(24.dp),
-                        )
-                    }
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 88.dp),
-                    ) {
-                        items(visible, key = { it.id }) { task ->
-                            TaskRow(
-                                task = task,
-                                selecting = selecting,
-                                selected = task.id in selected,
-                                onClick = {
-                                    if (selecting) {
-                                        if (task.id in selected) selected.remove(task.id) else selected.add(task.id)
-                                    } else {
-                                        onTaskClick(task.id)
-                                    }
-                                },
-                                onPause = { viewModel.pause(task) },
-                                onResume = { viewModel.resume(task) },
-                                onDelete = { pendingDelete = task },
-                            )
-                            HorizontalDivider()
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            EmptyState()
+                        }
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(
+                                start = 16.dp,
+                                end = 16.dp,
+                                top = 8.dp,
+                                bottom = 96.dp,
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            items(visible, key = { it.id }) { task ->
+                                TaskCard(
+                                    task = task,
+                                    selecting = selecting,
+                                    selected = task.id in selected,
+                                    onClick = {
+                                        if (selecting) {
+                                            if (task.id in selected) selected.remove(task.id)
+                                            else selected.add(task.id)
+                                        } else {
+                                            onTaskClick(task.id)
+                                        }
+                                    },
+                                    onToggleSelect = {
+                                        if (!selecting) selecting = true
+                                        if (task.id in selected) selected.remove(task.id)
+                                        else selected.add(task.id)
+                                    },
+                                    onPause = { viewModel.pause(task) },
+                                    onResume = { viewModel.resume(task) },
+                                    onDelete = { pendingDelete = task },
+                                )
+                            }
                         }
                     }
                 }
@@ -352,12 +430,7 @@ fun TasksScreen(
                     }
                 }
 
-                else -> Text(
-                    text = stringResource(R.string.tasks_empty),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.align(Alignment.Center),
-                )
+                else -> EmptyState(modifier = Modifier.align(Alignment.Center))
             }
         }
     }
@@ -439,10 +512,25 @@ internal fun List<DsTask>.sortedFor(sort: TaskSort, ascending: Boolean): List<Ds
         TaskSort.PROGRESS -> sortedBy { it.progress ?: 0f }
     }.let { sorted -> if (ascending || sort == TaskSort.DEFAULT) sorted else sorted.reversed() }
 
-internal enum class TaskFilter(@StringRes val label: Int) {    ALL(R.string.filter_all),
+internal enum class TaskFilter(@StringRes val label: Int) {
+    ALL(R.string.filter_all),
     ACTIVE(R.string.filter_active),
-    INACTIVE(R.string.filter_inactive),
+    WAITING(R.string.filter_waiting),
+    FINISHED(R.string.filter_finished),
     EMULE(R.string.filter_emule),
+}
+
+private fun DsTask.matchesFilter(filter: TaskFilter): Boolean = when (filter) {
+    TaskFilter.ALL -> true
+    TaskFilter.ACTIVE -> canPause() || canResume()
+    TaskFilter.WAITING -> status in WAITING_STATUSES
+    TaskFilter.FINISHED -> status == "finished" || status == "seeding"
+    TaskFilter.EMULE -> type == "emule"
+}
+
+@Composable
+private fun CheckMark(checked: Boolean) {
+    if (checked) Icon(Icons.Filled.Check, contentDescription = null)
 }
 
 @Composable
@@ -450,78 +538,428 @@ private fun FilterRow(current: TaskFilter, onFilter: (TaskFilter) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp),
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         TaskFilter.entries.forEach { option ->
+            val isSelected = option == current
             FilterChip(
-                selected = option == current,
+                selected = isSelected,
                 onClick = { onFilter(option) },
-                label = { Text(stringResource(option.label)) },
+                leadingIcon = if (isSelected) {
+                    {
+                        Icon(
+                            imageVector = Icons.Filled.Check,
+                            contentDescription = null,
+                            modifier = Modifier.size(FilterChipDefaults.IconSize),
+                        )
+                    }
+                } else {
+                    null
+                },
+                label = { Text(stringResource(option.label), maxLines = 1) },
             )
         }
     }
 }
 
 @Composable
-private fun TaskRow(
+private fun SummaryCard(tasks: List<DsTask>) {
+    val download = tasks.sumOf { it.downloadSpeed }
+    val upload = tasks.sumOf { it.uploadSpeed }
+    val active = tasks.count { it.canPause() || it.canResume() }
+    val waiting = tasks.count { it.status in WAITING_STATUSES }
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .background(MaterialTheme.colorScheme.primary, CircleShape),
+                )
+                Text(
+                    text = stringResource(R.string.tasks_summary, active, waiting),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = "↓ ${download.formatSpeed()}",
+                    style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                )
+                Text(
+                    text = "↑ ${upload.formatSpeed()}",
+                    style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.tertiary,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyState(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(
+            imageVector = Icons.Filled.List,
+            contentDescription = null,
+            modifier = Modifier.size(48.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = stringResource(R.string.tasks_empty),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun SelectionActions(
+    count: Int,
+    chosen: List<DsTask>,
+    onPause: (List<DsTask>) -> Unit,
+    onResume: (List<DsTask>) -> Unit,
+    onDelete: () -> Unit,
+) {
+    Surface(tonalElevation = 3.dp, shadowElevation = 3.dp) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Spacer(Modifier.weight(1f))
+            PauseIconButton(
+                onClick = { onPause(chosen) },
+                enabled = chosen.any { it.canPause() },
+            )
+            IconButton(
+                onClick = { onResume(chosen) },
+                enabled = chosen.any { it.canResume() },
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.PlayArrow,
+                    contentDescription = stringResource(R.string.task_resume),
+                )
+            }
+            IconButton(onClick = onDelete, enabled = count > 0) {
+                Icon(
+                    imageVector = Icons.Filled.Delete,
+                    contentDescription = stringResource(R.string.task_delete),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Pause glyph drawn by hand: material-icons-core has no Pause icon and the screen
+ * may only use that icon set.
+ */
+@Composable
+private fun PauseGlyph(modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+    ) {
+        repeat(2) {
+            Box(
+                modifier = Modifier
+                    .width(4.dp)
+                    .fillMaxHeight()
+                    .background(LocalContentColor.current, RoundedCornerShape(1.dp)),
+            )
+        }
+    }
+}
+
+@Composable
+private fun PauseIconButton(
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    tint: Color = LocalContentColor.current,
+) {
+    val description = stringResource(R.string.task_pause)
+    IconButton(onClick = onClick, enabled = enabled) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalContentColor provides tint) {
+            PauseGlyph(
+                modifier = Modifier
+                    .size(18.dp)
+                    .semantics { contentDescription = description },
+            )
+        }
+    }
+}
+
+@Composable
+private fun statusColor(status: String): Color = with(MaterialTheme.colorScheme) {
+    when {
+        status == "error" || status == "captcha_needed" -> error
+        status == "seeding" -> tertiary
+        status in setOf("downloading", "finishing", "extracting", "hash_checking") -> primary
+        else -> onSurfaceVariant
+    }
+}
+
+@Composable
+private fun statusTonalColors(status: String): Pair<Color, Color> = with(MaterialTheme.colorScheme) {
+    when {
+        status == "error" || status == "captcha_needed" -> errorContainer to onErrorContainer
+        status == "seeding" -> tertiaryContainer to onTertiaryContainer
+        status in setOf("downloading", "finishing", "extracting", "hash_checking") ->
+            primaryContainer to onPrimaryContainer
+        else -> surfaceContainerHighest to onSurfaceVariant
+    }
+}
+
+private fun statusIcon(status: String): ImageVector = when (status) {
+    "downloading", "finishing", "extracting", "hash_checking" -> Icons.Filled.KeyboardArrowDown
+    "seeding" -> Icons.Filled.KeyboardArrowUp
+    "finished" -> Icons.Filled.Check
+    "error", "captcha_needed" -> Icons.Filled.Warning
+    else -> Icons.Filled.Refresh
+}
+
+@Composable
+private fun TaskCard(
     task: DsTask,
     selecting: Boolean,
     selected: Boolean,
     onClick: () -> Unit,
+    onToggleSelect: () -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    ListItem(
-        modifier = Modifier.clickable(onClick = onClick),
-        leadingContent = if (selecting) {
-            {
-                Checkbox(checked = selected, onCheckedChange = null)
-            }
+    var menu by remember { mutableStateOf(false) }
+    val stateColor = statusColor(task.status)
+    val (badgeBg, badgeFg) = if (selected) {
+        MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.onPrimary
+    } else {
+        statusTonalColors(task.status)
+    }
+
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = if (selected) {
+            MaterialTheme.colorScheme.secondaryContainer
         } else {
-            null
+            MaterialTheme.colorScheme.surfaceContainerLow
         },
-        headlineContent = {
-            Text(task.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        },
-        supportingContent = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = buildString {
-                        append(statusText(task.status))
-                        task.progress?.let { append(" · ${(it * 100).toInt()}%") }
-                        val speed = task.downloadSpeed
-                        if (speed > 0) append(" · ${speed.formatSpeed()}")
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                )
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(badgeBg)
+                        .clickable(onClick = onToggleSelect),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (!selected && task.status == "paused") {
+                        androidx.compose.runtime.CompositionLocalProvider(LocalContentColor provides badgeFg) {
+                            PauseGlyph(modifier = Modifier.size(14.dp))
+                        }
+                    } else {
+                        Icon(
+                            imageVector = if (selected) Icons.Filled.Check else statusIcon(task.status),
+                            contentDescription = null,
+                            tint = badgeFg,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = task.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = task.subtitleText(),
+                        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                        color = stateColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (!selecting) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (task.canPause()) {
+                            PauseIconButton(
+                                onClick = onPause,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        } else if (task.canResume()) {
+                            IconButton(onClick = onResume) {
+                                Icon(
+                                    imageVector = Icons.Filled.PlayArrow,
+                                    contentDescription = stringResource(R.string.task_resume),
+                                    tint = stateColor,
+                                )
+                            }
+                        }
+                        Box {
+                            IconButton(onClick = { menu = true }) {
+                                Icon(
+                                    imageVector = Icons.Filled.MoreVert,
+                                    contentDescription = stringResource(R.string.more_options),
+                                )
+                            }
+                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                if (task.canResume()) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.task_resume)) },
+                                        onClick = { menu = false; onResume() },
+                                    )
+                                }
+                                if (task.canPause()) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.task_pause)) },
+                                        onClick = { menu = false; onPause() },
+                                    )
+                                }
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.task_delete)) },
+                                    onClick = { menu = false; onDelete() },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (task.status != "finished") {
                 task.progress?.let { progress ->
                     LinearProgressIndicator(
                         progress = { progress },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(4.dp)
+                            .clip(RoundedCornerShape(2.dp)),
+                        color = stateColor,
+                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        strokeCap = StrokeCap.Round,
                     )
                 }
             }
-        },
-        trailingContent = if (selecting) {
-            null
-        } else {
-            {
-                Row {
-                    when {
-                        task.canResume() -> TextButton(onClick = onResume) {
-                            Text(stringResource(R.string.task_resume))
-                        }
-                        task.canPause() -> TextButton(onClick = onPause) {
-                            Text(stringResource(R.string.task_pause))
-                        }
+
+            val sizeLine = task.sizeText()
+            val etaOrPercent = task.trailingStatusText()
+            if (sizeLine.isNotEmpty() || etaOrPercent.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = sizeLine,
+                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (etaOrPercent.isNotEmpty()) {
+                        Text(
+                            text = etaOrPercent,
+                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                            color = if (task.status == "error" || task.status == "captcha_needed") {
+                                MaterialTheme.colorScheme.error
+                            } else if (task.status == "seeding") {
+                                MaterialTheme.colorScheme.tertiary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            maxLines = 1,
+                        )
                     }
-                    TextButton(onClick = onDelete) { Text(stringResource(R.string.task_delete)) }
                 }
             }
-        },
-    )
+        }
+    }
+}
+
+@Composable
+private fun DsTask.subtitleText(): String {
+    val label = statusText(status)
+    return when {
+        status == "downloading" && downloadSpeed > 0 -> "$label · ${downloadSpeed.formatSpeed()}"
+        status == "seeding" && uploadSpeed > 0 -> "$label · ${uploadSpeed.formatSpeed()}"
+        (status == "error" || status == "captcha_needed") && !additional?.detail?.error_detail.isNullOrBlank() ->
+            "$label · ${additional?.detail?.error_detail}"
+        status == "paused" && progress != null -> "$label · ${(progress!! * 100).toInt()}%"
+        else -> label
+    }
+}
+
+private fun DsTask.sizeText(): String = when {
+    size <= 0 -> ""
+    status == "finished" -> size.formatBytes()
+    else -> "${downloaded.formatBytes()} / ${size.formatBytes()}"
+}
+
+@Composable
+private fun DsTask.trailingStatusText(): String = when {
+    status == "finished" -> statusText(status)
+    status == "downloading" && downloadSpeed > 0 && size > downloaded -> {
+        val remaining = (size - downloaded) / downloadSpeed
+        "ETA ${formatTaskEta(remaining)}"
+    }
+    progress != null -> "${(progress!! * 100).toInt()}%"
+    else -> ""
+}
+
+private fun formatTaskEta(seconds: Long): String = when {
+    seconds < 60 -> "<1m"
+    seconds < 3600 -> "${seconds / 60}m"
+    seconds < 86_400 -> "${seconds / 3600}h ${(seconds % 3600) / 60}m"
+    else -> "${seconds / 86_400}d"
 }
 
 @Composable
