@@ -41,6 +41,8 @@ jobs:
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v5
 
@@ -61,3 +63,13 @@ jobs:
           path: |
             app/build/outputs/apk/release/*.apk
             app/build/outputs/bundle/release/*.aab
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "${{ github.ref_name }}" >/dev/null 2>&1; then
+            gh release upload "${{ github.ref_name }}" app/build/outputs/apk/release/*.apk app/build/outputs/bundle/release/*.aab --clobber
+          else
+            gh release create "${{ github.ref_name }}" app/build/outputs/apk/release/*.apk app/build/outputs/bundle/release/*.aab --title "BetterDSGet ${{ github.ref_name }}" --generate-notes
+          fi
