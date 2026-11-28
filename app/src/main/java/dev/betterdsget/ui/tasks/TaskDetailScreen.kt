@@ -1,46 +1,87 @@
 package dev.betterdsget.ui.tasks
 
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.List
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SecondaryTabRow
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.betterdsget.R
 import dev.betterdsget.dsm.api.DsTask
 import dev.betterdsget.dsm.api.TaskFile
+import dev.betterdsget.dsm.api.TaskPeer
+import dev.betterdsget.dsm.api.TaskTracker
 import dev.betterdsget.ui.formatBytes
 import dev.betterdsget.ui.formatSpeed
 
-@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TaskDetailScreen(
     viewModel: TasksViewModel,
@@ -55,6 +96,9 @@ fun TaskDetailScreen(
     var pendingPriority by remember { mutableStateOf(false) }
     var priorityFile by remember { mutableStateOf<TaskFile?>(null) }
     var detail by remember(taskId) { mutableStateOf<DsTask?>(null) }
+    var menuOpen by remember { mutableStateOf(false) }
+    var tab by rememberSaveable(taskId) { mutableStateOf(0) }
+    val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
 
     LaunchedEffect(taskId, task?.status) {
         if (task == null) viewModel.refresh()
@@ -62,20 +106,92 @@ fun TaskDetailScreen(
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
-                title = {
-                    Text(
-                        text = task?.title ?: stringResource(R.string.nav_tasks),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                windowInsets = WindowInsets(0),
+                title = { Text(stringResource(R.string.task_detail_title)) },
+                navigationIcon = {
+                    IconButton(onClick = { backDispatcher?.onBackPressed() }) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.back),
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(
+                        onClick = {
+                            viewModel.refresh()
+                            viewModel.loadDetail(taskId) { detail = it }
+                        },
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Refresh,
+                            contentDescription = stringResource(R.string.refresh),
+                        )
+                    }
+                    IconButton(onClick = { menuOpen = true }) {
+                        Icon(
+                            imageVector = Icons.Filled.MoreVert,
+                            contentDescription = stringResource(R.string.more_options),
+                        )
+                    }
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        if (task != null && (task.canPause() || task.canResume())) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.task_finish_now)) },
+                                onClick = {
+                                    menuOpen = false
+                                    viewModel.finishNow(task)
+                                },
+                            )
+                        }
+                        if (task != null && task.status == "captcha_needed") {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.captcha_title)) },
+                                onClick = {
+                                    menuOpen = false
+                                    pendingCaptcha = true
+                                },
+                            )
+                        }
+                        val source = task?.additional?.detail?.uri.orEmpty()
+                        if (source.startsWith("http://") || source.startsWith("https://")) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.task_open_link)) },
+                                onClick = {
+                                    menuOpen = false
+                                    onOpenLink(source)
+                                },
+                            )
+                        }
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.task_change_destination)) },
+                            enabled = task != null,
+                            onClick = {
+                                menuOpen = false
+                                pendingDestination = true
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.task_delete)) },
+                            leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null) },
+                            enabled = task != null,
+                            onClick = {
+                                menuOpen = false
+                                pendingDelete = true
+                            },
+                        )
+                    }
                 },
             )
         },
     ) { innerPadding ->
         if (task == null) {
-            TaskDetailPlaceholder()
+            Box(Modifier.fillMaxSize().padding(innerPadding)) {
+                TaskDetailPlaceholder()
+            }
             return@Scaffold
         }
 
@@ -84,144 +200,141 @@ fun TaskDetailScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text(
-                text = buildString {
-                    append(statusText(task.status))
-                    task.progress?.let { append(" · ${(it * 100).toInt()}%") }
-                },
-                style = MaterialTheme.typography.titleMedium,
+            HeroHeader(task)
+            ProgressBlock(task)
+            TelemetryStrip(task)
+
+            ActionRow(
+                task = task,
+                onResume = { viewModel.resume(task) },
+                onPause = { viewModel.pause(task) },
+                onFinishNow = { viewModel.finishNow(task) },
+                onPriority = { pendingPriority = true },
+                onCaptcha = { pendingCaptcha = true },
+                onDelete = { pendingDelete = true },
             )
-            task.progress?.let { progress ->
-                LinearProgressIndicator(
-                    progress = { progress },
-                    modifier = Modifier.fillMaxWidth(),
-                )
+
+            task.destination?.let {
+                DestinationRow(path = it, onClick = { pendingDestination = true })
             }
 
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                when {
-                    task.canResume() -> Button(onClick = { viewModel.resume(task) }) {
-                        Text(stringResource(R.string.task_resume))
-                    }
-
-                    task.canPause() -> Button(onClick = { viewModel.pause(task) }) {
-                        Text(stringResource(R.string.task_pause))
-                    }
-                }
-                OutlinedButton(onClick = { pendingDestination = true }) {
-                    Text(stringResource(R.string.task_change_destination))
-                }
-                if (task.status == "captcha_needed") {
-                    OutlinedButton(onClick = { pendingCaptcha = true }) {
-                        Text(stringResource(R.string.captcha_title))
-                    }
-                }
-                OutlinedButton(onClick = { pendingPriority = true }) {
-                    Text(stringResource(R.string.task_change_priority))
-                }
-                val source = task.additional?.detail?.uri.orEmpty()
-                if (source.startsWith("http://") || source.startsWith("https://")) {
-                    OutlinedButton(onClick = { onOpenLink(source) }) {
-                        Text(stringResource(R.string.task_open_link))
-                    }
-                }
-                if (task.canPause() || task.canResume()) {
-                    OutlinedButton(onClick = { viewModel.finishNow(task) }) {
-                        Text(stringResource(R.string.task_finish_now))
-                    }
-                }
-                OutlinedButton(onClick = { pendingDelete = true }) {
-                    Text(stringResource(R.string.task_delete))
-                }
-            }
-
-            HorizontalDivider()
-
-            InfoRow(stringResource(R.string.task_info_size), task.size.formatBytes())
-            InfoRow(stringResource(R.string.task_info_downloaded), task.downloaded.formatBytes())
-            InfoRow(stringResource(R.string.task_info_uploaded), task.uploaded.formatBytes())
-            InfoRow(stringResource(R.string.task_info_down_speed), task.downloadSpeed.formatSpeed())
-            InfoRow(stringResource(R.string.task_info_up_speed), task.uploadSpeed.formatSpeed())
-            task.destination?.let { InfoRow(stringResource(R.string.task_info_destination), it) }
             val torrent = task.additional?.detail
-            if (torrent != null && (torrent.total_peers > 0 || torrent.connected_seeders > 0)) {
-                InfoRow(
-                    stringResource(R.string.task_info_seeders),
-                    torrent.connected_seeders.toString(),
-                )
-                InfoRow(
-                    stringResource(R.string.task_info_leechers),
-                    torrent.connected_leechers.toString(),
-                )
-                InfoRow(stringResource(R.string.task_info_peers), torrent.total_peers.toString())
-            }
-            InfoRow(stringResource(R.string.task_priority), priorityLabel(task.priority()))
-
-            val peers = task.additional?.peer.orEmpty()
-            if (peers.isNotEmpty()) {
-                HorizontalDivider()
-                Text(
-                    text = stringResource(R.string.task_info_peer_list, peers.size),
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                peers.take(MAX_PEERS).forEach { peer ->
-                    Text(
-                        text = "${peer.address.orEmpty()} · ${(peer.progress * 100).toInt()}%",
-                        style = MaterialTheme.typography.bodySmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = "\u2193 ${peer.speed_download.formatSpeed()} " +
-                            "\u2191 ${peer.speed_upload.formatSpeed()}",
-                        style = MaterialTheme.typography.labelSmall,
-                    )
-                }
-            }
-
-            val trackers = task.additional?.tracker.orEmpty()
-            if (trackers.isNotEmpty()) {
-                HorizontalDivider()
-                Text(
-                    text = stringResource(R.string.task_info_trackers, trackers.size),
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                trackers.forEach { tracker ->
-                    Text(
-                        text = tracker.url.orEmpty(),
-                        style = MaterialTheme.typography.bodySmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = "${tracker.status.orEmpty()} · " +
-                            stringResource(R.string.task_tracker_seeds, tracker.seeds) + " · " +
-                            stringResource(R.string.task_tracker_peers, tracker.peers),
-                        style = MaterialTheme.typography.labelSmall,
-                    )
-                }
-            }
-
             val files = detail?.additional?.file.orEmpty()
-            if (files.isNotEmpty()) {
-                HorizontalDivider()
-                Text(
-                    text = stringResource(R.string.task_info_files, files.size),
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                files.take(MAX_FILES).forEach { file ->
-                    FileRow(
-                        file = file,
-                        onDownload = if (task.status == "finished") {
-                            { viewModel.downloadFile(task.id, file.index, task.destination) }
-                        } else {
-                            null
+            val trackers = task.additional?.tracker.orEmpty()
+            val peers = task.additional?.peer.orEmpty()
+
+            SecondaryTabRow(
+                selectedTabIndex = tab,
+                modifier = Modifier.fillMaxWidth(),
+                containerColor = Color.Transparent,
+                divider = {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                },
+            ) {
+                listOf(
+                    0 to R.string.task_tab_files,
+                    1 to R.string.task_tab_trackers,
+                    2 to R.string.task_tab_peers,
+                    3 to R.string.task_tab_info,
+                ).forEach { (index, label) ->
+                    Tab(
+                        selected = tab == index,
+                        onClick = { tab = index },
+                        text = {
+                            Text(
+                                text = stringResource(label),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         },
-                        onPriority = { priorityFile = file },
                     )
+                }
+            }
+
+            when (tab) {
+                0 -> Column {
+                    if (files.isEmpty()) {
+                        EmptyTabLine()
+                    } else {
+                        val visibleFiles = files.take(MAX_FILES)
+                        visibleFiles.forEachIndexed { idx, file ->
+                            FileRow(
+                                file = file,
+                                onDownload = if (task.status == "finished") {
+                                    { viewModel.downloadFile(task.id, file.index, task.destination) }
+                                } else {
+                                    null
+                                },
+                                onPriority = { priorityFile = file },
+                            )
+                            if (idx < visibleFiles.lastIndex) {
+                                HorizontalDivider(
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                                )
+                            }
+                        }
+                    }
+                }
+
+                1 -> Column {
+                    if (trackers.isEmpty()) {
+                        EmptyTabLine()
+                    } else {
+                        trackers.forEachIndexed { idx, tracker ->
+                            TrackerRow(tracker)
+                            if (idx < trackers.lastIndex) {
+                                HorizontalDivider(
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                                )
+                            }
+                        }
+                    }
+                }
+
+                2 -> Column {
+                    if (peers.isEmpty()) {
+                        EmptyTabLine()
+                    } else {
+                        val visiblePeers = peers.take(MAX_PEERS)
+                        visiblePeers.forEachIndexed { idx, peer ->
+                            PeerRow(peer)
+                            if (idx < visiblePeers.lastIndex) {
+                                HorizontalDivider(
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                                )
+                            }
+                        }
+                    }
+                }
+
+                3 -> Column {
+                    val infoItems = buildList {
+                        add(stringResource(R.string.task_info_size) to task.size.formatBytes())
+                        add(stringResource(R.string.task_info_downloaded) to task.downloaded.formatBytes())
+                        add(stringResource(R.string.task_info_uploaded) to task.uploaded.formatBytes())
+                        add(stringResource(R.string.task_info_down_speed) to task.downloadSpeed.formatSpeed())
+                        add(stringResource(R.string.task_info_up_speed) to task.uploadSpeed.formatSpeed())
+                        task.destination?.let {
+                            add(stringResource(R.string.task_info_destination) to it)
+                        }
+                        if (torrent != null && (torrent.total_peers > 0 || torrent.connected_seeders > 0)) {
+                            add(stringResource(R.string.task_info_seeders) to torrent.connected_seeders.toString())
+                            add(stringResource(R.string.task_info_leechers) to torrent.connected_leechers.toString())
+                            add(stringResource(R.string.task_info_peers) to torrent.total_peers.toString())
+                        }
+                        add(stringResource(R.string.task_priority) to priorityLabel(task.priority()))
+                    }
+                    infoItems.forEachIndexed { idx, (label, value) ->
+                        InfoRow(label, value)
+                        if (idx < infoItems.lastIndex) {
+                            HorizontalDivider(
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -260,7 +373,8 @@ fun TaskDetailScreen(
         )
     }
 
-    if (pendingCaptcha && task != null) {        CaptchaDialog(
+    if (pendingCaptcha && task != null) {
+        CaptchaDialog(
             taskId = task.id,
             load = { viewModel.captchaImage(it) },
             onDismiss = { pendingCaptcha = false },
@@ -280,6 +394,434 @@ fun TaskDetailScreen(
             },
         )
     }
+}
+
+@Composable
+private fun HeroHeader(task: DsTask) {
+    val (container, content) = statusColors(task.status)
+    val torrent = task.additional?.detail
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = task.title,
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = container,
+                contentColor = content,
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .background(content, CircleShape),
+                    )
+                    Text(
+                        text = statusText(task.status),
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                    )
+                }
+            }
+            if (torrent != null && (torrent.connected_seeders > 0 || torrent.connected_leechers > 0)) {
+                Text(
+                    text = "${stringResource(R.string.task_info_seeders)} ${torrent.connected_seeders} · " +
+                        "${stringResource(R.string.task_info_leechers)} ${torrent.connected_leechers}",
+                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProgressBlock(task: DsTask) {
+    val progress = task.progress
+    val downloaded = task.downloaded
+    val speed = task.downloadSpeed
+    val remaining = (task.size - downloaded).coerceAtLeast(0)
+    val eta = if (progress != null && progress < 1f && speed > 0 && remaining > 0) {
+        formatEta(remaining / speed)
+    } else {
+        null
+    }
+
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(
+                        text = progress?.let { "%.1f%%".format(it * 100f) } ?: "—",
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontFeatureSettings = "tnum",
+                        ),
+                        maxLines = 1,
+                    )
+                    Text(
+                        text = "${downloaded.formatBytes()} / ${task.size.formatBytes()}",
+                        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(bottom = 4.dp),
+                    )
+                }
+                if (eta != null) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    ) {
+                        Text(
+                            text = "ETA $eta",
+                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+            }
+            if (progress != null) {
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(6.dp)
+                        .clip(CircleShape),
+                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    strokeCap = StrokeCap.Round,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TelemetryStrip(task: DsTask) {
+    val ratio = if (task.downloaded > 0) {
+        "%.2f".format(task.uploaded.toDouble() / task.downloaded)
+    } else {
+        "—"
+    }
+    val peersCount = task.additional?.detail?.total_peers?.takeIf { it > 0 }
+        ?: task.additional?.peer?.size
+        ?: 0
+    val peersText = if (peersCount > 0) peersCount.toString() else "—"
+
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min)
+                .padding(vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TelemetryCell(
+                label = "DOWNLOAD",
+                value = task.downloadSpeed.formatSpeed(),
+                modifier = Modifier.weight(1f),
+            )
+            VerticalDivider(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .padding(vertical = 4.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+            )
+            TelemetryCell(
+                label = "UPLOAD",
+                value = task.uploadSpeed.formatSpeed(),
+                modifier = Modifier.weight(1f),
+            )
+            VerticalDivider(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .padding(vertical = 4.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+            )
+            TelemetryCell(
+                label = "RATIO",
+                value = ratio,
+                modifier = Modifier.weight(1f),
+            )
+            VerticalDivider(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .padding(vertical = 4.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+            )
+            TelemetryCell(
+                label = stringResource(R.string.task_info_peers).uppercase(),
+                value = peersText,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun TelemetryCell(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.padding(horizontal = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleSmall.copy(
+                fontWeight = FontWeight.SemiBold,
+                fontFeatureSettings = "tnum",
+            ),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun ActionRow(
+    task: DsTask,
+    onResume: () -> Unit,
+    onPause: () -> Unit,
+    onFinishNow: () -> Unit,
+    onPriority: () -> Unit,
+    onCaptcha: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        when {
+            task.canResume() -> FilledTonalButton(
+                onClick = onResume,
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.PlayArrow,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.task_resume), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+
+            task.canPause() -> FilledTonalButton(
+                onClick = onPause,
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+            ) {
+                Text(stringResource(R.string.task_pause), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+
+        if (task.status == "captcha_needed") {
+            OutlinedButton(
+                onClick = onCaptcha,
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+            ) {
+                Text(stringResource(R.string.captcha_title), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        } else if (!task.canPause() && !task.canResume()) {
+            OutlinedButton(
+                onClick = onPriority,
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+            ) {
+                Text(stringResource(R.string.task_priority), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        } else {
+            OutlinedButton(
+                onClick = onPriority,
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+            ) {
+                Text(stringResource(R.string.task_priority), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (task.canPause() || task.canResume()) {
+                OutlinedButton(
+                    onClick = onFinishNow,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                ) {
+                    Text(stringResource(R.string.task_finish_now), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+
+        FilledTonalIconButton(
+            onClick = onDelete,
+            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+            ),
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Delete,
+                contentDescription = stringResource(R.string.task_delete),
+            )
+        }
+    }
+}
+
+@Composable
+private fun DestinationRow(path: String, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.size(38.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Outlined.Home,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.task_info_destination).uppercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+                Text(
+                    text = path,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Icon(
+                imageVector = Icons.Outlined.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun EmptyTabLine() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = "—",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun TrackerRow(tracker: TaskTracker) {
+    ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        headlineContent = {
+            Text(
+                text = tracker.url.orEmpty(),
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        supportingContent = {
+            Text(
+                text = "${tracker.status.orEmpty()} · " +
+                    stringResource(R.string.task_tracker_seeds, tracker.seeds) + " · " +
+                    stringResource(R.string.task_tracker_peers, tracker.peers),
+                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+    )
+}
+
+@Composable
+private fun PeerRow(peer: TaskPeer) {
+    ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        headlineContent = {
+            Text(
+                text = "${peer.address.orEmpty()} · ${(peer.progress * 100).toInt()}%",
+                style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        supportingContent = {
+            Text(
+                text = "\u2193 ${peer.speed_download.formatSpeed()} · " +
+                    "\u2191 ${peer.speed_upload.formatSpeed()}",
+                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        },
+    )
 }
 
 @Composable
@@ -314,27 +856,107 @@ private fun ChangeDestinationDialog(
 
 @Composable
 private fun FileRow(file: TaskFile, onDownload: (() -> Unit)?, onPriority: (() -> Unit)?) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
+    val completed = file.size > 0 && file.size_downloaded >= file.size
+    val fileProgress = if (file.size > 0) {
+        (file.size_downloaded.toFloat() / file.size).coerceIn(0f, 1f)
+    } else {
+        null
+    }
+
+    ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        leadingContent = {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.size(36.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = if (completed) Icons.Filled.Check else Icons.Outlined.List,
+                        contentDescription = null,
+                        tint = if (completed) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+        },
+        headlineContent = {
             Text(
                 text = file.filename.substringAfterLast('/'),
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                text = "${file.size_downloaded.formatBytes()} / ${file.size.formatBytes()}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        if (onPriority != null) {
-            TextButton(onClick = onPriority) { Text(priorityLabel(file.priority.orEmpty())) }
-        }
-        if (onDownload != null) {
-            TextButton(onClick = onDownload) { Text(stringResource(R.string.task_download_file)) }
-        }
-    }
+        },
+        supportingContent = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                val pct = fileProgress?.let { " · ${(it * 100).toInt()}%" }.orEmpty()
+                val subtitle = if (completed) {
+                    file.size.formatBytes()
+                } else {
+                    "${file.size_downloaded.formatBytes()} / ${file.size.formatBytes()}$pct"
+                }
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+                if (!completed && fileProgress != null) {
+                    LinearProgressIndicator(
+                        progress = { fileProgress },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(4.dp)
+                            .clip(CircleShape),
+                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        strokeCap = StrokeCap.Round,
+                    )
+                }
+            }
+        },
+        trailingContent = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                if (onPriority != null) {
+                    val priority = file.priority.orEmpty().ifBlank { "normal" }
+                    val isHigh = priority == "high"
+                    Surface(
+                        shape = CircleShape,
+                        color = if (isHigh) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerHigh
+                        },
+                        modifier = Modifier.clickable(onClick = onPriority),
+                    ) {
+                        Text(
+                            text = priorityLabel(priority),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (isHigh) {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+                if (onDownload != null) {
+                    TextButton(onClick = onDownload) {
+                        Text(stringResource(R.string.task_download_file))
+                    }
+                }
+            }
+        },
+    )
 }
 
 private const val MAX_FILES = 200
@@ -342,13 +964,46 @@ private const val MAX_PEERS = 20
 
 @Composable
 private fun InfoRow(label: String, value: String) {
-    Column {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(text = value, style = MaterialTheme.typography.bodyLarge)
-    }
+    ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        overlineContent = {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
+        headlineContent = {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"),
+            )
+        },
+    )
 }
 
+/** Container/label pair for the status chip, using scheme roles only. */
+@Composable
+private fun statusColors(status: String): Pair<Color, Color> = when (status) {
+    "error", "captcha_needed" ->
+        MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+
+    "paused", "waiting", "filehosting_waiting" ->
+        MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurfaceVariant
+
+    "finished", "seeding" ->
+        MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
+
+    "hash_checking", "extracting", "finishing" ->
+        MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
+
+    else ->
+        MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+}
+
+private fun formatEta(seconds: Long): String = when {
+    seconds < 60 -> "<1 min"
+    seconds < 3600 -> "${seconds / 60} min"
+    seconds < 86_400 -> "${seconds / 3600} h ${(seconds % 3600) / 60} min"
+    else -> "${seconds / 86_400} d"
+}
