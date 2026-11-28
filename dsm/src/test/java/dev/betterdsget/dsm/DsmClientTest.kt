@@ -233,6 +233,8 @@ class DsmClientTest {
         assertEquals("dbid_42", task.id)
         assertEquals("downloading", task.status)
         assertEquals(0.25f, task.progress)
+        assertEquals(42, task.additional?.detail?.connected_seeders)
+        assertEquals(128, task.additional?.detail?.total_peers)
         assertEquals(2_500, task.downloadSpeed)
         assertEquals("/volume1/downloads", task.destination)
         assertTrue(requestBodies.last().contains("additional=detail%2Ctransfer"))
@@ -381,7 +383,8 @@ class DsmClientTest {
 
     private val TaskListJson = """{"success":true,"data":{"total":1,"offset":0,"tasks":[
         {"id":"dbid_42","title":"ubuntu.iso","type":"bt","status":"downloading","size":10000,
-         "additional":{"detail":{"destination":"/volume1/downloads"},
+         "additional":{"detail":{"destination":"/volume1/downloads",
+                                 "connected_seeders":42,"connected_leechers":7,"total_peers":128},
                        "transfer":{"size_downloaded":2500,"size_uploaded":0,
                                    "speed_download":2500,"speed_upload":0}}}
     ]}}"""

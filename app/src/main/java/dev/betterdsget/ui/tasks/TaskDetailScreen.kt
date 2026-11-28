@@ -146,6 +146,18 @@ fun TaskDetailScreen(
             InfoRow(stringResource(R.string.task_info_down_speed), task.downloadSpeed.formatSpeed())
             InfoRow(stringResource(R.string.task_info_up_speed), task.uploadSpeed.formatSpeed())
             task.destination?.let { InfoRow(stringResource(R.string.task_info_destination), it) }
+            val torrent = task.additional?.detail
+            if (torrent != null && (torrent.total_peers > 0 || torrent.connected_seeders > 0)) {
+                InfoRow(
+                    stringResource(R.string.task_info_seeders),
+                    torrent.connected_seeders.toString(),
+                )
+                InfoRow(
+                    stringResource(R.string.task_info_leechers),
+                    torrent.connected_leechers.toString(),
+                )
+                InfoRow(stringResource(R.string.task_info_peers), torrent.total_peers.toString())
+            }
             InfoRow(stringResource(R.string.task_priority), priorityLabel(task.priority()))
 
             val files = detail?.additional?.file.orEmpty()

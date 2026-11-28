@@ -48,6 +48,9 @@ data class TaskDetail(
     val priority: String? = null,
     val create_time: Long = 0,
     val error_detail: String? = null,
+    val connected_seeders: Int = 0,
+    val connected_leechers: Int = 0,
+    val total_peers: Int = 0,
 )
 
 @Serializable
