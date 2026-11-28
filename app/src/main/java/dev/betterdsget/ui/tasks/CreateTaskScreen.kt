@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -249,6 +250,14 @@ fun CreateTaskScreen(
                         supportingText = { Text(stringResource(R.string.task_new_urls_hint)) },
                         minLines = 5,
                     )
+
+                    val clipText = clipboardManager.getText()?.text?.trim().orEmpty()
+                    if (urls.isBlank() && clipText.isNotEmpty()) {
+                        AssistChip(
+                            onClick = { urls = clipText },
+                            label = { Text(stringResource(R.string.task_paste_clipboard)) },
+                        )
+                    }
 
                     val recognition = remember(urls) { summarizeLinks(urls) }
                     if (recognition != null) {

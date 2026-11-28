@@ -16,6 +16,8 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
@@ -184,6 +186,17 @@ private fun AppNav(
     val browser = remember {
         BrowserState(context) { link -> backStack.add(CreateTaskKey(link)) }
     }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val quickAdd: (String) -> Unit = { link ->
+        tasksViewModel.create(listOf(link), "", "", "") { error ->
+            scope.launch {
+                snackbarHostState.currentSnackbarData?.dismiss()
+                snackbarHostState.showSnackbar(
+                    if (error == null) "Added to NAS" else (error.message ?: "Failed to add"),
+                )
+            }
+        }
+    }
 
     val tab = backStack.lastOrNull()
     val isTab = tabs.any { it.key == tab }
@@ -218,6 +231,7 @@ private fun AppNav(
             }
             Scaffold(
                 modifier = Modifier.weight(1f),
+                snackbarHost = { SnackbarHost(snackbarHostState) },
                 bottomBar = {
                     if (!useRail && isTab) {
                         NavigationBar {
@@ -385,6 +399,7 @@ private fun AppNav(
                         backStack.clear()
                         backStack.add(LoginKey)
                     },
+                    onQuickAdd = quickAdd,
                 )
             }
 
@@ -396,11 +411,16 @@ private fun AppNav(
                         backStack.clear()
                         backStack.add(LoginKey)
                     },
+                    onQuickAdd = quickAdd,
                 )
             }
 
             entry<BrowserKey> {
-                BrowserScreen(browser = browser, bookmarks = container.bookmarks)
+                BrowserScreen(
+                    browser = browser,
+                    bookmarks = container.bookmarks,
+                    onAdd = { link -> backStack.add(CreateTaskKey(link)) },
+                )
             }
         },
             )
