@@ -145,4 +145,7 @@
     <string name="folder_empty">No sub folders</string>
     <string name="rss_add_site">Add feed</string>
     <string name="rss_site_url">Feed or site URL</string>
+    <string name="widget_active">%1$d downloading</string>
+    <string name="widget_finished">%1$d done</string>
+    <string name="widget_paused">%1$d paused</string>
 </resources>
