@@ -8,7 +8,7 @@ Compose UI built for phones, foldables and tablets.
 
 > Status: working preview. Login (2FA + trusted device), task list and detail,
 > new tasks (links and .torrent/.nzb upload), server settings, RSS, BT search,
-> eMule filter, verification codes, RSS feed items, BT search sorting, in-app browser with
+> eMule filter, verification codes, RSS feed items, BT search sorting and categories, in-app browser with
 > tap-to-add, bookmarks, an app passcode lock, background completion notifications
 > and a home screen widget are implemented. Not yet released.
 
@@ -43,7 +43,7 @@ Compose UI built for phones, foldables and tablets.
 **RSS and search**
 - Feed list with update-one/update-all, add a feed site by URL, remove one, browse a
   feed's items and send one straight to the queue.
-- BT search on the NAS indexes with sorting by seeds, size, date or title.
+- BT search on the NAS indexes with sorting by seeds, size, date or title, and the categories the NAS reports for the search.
 
 **Browser**
 - Built-in browser; torrent, magnet, ed2k and NZB links open the new-task screen
