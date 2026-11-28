@@ -56,6 +56,8 @@ class DsmClientTest {
                 if (body.contains("method=getinfo")) TaskDetailJson else TaskListJson
             "/webapi/entry.cgi" -> when {
                 body.contains("api=SYNO.Core.File") && body.contains("method=list") -> CoreFileJson
+                body.contains("api=SYNO.DownloadStation.RSS.Site") &&
+                    body.contains("method=list") -> RssSitesJson
                 body.contains("api=SYNO.DownloadStation.RSS.Site") -> """{"success":true}"""
                 body.contains("api=SYNO.DownloadStation.RSS.Feed") &&
                     body.contains("method=list") -> RssItemsJson
@@ -108,6 +110,8 @@ class DsmClientTest {
     private val BtFilesJson = """{"success":true,"data":{"items":[{"index":0,"name":"ubuntu.iso","size":1024,"priority":"normal","wanted":true},{"index":1,"name":"README.txt","size":12,"priority":"normal","wanted":true}],"total":2}}"""
     private val RssItemsJson = """{"success":true,"data":{"feeds":[{"title":"Ubuntu 24.04","size":"5.9 GB","time":1764203600,"download_uri":"magnet:?xt=urn:btih:1","external_link":""}],"total":1}}"""
 
+    private val RssSitesJson = """{"success":true,"data":{"offset":0,"sites":[{"id":7,"title":"Linux distros","url":"https://example.invalid/rss","is_updating":false,"last_update":1764200000}],"total":1}}"""
+
     @Test
     fun `rss feed items are listed for the feed id`() = runTest {
         client.loadApiInfo()
@@ -143,6 +147,23 @@ class DsmClientTest {
         val request = requestBodies.first { it.contains("RSS.Site") }
         assertTrue(request.contains("method=add"))
         assertTrue(request.contains("url=http%3A%2F%2Ffeed.example%2Frss"))
+    }
+
+    @Test
+    fun `rss feeds are read from the site list and a site can be removed`() = runTest {
+        client.loadApiInfo()
+        client.login(account = "nas", password = "secret", otp = null, trustDevice = true, deviceId = null, deviceName = "Pixel")
+
+        val feeds = client.rssFeeds()
+        client.removeRssSite(7)
+
+        assertEquals(1, feeds.size)
+        assertEquals("Linux distros", feeds.first().title)
+        assertEquals(1764200000L, feeds.first().last_update)
+        val remove = requestBodies.first { it.contains("RSS.Site") && it.contains("method=remove") }
+        assertTrue(remove.contains("id=7"))
+        val list = requestBodies.first { it.contains("RSS.Site") && it.contains("method=list") }
+        assertTrue(!list.contains("RSS.Feed"))
     }
 
     @Test

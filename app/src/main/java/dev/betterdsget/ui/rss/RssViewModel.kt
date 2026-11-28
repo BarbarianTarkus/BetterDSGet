@@ -21,6 +21,8 @@ data class RssUiState(
     /** Feed being refreshed, or -1 for "update all". */
     val busy: Int? = null,
     @StringRes val error: Int? = null,
+    /** DSM error code when it has no message of its own. */
+    val errorCode: Int? = null,
     val signedOut: Boolean = false,
 )
 
@@ -35,7 +37,7 @@ class RssViewModel(private val repository: DsmRepository) : ViewModel() {
                 val feeds = repository.rssFeeds()
                 _state.update { it.copy(feeds = feeds, loading = false, error = null, signedOut = false) }
             } catch (e: Exception) {
-                _state.update { it.copy(loading = false, error = e.messageRes(), signedOut = e.isSignedOut()) }
+                _state.update { it.copy(loading = false, error = e.messageRes(), errorCode = e.codeOrNull(), signedOut = e.isSignedOut()) }
             }
         }
     }
@@ -50,7 +52,7 @@ class RssViewModel(private val repository: DsmRepository) : ViewModel() {
                 val feeds = repository.rssFeeds()
                 _state.update { it.copy(feeds = feeds, busy = null) }
             } catch (e: Exception) {
-                _state.update { it.copy(busy = null, error = e.messageRes(), signedOut = e.isSignedOut()) }
+                _state.update { it.copy(busy = null, error = e.messageRes(), errorCode = e.codeOrNull(), signedOut = e.isSignedOut()) }
             }
         }
     }
@@ -67,7 +69,24 @@ class RssViewModel(private val repository: DsmRepository) : ViewModel() {
                 val feeds = repository.rssFeeds()
                 _state.update { it.copy(feeds = feeds, busy = null) }
             } catch (e: Exception) {
-                _state.update { it.copy(busy = null, error = e.messageRes(), signedOut = e.isSignedOut()) }
+                _state.update { it.copy(busy = null, error = e.messageRes(), errorCode = e.codeOrNull(), signedOut = e.isSignedOut()) }
+            }
+        }
+    }
+
+    /** Removes one subscription, then reloads. */
+    fun removeSite(id: Int) {
+        viewModelScope.launch {
+            _state.update { it.copy(busy = id, error = null) }
+            try {
+                repository.removeRssSite(id)
+                delay()
+                val feeds = repository.rssFeeds()
+                _state.update { it.copy(feeds = feeds, busy = null) }
+            } catch (e: Exception) {
+                _state.update {
+                    it.copy(busy = null, error = e.messageRes(), errorCode = e.codeOrNull(), signedOut = e.isSignedOut())
+                }
             }
         }
     }
@@ -81,6 +100,9 @@ class RssViewModel(private val repository: DsmRepository) : ViewModel() {
     @StringRes
     private fun Exception.messageRes(): Int = when {
         this is IOException -> R.string.login_error_network
+        this is DsmException -> R.string.login_error_server_code
         else -> R.string.login_error_server
     }
+
+    private fun Exception.codeOrNull(): Int? = (this as? DsmException)?.code
 }

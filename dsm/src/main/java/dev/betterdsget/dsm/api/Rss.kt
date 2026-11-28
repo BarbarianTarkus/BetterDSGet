@@ -7,6 +7,8 @@ data class RssSite(
     val id: Int = 0,
     val title: String = "",
     val url: String = "",
+    val is_updating: Boolean = false,
+    val last_update: Long = 0,
 )
 
 @Serializable

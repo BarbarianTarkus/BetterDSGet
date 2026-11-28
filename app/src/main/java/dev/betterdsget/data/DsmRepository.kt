@@ -192,6 +192,8 @@ class DsmRepository(
 
     suspend fun addRssSite(url: String) = withSession { it.addRssSite(url) }
 
+    suspend fun removeRssSite(id: Int) = withSession { it.removeRssSite(id) }
+
     suspend fun rssFeedItems(feedId: String) = withSession { it.rssFeedItems(feedId) }
 
     suspend fun listFolders(path: String) = withSession { it.listFolders(path) }

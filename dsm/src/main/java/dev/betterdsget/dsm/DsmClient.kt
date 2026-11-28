@@ -408,14 +408,21 @@ class DsmClient(
         )?.sites.orEmpty()
     }
 
-    /** RSS feeds, with the time each was last refreshed. */
-    suspend fun rssFeeds(): List<RssFeed> {
-        val entry = apiEntry(API_DS_RSS_FEED)
-        return decode(
-            post(entry.path, listOf("api" to API_DS_RSS_FEED, "version" to "1", "method" to "list")),
-            RssFeedData.serializer(),
-        )?.feeds.orEmpty()
-    }
+    /**
+     * RSS feeds, with the time each was last refreshed.
+     *
+     * Reads the site list: `RSS.Feed` list without an id answers error 101 on
+     * DSM 7, while every site is one subscription with the same id as its feed.
+     */
+    suspend fun rssFeeds(): List<RssFeed> =
+        rssSites().map { site ->
+            RssFeed(
+                id = site.id,
+                title = site.title,
+                is_updating = site.is_updating,
+                last_update = site.last_update,
+            )
+        }
 
     /** Lists the entries (download links) of one feed. */
     suspend fun rssFeedItems(feedId: String): List<RssItem> {
@@ -469,6 +476,23 @@ class DsmClient(
             JsonObject.serializer(),
         )
     }
+    /** Removes an RSS site, which drops its feed with it. */
+    suspend fun removeRssSite(id: Int) {
+        val entry = apiEntry(API_DS_RSS_SITE)
+        decode(
+            post(
+                entry.path,
+                listOf(
+                    "api" to API_DS_RSS_SITE,
+                    "version" to "1",
+                    "method" to "remove",
+                    "id" to id.toString(),
+                ),
+            ),
+            JsonObject.serializer(),
+        )
+    }
+
     /** Refreshes one feed, or every feed when [id] is null. */
     suspend fun updateRssFeed(id: String?) {
         val entry = apiEntry(API_DS_RSS_FEED)

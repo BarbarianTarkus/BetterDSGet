@@ -41,8 +41,8 @@ Compose UI built for phones, foldables and tablets.
   download schedule, eMule switches and a separate eMule download folder.
 
 **RSS and search**
-- Feed list with update-one/update-all, add a feed site by URL, browse a feed's
-  items and send one straight to the queue.
+- Feed list with update-one/update-all, add a feed site by URL, remove one, browse a
+  feed's items and send one straight to the queue.
 - BT search on the NAS indexes with sorting by seeds, size, date or title.
 
 **Browser**

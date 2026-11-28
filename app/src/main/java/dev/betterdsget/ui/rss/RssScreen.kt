@@ -3,11 +3,14 @@ package dev.betterdsget.ui.rss
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -51,6 +54,7 @@ fun RssScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     var adding by remember { mutableStateOf(false) }
     var newUrl by remember { mutableStateOf("") }
+    var pendingRemove by remember { mutableStateOf<RssFeed?>(null) }
 
     LaunchedEffect(Unit) { viewModel.refresh() }
     LaunchedEffect(state.signedOut) { if (state.signedOut) onSignedOut() }
@@ -75,7 +79,9 @@ fun RssScreen(
                 state.loading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
 
                 state.feeds.isEmpty() -> Text(
-                    text = state.error?.let { stringResource(it) } ?: stringResource(R.string.rss_empty),
+                    text = state.error?.let { message ->
+                        state.errorCode?.let { stringResource(message, it) } ?: stringResource(message)
+                    } ?: stringResource(R.string.rss_empty),
                     modifier = Modifier.align(Alignment.Center).padding(24.dp),
                 )
 
@@ -86,6 +92,7 @@ fun RssScreen(
                             busy = state.busy != null,
                             onClick = { onFeedClick(feed) },
                             onUpdate = { viewModel.update(feed.id.toString()) },
+                            onRemove = { pendingRemove = feed },
                         )
                     }
                 }
@@ -119,6 +126,22 @@ fun RssScreen(
             },
         )
     }
+    pendingRemove?.let { feed ->
+        AlertDialog(
+            onDismissRequest = { pendingRemove = null },
+            title = { Text(stringResource(R.string.rss_remove_site)) },
+            text = { Text(stringResource(R.string.rss_remove_body, feed.title)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.removeSite(feed.id)
+                    pendingRemove = null
+                }) { Text(stringResource(R.string.task_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingRemove = null }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
 }
 
 @Composable
@@ -127,6 +150,7 @@ private fun FeedRow(
     busy: Boolean,
     onClick: () -> Unit,
     onUpdate: () -> Unit,
+    onRemove: () -> Unit,
 ) {
     val updated = feed.last_update.takeIf { it > 0 }
         ?.let { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it * 1000)) }
@@ -139,8 +163,13 @@ private fun FeedRow(
             Text(if (feed.is_updating) stringResource(R.string.rss_updating) else updated)
         },
         trailingContent = {
-            TextButton(onClick = onUpdate, enabled = !busy) {
-                Text(stringResource(R.string.rss_update))
+            Row(horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onUpdate, enabled = !busy) {
+                    Text(stringResource(R.string.rss_update))
+                }
+                IconButton(onClick = onRemove, enabled = !busy) {
+                    Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.rss_remove_site))
+                }
             }
         },
     )
