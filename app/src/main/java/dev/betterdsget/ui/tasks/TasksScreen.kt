@@ -28,6 +28,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
@@ -138,6 +140,8 @@ fun TasksScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val prefs by viewModel.preferencesState.collectAsStateWithLifecycle()
     var pendingDelete by remember { mutableStateOf<DsTask?>(null) }
+    var fullTitleTask by remember { mutableStateOf<DsTask?>(null) }
+    var expandedIds by remember { mutableStateOf(emptySet<String>()) }
     var pendingClear by remember { mutableStateOf(false) }
     var filter by rememberSaveable { mutableStateOf(TaskFilter.ALL) }
     var sort by rememberSaveable { mutableStateOf(TaskSort.DEFAULT) }
@@ -429,10 +433,16 @@ fun TasksScreen(
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             items(visible, key = { it.id }) { task ->
+                                val expanded = task.id in expandedIds
                                 TaskCard(
                                     task = task,
                                     selecting = selecting,
                                     selected = task.id in selected,
+                                    expanded = expanded,
+                                    onToggleExpand = {
+                                        expandedIds = if (expanded) expandedIds - task.id else expandedIds + task.id
+                                    },
+                                    onViewFullTitle = { fullTitleTask = task },
                                     onClick = {
                                         if (selecting) {
                                             if (task.id in selected) selected.remove(task.id)
@@ -490,6 +500,13 @@ fun TasksScreen(
                 viewModel.delete(task)
                 pendingDelete = null
             },
+        )
+    }
+
+    fullTitleTask?.let { task ->
+        FullTitleTaskDialog(
+            task = task,
+            onDismiss = { fullTitleTask = null },
         )
     }
 
@@ -802,6 +819,9 @@ private fun TaskCard(
     task: DsTask,
     selecting: Boolean,
     selected: Boolean,
+    expanded: Boolean,
+    onToggleExpand: () -> Unit,
+    onViewFullTitle: () -> Unit,
     onClick: () -> Unit,
     onToggleSelect: () -> Unit,
     onPause: () -> Unit,
@@ -863,7 +883,7 @@ private fun TaskCard(
                         text = task.title,
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
+                        maxLines = if (expanded) Int.MAX_VALUE else 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
@@ -876,6 +896,13 @@ private fun TaskCard(
                 }
                 if (!selecting) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = onToggleExpand) {
+                            Icon(
+                                imageVector = if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                                contentDescription = stringResource(R.string.task_view_full_title),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                         if (task.canPause()) {
                             PauseIconButton(
                                 onClick = onPause,
@@ -898,6 +925,10 @@ private fun TaskCard(
                                 )
                             }
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.task_view_full_title)) },
+                                    onClick = { menu = false; onViewFullTitle() },
+                                )
                                 if (task.canResume()) {
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.task_resume)) },
@@ -1027,6 +1058,48 @@ internal fun DeleteTaskDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        },
+    )
+}
+
+@Composable
+private fun FullTitleTaskDialog(
+    task: DsTask,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.task_view_full_title)) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SelectionContainer {
+                    Text(
+                        text = task.title,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+                Text(
+                    text = statusText(task.status),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = statusColor(task.status),
+                )
+                task.destination?.takeIf { it.isNotBlank() }?.let { dest ->
+                    Text(
+                        text = "${stringResource(R.string.task_info_destination)}: $dest",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(android.R.string.ok))
+            }
         },
     )
 }

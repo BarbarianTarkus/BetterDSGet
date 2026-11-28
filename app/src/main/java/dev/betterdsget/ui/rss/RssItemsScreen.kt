@@ -13,14 +13,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -34,6 +40,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -76,6 +83,8 @@ fun RssItemsScreen(
     var query by rememberSaveable { mutableStateOf("") }
     var sort by rememberSaveable { mutableStateOf(ItemSort.DATE) }
     var sortMenuOpen by remember { mutableStateOf(false) }
+    var expandedKeys by remember { mutableStateOf(emptySet<String>()) }
+    var fullTitleItem by remember { mutableStateOf<RssItem?>(null) }
 
     LaunchedEffect(Unit) { viewModel.refresh() }
     LaunchedEffect(state.signedOut) { if (state.signedOut) onSignedOut() }
@@ -205,21 +214,43 @@ fun RssItemsScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     items(visibleItems, key = { it.download_uri.ifBlank { it.title } }) { item ->
-                        ItemRow(item = item, onAdd = { onAdd(item.download_uri) })
+                        val itemKey = item.download_uri.ifBlank { item.title }
+                        val expanded = itemKey in expandedKeys
+                        ItemRow(
+                            item = item,
+                            expanded = expanded,
+                            onToggleExpand = {
+                                expandedKeys = if (expanded) expandedKeys - itemKey else expandedKeys + itemKey
+                            },
+                            onViewFullTitle = { fullTitleItem = item },
+                            onAdd = { onAdd(item.download_uri) },
+                        )
                     }
                 }
             }
         }
     }
+
+    fullTitleItem?.let { item ->
+        FullTitleRssItemDialog(
+            item = item,
+            onDismiss = { fullTitleItem = null },
+        )
+    }
 }
 
 @Composable
-private fun ItemRow(item: RssItem, onAdd: () -> Unit) {
-    val date = item.time.takeIf { it > 0 }
-        ?.let { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it * 1000)) }
-    val meta = listOfNotNull(date, item.size.ifBlank { null }).joinToString(" \u00B7 ")
+private fun ItemRow(
+    item: RssItem,
+    expanded: Boolean,
+    onToggleExpand: () -> Unit,
+    onViewFullTitle: () -> Unit,
+    onAdd: () -> Unit,
+) {
+    val meta = itemMetaText(item)
 
     Surface(
+        onClick = onViewFullTitle,
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth(),
@@ -227,7 +258,7 @@ private fun ItemRow(item: RssItem, onAdd: () -> Unit) {
         Row(
             modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Column(
                 modifier = Modifier.weight(1f),
@@ -237,7 +268,7 @@ private fun ItemRow(item: RssItem, onAdd: () -> Unit) {
                     text = item.title,
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
+                    maxLines = if (expanded) Int.MAX_VALUE else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (meta.isNotEmpty()) {
@@ -249,6 +280,13 @@ private fun ItemRow(item: RssItem, onAdd: () -> Unit) {
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+            }
+            IconButton(onClick = onToggleExpand) {
+                Icon(
+                    imageVector = if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                    contentDescription = stringResource(R.string.rss_view_full_title),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             FilledTonalIconButton(
                 onClick = onAdd,
@@ -266,4 +304,59 @@ private fun ItemRow(item: RssItem, onAdd: () -> Unit) {
             }
         }
     }
+}
+
+private fun itemMetaText(item: RssItem): String {
+    val date = item.time.takeIf { it > 0 }
+        ?.let { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it * 1000)) }
+    return listOfNotNull(date, item.size.ifBlank { null }).joinToString(" \u00B7 ")
+}
+
+@Composable
+private fun FullTitleRssItemDialog(
+    item: RssItem,
+    onDismiss: () -> Unit,
+) {
+    val meta = itemMetaText(item)
+    val link = item.external_link.ifBlank { item.download_uri }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.rss_view_full_title)) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SelectionContainer {
+                    Text(
+                        text = item.title,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+                if (meta.isNotEmpty()) {
+                    Text(
+                        text = meta,
+                        style = MaterialTheme.typography.bodySmall.tabular(),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (link.isNotBlank()) {
+                    SelectionContainer {
+                        Text(
+                            text = link,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(android.R.string.ok))
+            }
+        },
+    )
 }
