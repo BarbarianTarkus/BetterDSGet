@@ -160,6 +160,29 @@ fun TaskDetailScreen(
             }
             InfoRow(stringResource(R.string.task_priority), priorityLabel(task.priority()))
 
+            val trackers = task.additional?.tracker.orEmpty()
+            if (trackers.isNotEmpty()) {
+                HorizontalDivider()
+                Text(
+                    text = stringResource(R.string.task_info_trackers, trackers.size),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                trackers.forEach { tracker ->
+                    Text(
+                        text = tracker.url.orEmpty(),
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = "${tracker.status.orEmpty()} · " +
+                            stringResource(R.string.task_tracker_seeds, tracker.seeds) + " · " +
+                            stringResource(R.string.task_tracker_peers, tracker.peers),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+            }
+
             val files = detail?.additional?.file.orEmpty()
             if (files.isNotEmpty()) {
                 HorizontalDivider()

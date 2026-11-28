@@ -48,6 +48,9 @@
     <string name="task_info_seeders">Connected seeds</string>
     <string name="task_info_leechers">Connected leechers</string>
     <string name="task_info_peers">Peers</string>
+    <string name="task_info_trackers">%1$d trackers</string>
+    <string name="task_tracker_seeds">%1$d seeds</string>
+    <string name="task_tracker_peers">%1$d peers</string>
     <string name="task_info_destination">Destination</string>
     <string name="cancel">Cancel</string>
 

@@ -52,7 +52,8 @@ class DsmClientTest {
                 exchange.responseHeaders.add("Set-Cookie", "id=sid-1; Path=/")
                 authResponse
             }
-            "/webapi/DownloadStation/task.cgi" -> TaskListJson
+            "/webapi/DownloadStation/task.cgi" ->
+                if (body.contains("method=getinfo")) TaskDetailJson else TaskListJson
             "/webapi/entry.cgi" -> when {
                 body.contains("api=SYNO.Core.File") && body.contains("method=list") -> CoreFileJson
                 body.contains("api=SYNO.DownloadStation.RSS.Site") -> """{"success":true}"""
@@ -222,6 +223,22 @@ class DsmClientTest {
     }
 
     @Test
+    fun `task detail decodes the tracker list`() = runTest {
+        client.loadApiInfo()
+        client.login(account = "nas", password = "secret", otp = null,
+            trustDevice = true, deviceId = null, deviceName = "Pixel")
+
+        val task = client.taskDetail("dbid_42") ?: error("no task")
+        val tracker = task.additional?.tracker?.single() ?: error("no tracker")
+
+        assertEquals(1, task.additional?.tracker?.size)
+        assertEquals("http://tracker.test/announce", tracker.url)
+        assertEquals(812, tracker.seeds)
+        assertEquals(34, tracker.peers)
+        assertTrue(requestBodies.last().contains("additional=detail%2Ctransfer%2Cfile%2Ctracker"))
+    }
+
+    @Test
     fun `task list decodes progress and transfer counters`() = runTest {
         client.loadApiInfo()
         client.login("nas", "secret", null, true, null, "Pixel - BetterDSGet")
@@ -380,6 +397,12 @@ class DsmClientTest {
 
     private val ScheduleJson =
         """{"success":true,"data":{"enabled":false,"emule_enabled":true}}"""
+
+    private val TaskDetailJson = """{"success":true,"data":{"total":1,"tasks":[
+        {"id":"dbid_42","title":"ubuntu.iso","type":"bt","status":"downloading","size":10000,
+         "additional":{"detail":{"destination":"/volume1/downloads"},
+                       "tracker":[{"url":"http://tracker.test/announce","status":"Success",
+                                   "seeds":812,"peers":34}]}}]}}"""
 
     private val TaskListJson = """{"success":true,"data":{"total":1,"offset":0,"tasks":[
         {"id":"dbid_42","title":"ubuntu.iso","type":"bt","status":"downloading","size":10000,

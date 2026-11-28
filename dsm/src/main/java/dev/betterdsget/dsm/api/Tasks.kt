@@ -29,6 +29,16 @@ data class TaskAdditional(
     val detail: TaskDetail? = null,
     val transfer: TaskTransfer? = null,
     val file: List<TaskFile> = emptyList(),
+    val tracker: List<TaskTracker> = emptyList(),
+)
+
+/** One BitTorrent tracker; only returned by `getinfo` with `additional=tracker`. */
+@Serializable
+data class TaskTracker(
+    val url: String? = null,
+    val status: String? = null,
+    val seeds: Int = 0,
+    val peers: Int = 0,
 )
 
 /** One file inside a task; only returned by `getinfo` with `additional=file`. */
