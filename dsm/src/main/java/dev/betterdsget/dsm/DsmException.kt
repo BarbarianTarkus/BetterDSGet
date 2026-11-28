@@ -18,6 +18,9 @@ class DsmException(
         const val AUTH_PASSWORD_EXPIRED = 409
         const val AUTH_MUST_CHANGE_PASSWORD = 410
         const val AUTH_ACCOUNT_LOCKED = 411
+
+        /** DSM answers this when it blocks a sign-in outright (e.g. account protection). */
+        const val AUTH_BLOCKED = 498
         const val SESSION_EXPIRED = 119
     }
 }

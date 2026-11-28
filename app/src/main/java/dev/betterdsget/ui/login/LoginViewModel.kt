@@ -143,6 +143,7 @@ class LoginViewModel(
                 -> R.string.login_error_password_expired
 
                 DsmException.AUTH_ACCOUNT_LOCKED -> R.string.login_error_account_locked
+                DsmException.AUTH_BLOCKED -> R.string.login_error_blocked
                 else -> R.string.login_error_server_code
             }
 
