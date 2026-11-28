@@ -145,6 +145,9 @@ class DsmRepository(
     suspend fun editDestination(id: String, destination: String) =
         withSession { it.editDestination(id, destination) }
 
+    suspend fun setTaskPriority(id: String, priority: String) =
+        withSession { it.setTaskPriority(id, priority) }
+
     suspend fun createTasks(urls: List<String>, destination: String?) =
         withSession { it.createUrlTasks(urls, destination) }
 

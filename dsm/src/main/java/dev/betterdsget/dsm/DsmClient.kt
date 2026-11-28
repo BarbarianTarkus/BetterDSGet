@@ -169,6 +169,27 @@ class DsmClient(
     }
 
     /** Changes the destination folder of one task (Task API v2, method edit). */
+    /**
+     * Changes one task's transfer priority: auto, high, normal, low or skip.
+     * Same edit endpoint as the destination, different field.
+     */
+    suspend fun setTaskPriority(id: String, priority: String) {
+        val entry = apiEntry(API_DS_TASK)
+        decode(
+            post(
+                entry.path,
+                listOf(
+                    "api" to API_DS_TASK,
+                    "version" to "2",
+                    "method" to "edit",
+                    "id" to id,
+                    "priority" to priority,
+                ),
+            ),
+            JsonObject.serializer(),
+        )
+    }
+
     suspend fun editDestination(id: String, destination: String) {
         val entry = apiEntry(API_DS_TASK)
         decode(

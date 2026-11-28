@@ -89,6 +89,13 @@ class TasksViewModel(private val repository: DsmRepository) : ViewModel() {
         }
     }
 
+    fun setPriority(id: String, priority: String) {
+        viewModelScope.launch {
+            runCatching { repository.setTaskPriority(id, priority) }
+            refresh()
+        }
+    }
+
     /** Ends the download now, keeping the files already fetched (delete with force_complete). */
     fun finishNow(task: DsTask) {
         viewModelScope.launch {

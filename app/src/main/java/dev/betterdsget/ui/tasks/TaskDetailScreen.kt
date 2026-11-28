@@ -48,6 +48,7 @@ fun TaskDetailScreen(viewModel: TasksViewModel, taskId: String) {
     var pendingDelete by remember { mutableStateOf(false) }
     var pendingDestination by remember { mutableStateOf(false) }
     var pendingCaptcha by remember { mutableStateOf(false) }
+    var pendingPriority by remember { mutableStateOf(false) }
     var detail by remember(taskId) { mutableStateOf<DsTask?>(null) }
 
     LaunchedEffect(taskId, task?.status) {
@@ -113,6 +114,9 @@ fun TaskDetailScreen(viewModel: TasksViewModel, taskId: String) {
                         Text(stringResource(R.string.captcha_title))
                     }
                 }
+                OutlinedButton(onClick = { pendingPriority = true }) {
+                    Text(stringResource(R.string.task_change_priority))
+                }
                 if (task.canPause() || task.canResume()) {
                     OutlinedButton(onClick = { viewModel.finishNow(task) }) {
                         Text(stringResource(R.string.task_finish_now))
@@ -131,6 +135,7 @@ fun TaskDetailScreen(viewModel: TasksViewModel, taskId: String) {
             InfoRow(stringResource(R.string.task_info_down_speed), task.downloadSpeed.formatSpeed())
             InfoRow(stringResource(R.string.task_info_up_speed), task.uploadSpeed.formatSpeed())
             task.destination?.let { InfoRow(stringResource(R.string.task_info_destination), it) }
+            InfoRow(stringResource(R.string.task_priority), priorityLabel(task.priority()))
 
             val files = detail?.additional?.file.orEmpty()
             if (files.isNotEmpty()) {
@@ -151,6 +156,17 @@ fun TaskDetailScreen(viewModel: TasksViewModel, taskId: String) {
             onConfirm = {
                 viewModel.delete(task)
                 pendingDelete = false
+            },
+        )
+    }
+
+    if (pendingPriority && task != null) {
+        PriorityDialog(
+            current = task.priority(),
+            onDismiss = { pendingPriority = false },
+            onPick = { priority ->
+                viewModel.setPriority(task.id, priority)
+                pendingPriority = false
             },
         )
     }

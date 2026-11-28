@@ -273,6 +273,19 @@ class DsmClientTest {
     }
 
     @Test
+    fun `task priority is sent through the edit method`() = runTest {
+        client.loadApiInfo()
+        client.login("nas", "secret", null, true, null, "Pixel - BetterDSGet")
+
+        client.setTaskPriority("dbid_42", "high")
+
+        val edit = requestBodies.first { it.contains("method=edit") && it.contains("priority") }
+        assertTrue(edit.contains("id=dbid_42"))
+        assertTrue(edit.contains("priority=high"))
+        assertTrue(edit.contains("version=2"))
+    }
+
+    @Test
     fun `captcha image comes back as bytes and the code is posted`() = runTest {
         client.loadApiInfo()
         client.login("nas", "secret", null, true, null, "Pixel - BetterDSGet")

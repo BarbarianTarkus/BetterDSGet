@@ -157,6 +157,13 @@
     <string name="lock_biometric">Unlock with fingerprint or device PIN</string>
     <string name="lock_biometric_title">Unlock BetterDSGet</string>
     <string name="torrent_files_title">Files to download</string>
+    <string name="task_priority">Priority</string>
+    <string name="task_change_priority">Change priority</string>
+    <string name="priority_high">High</string>
+    <string name="priority_normal">Normal</string>
+    <string name="priority_low">Low</string>
+    <string name="priority_auto">Auto</string>
+    <string name="priority_skip">Skip</string>
     <string name="captcha_title">Verification code</string>
     <string name="captcha_code">Code from the image</string>
     <string name="captcha_submit">Send code</string>
