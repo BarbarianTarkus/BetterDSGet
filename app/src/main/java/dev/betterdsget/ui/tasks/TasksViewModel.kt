@@ -4,16 +4,23 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.betterdsget.R
+import dev.betterdsget.data.AppPreferences
 import dev.betterdsget.data.DsmRepository
 import dev.betterdsget.data.NotSignedInException
+import dev.betterdsget.data.PreferencesStore
 import dev.betterdsget.dsm.DsmException
 import dev.betterdsget.dsm.api.BtFile
 import dev.betterdsget.dsm.api.DsTask
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -28,9 +35,16 @@ data class TasksUiState(
     fun task(id: String): DsTask? = tasks.firstOrNull { it.id == id }
 }
 
-class TasksViewModel(private val repository: DsmRepository) : ViewModel() {
+class TasksViewModel(
+    private val repository: DsmRepository,
+    private val preferences: PreferencesStore? = null,
+) : ViewModel() {
 
     suspend fun folders(path: String) = repository.listFolders(path)
+
+    val preferencesState: StateFlow<AppPreferences> = preferences?.preferences
+        ?.stateIn(viewModelScope, SharingStarted.Eagerly, AppPreferences())
+        ?: MutableStateFlow(AppPreferences())
 
     private val _state = MutableStateFlow(TasksUiState())
     val state: StateFlow<TasksUiState> = _state.asStateFlow()
@@ -47,10 +61,32 @@ class TasksViewModel(private val repository: DsmRepository) : ViewModel() {
     private fun startPolling() {
         if (pollJob?.isActive == true) return
         pollJob = viewModelScope.launch {
-            while (isActive) {
-                refresh()
-                delay(POLL_INTERVAL_MS)
-            }
+            preferencesState
+                .map { it.pollInterval }
+                .distinctUntilChanged()
+                .collectLatest { interval ->
+                    val millis = interval.millis
+                    if (millis != null) {
+                        while (isActive) {
+                            refresh()
+                            delay(millis)
+                        }
+                    } else if (state.value.tasks.isEmpty()) {
+                        refresh()
+                    }
+                }
+        }
+    }
+
+    fun setTaskFilter(filterName: String) {
+        viewModelScope.launch {
+            preferences?.setTaskFilter(filterName)
+        }
+    }
+
+    fun setTaskSort(sortName: String, ascending: Boolean) {
+        viewModelScope.launch {
+            preferences?.setTaskSort(sortName, ascending)
         }
     }
 
@@ -217,7 +253,6 @@ class TasksViewModel(private val repository: DsmRepository) : ViewModel() {
     }
 
     private companion object {
-        const val POLL_INTERVAL_MS = 2_000L
         const val TAG = "BetterDSGet"
     }
 }

@@ -89,6 +89,7 @@ fun TaskDetailScreen(
     onOpenLink: (String) -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val prefs by viewModel.preferencesState.collectAsStateWithLifecycle()
     val task = state.tasks.firstOrNull { it.id == taskId }
     var pendingDelete by remember { mutableStateOf(false) }
     var pendingDestination by remember { mutableStateOf(false) }
@@ -99,6 +100,14 @@ fun TaskDetailScreen(
     var menuOpen by remember { mutableStateOf(false) }
     var tab by rememberSaveable(taskId) { mutableStateOf(0) }
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+    val requestDelete: (DsTask) -> Unit = { target ->
+        if (prefs.confirmBeforeDelete) {
+            pendingDelete = true
+        } else {
+            viewModel.delete(target)
+            backDispatcher?.onBackPressed()
+        }
+    }
 
     LaunchedEffect(taskId, task?.status) {
         if (task == null) viewModel.refresh()
@@ -180,7 +189,7 @@ fun TaskDetailScreen(
                             enabled = task != null,
                             onClick = {
                                 menuOpen = false
-                                pendingDelete = true
+                                task?.let(requestDelete)
                             },
                         )
                     }
@@ -214,7 +223,7 @@ fun TaskDetailScreen(
                 onFinishNow = { viewModel.finishNow(task) },
                 onPriority = { pendingPriority = true },
                 onCaptcha = { pendingCaptcha = true },
-                onDelete = { pendingDelete = true },
+                onDelete = { requestDelete(task) },
             )
 
             task.destination?.let {

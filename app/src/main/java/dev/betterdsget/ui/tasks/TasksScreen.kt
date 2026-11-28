@@ -86,6 +86,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import dev.betterdsget.R
+import dev.betterdsget.data.PollInterval
 import dev.betterdsget.dsm.api.DsTask
 import dev.betterdsget.ui.formatBytes
 import dev.betterdsget.ui.formatSpeed
@@ -135,11 +136,17 @@ fun TasksScreen(
     onSignedOut: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val prefs by viewModel.preferencesState.collectAsStateWithLifecycle()
     var pendingDelete by remember { mutableStateOf<DsTask?>(null) }
     var pendingClear by remember { mutableStateOf(false) }
     var filter by rememberSaveable { mutableStateOf(TaskFilter.ALL) }
     var sort by rememberSaveable { mutableStateOf(TaskSort.DEFAULT) }
     var ascending by rememberSaveable { mutableStateOf(true) }
+    LaunchedEffect(prefs.defaultFilter, prefs.defaultSort, prefs.sortAscending) {
+        TaskFilter.entries.firstOrNull { it.name == prefs.defaultFilter }?.let { filter = it }
+        TaskSort.entries.firstOrNull { it.name == prefs.defaultSort }?.let { sort = it }
+        ascending = prefs.sortAscending
+    }
     var sortMenu by remember { mutableStateOf(false) }
     var overflowMenu by remember { mutableStateOf(false) }
     var searching by rememberSaveable { mutableStateOf(false) }
@@ -147,6 +154,11 @@ fun TasksScreen(
     var selecting by rememberSaveable { mutableStateOf(false) }
     val selected = remember { mutableStateListOf<String>() }
     var pendingBulkDelete by remember { mutableStateOf(false) }
+    val performBulkDelete = {
+        viewModel.actOnAll("delete", selected.toList())
+        selected.clear()
+        selecting = false
+    }
     LaunchedEffect(state.tasks) {
         selected.retainAll(state.tasks.map { it.id }.toSet())
     }
@@ -241,7 +253,10 @@ fun TasksScreen(
                             )
                         }
                         IconButton(
-                            onClick = { pendingBulkDelete = true },
+                            onClick = {
+                                if (prefs.confirmBeforeDelete) pendingBulkDelete = true
+                                else performBulkDelete()
+                            },
                             enabled = selected.isNotEmpty(),
                         ) {
                             Icon(
@@ -262,6 +277,14 @@ fun TasksScreen(
                             )
                         }
                     } else {
+                        if (prefs.pollInterval == PollInterval.MANUAL) {
+                            IconButton(onClick = viewModel::refresh) {
+                                Icon(
+                                    imageVector = Icons.Filled.Refresh,
+                                    contentDescription = stringResource(R.string.task_refresh),
+                                )
+                            }
+                        }
                         IconButton(
                             onClick = { searching = true },
                             enabled = state.tasks.isNotEmpty(),
@@ -283,19 +306,31 @@ fun TasksScreen(
                                     DropdownMenuItem(
                                         text = { Text(stringResource(option.label)) },
                                         trailingIcon = { CheckMark(option == sort) },
-                                        onClick = { sort = option; sortMenu = false },
+                                        onClick = {
+                                            sort = option
+                                            sortMenu = false
+                                            viewModel.setTaskSort(option.name, ascending)
+                                        },
                                     )
                                 }
                                 HorizontalDivider()
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.task_sort_ascending)) },
                                     trailingIcon = { CheckMark(ascending) },
-                                    onClick = { ascending = true; sortMenu = false },
+                                    onClick = {
+                                        ascending = true
+                                        sortMenu = false
+                                        viewModel.setTaskSort(sort.name, true)
+                                    },
                                 )
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.task_sort_descending)) },
                                     trailingIcon = { CheckMark(!ascending) },
-                                    onClick = { ascending = false; sortMenu = false },
+                                    onClick = {
+                                        ascending = false
+                                        sortMenu = false
+                                        viewModel.setTaskSort(sort.name, false)
+                                    },
                                 )
                             }
                         }
@@ -339,7 +374,10 @@ fun TasksScreen(
                     chosen = state.tasks.filter { it.id in selected },
                     onPause = { tasks -> viewModel.actOnAll("pause", tasks.filter { it.canPause() }.map { it.id }) },
                     onResume = { tasks -> viewModel.actOnAll("resume", tasks.filter { it.canResume() }.map { it.id }) },
-                    onDelete = { pendingBulkDelete = true },
+                    onDelete = {
+                        if (prefs.confirmBeforeDelete) pendingBulkDelete = true
+                        else performBulkDelete()
+                    },
                 )
             }
         },
@@ -362,7 +400,13 @@ fun TasksScreen(
         ) {
             when {
                 state.tasks.isNotEmpty() -> Column(modifier = Modifier.fillMaxSize()) {
-                    FilterRow(current = filter, onFilter = { filter = it })
+                    FilterRow(
+                        current = filter,
+                        onFilter = { option ->
+                            filter = option
+                            viewModel.setTaskFilter(option.name)
+                        },
+                    )
                     SummaryCard(tasks = state.tasks)
                     if (visible.isEmpty()) {
                         Box(
@@ -404,7 +448,10 @@ fun TasksScreen(
                                     },
                                     onPause = { viewModel.pause(task) },
                                     onResume = { viewModel.resume(task) },
-                                    onDelete = { pendingDelete = task },
+                                    onDelete = {
+                                        if (prefs.confirmBeforeDelete) pendingDelete = task
+                                        else viewModel.delete(task)
+                                    },
                                 )
                             }
                         }
@@ -454,9 +501,7 @@ fun TasksScreen(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        viewModel.actOnAll("delete", selected.toList())
-                        selected.clear()
-                        selecting = false
+                        performBulkDelete()
                         pendingBulkDelete = false
                     },
                 ) { Text(stringResource(R.string.task_delete)) }
