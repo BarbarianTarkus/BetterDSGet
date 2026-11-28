@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Settings
@@ -49,6 +50,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
@@ -150,8 +152,16 @@ fun TasksScreen(
                         }
                     }
                     if (sort != TaskSort.DEFAULT) {
-                        IconButton(onClick = { ascending = !ascending }) {
-                            Text(if (ascending) "\u2191" else "\u2193")
+                        IconButton(
+                            onClick = { ascending = !ascending },
+                            modifier = Modifier.rotate(if (ascending) 180f else 0f),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.ArrowDropDown,
+                                contentDescription = stringResource(
+                                    if (ascending) R.string.task_sort_ascending else R.string.task_sort_descending,
+                                ),
+                            )
                         }
                     }
                     IconButton(
