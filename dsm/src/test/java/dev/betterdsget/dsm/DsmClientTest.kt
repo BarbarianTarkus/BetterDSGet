@@ -271,6 +271,19 @@ class DsmClientTest {
     }
 
     @Test
+    fun `bulk pause sends every selected id in one request`() = runTest {
+        client.loadApiInfo()
+        client.login("nas", "secret", null, true, null, "Pixel - BetterDSGet")
+
+        client.taskAction("pause", listOf("dbid_1", "dbid_3", "dbid_5"))
+
+        val body = requestBodies.last()
+        assertTrue(body.contains("method=pause"))
+        assertTrue(body.contains("id=dbid_1%2Cdbid_3%2Cdbid_5"))
+        assertTrue(!body.contains("force_complete"))
+    }
+
+    @Test
     fun `authenticated calls resend the session id`() = runTest {
         client.loadApiInfo()
         client.login("nas", "secret", null, true, null, "Pixel - BetterDSGet")

@@ -20,12 +20,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -47,6 +49,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
@@ -116,6 +119,12 @@ fun TasksScreen(
     var sortMenu by remember { mutableStateOf(false) }
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
+    var selecting by rememberSaveable { mutableStateOf(false) }
+    val selected = remember { mutableStateListOf<String>() }
+    var pendingBulkDelete by remember { mutableStateOf(false) }
+    LaunchedEffect(state.tasks) {
+        selected.retainAll(state.tasks.map { it.id }.toSet())
+    }
     val notifications = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { }
@@ -140,8 +149,25 @@ fun TasksScreen(
     Scaffold(
         topBar = {
             TopAppBar(
+                navigationIcon = {
+                    if (selecting) {
+                        IconButton(
+                            onClick = {
+                                selecting = false
+                                selected.clear()
+                            },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Close,
+                                contentDescription = stringResource(R.string.cancel),
+                            )
+                        }
+                    }
+                },
                 title = {
-                    if (searching) {
+                    if (selecting) {
+                        Text(stringResource(R.string.task_selected, selected.size))
+                    } else if (searching) {
                         OutlinedTextField(
                             value = query,
                             onValueChange = { query = it },
@@ -154,7 +180,21 @@ fun TasksScreen(
                     }
                 },
                 actions = {
-                    if (searching) {
+                    if (selecting) {
+                        val chosen = state.tasks.filter { it.id in selected }
+                        TextButton(
+                            onClick = { viewModel.actOnAll("pause", chosen.filter { it.canPause() }.map { it.id }) },
+                            enabled = chosen.any { it.canPause() },
+                        ) { Text(stringResource(R.string.task_pause)) }
+                        TextButton(
+                            onClick = { viewModel.actOnAll("resume", chosen.filter { it.canResume() }.map { it.id }) },
+                            enabled = chosen.any { it.canResume() },
+                        ) { Text(stringResource(R.string.task_resume)) }
+                        TextButton(
+                            onClick = { pendingBulkDelete = true },
+                            enabled = selected.isNotEmpty(),
+                        ) { Text(stringResource(R.string.task_delete)) }
+                    } else if (searching) {
                         IconButton(
                             onClick = {
                                 searching = false
@@ -176,7 +216,17 @@ fun TasksScreen(
                                 contentDescription = stringResource(R.string.task_search),
                             )
                         }
+                        IconButton(
+                            onClick = { selecting = true },
+                            enabled = state.tasks.isNotEmpty(),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Check,
+                                contentDescription = stringResource(R.string.task_select),
+                            )
+                        }
                     }
+                    if (!selecting) {
                     IconButton(onClick = { sortMenu = true }) {
                         Icon(
                             imageVector = Icons.Filled.List,
@@ -219,15 +269,18 @@ fun TasksScreen(
                             contentDescription = stringResource(R.string.nav_settings),
                         )
                     }
+                    }
                 },
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = onCreateClick) {
-                Icon(
-                    imageVector = Icons.Filled.Add,
-                    contentDescription = stringResource(R.string.task_new),
-                )
+            if (!selecting) {
+                FloatingActionButton(onClick = onCreateClick) {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = stringResource(R.string.task_new),
+                    )
+                }
             }
         },
     ) { innerPadding ->
@@ -262,7 +315,15 @@ fun TasksScreen(
                         items(visible, key = { it.id }) { task ->
                             TaskRow(
                                 task = task,
-                                onClick = { onTaskClick(task.id) },
+                                selecting = selecting,
+                                selected = task.id in selected,
+                                onClick = {
+                                    if (selecting) {
+                                        if (task.id in selected) selected.remove(task.id) else selected.add(task.id)
+                                    } else {
+                                        onTaskClick(task.id)
+                                    }
+                                },
                                 onPause = { viewModel.pause(task) },
                                 onResume = { viewModel.resume(task) },
                                 onDelete = { pendingDelete = task },
@@ -308,6 +369,29 @@ fun TasksScreen(
             onConfirm = {
                 viewModel.delete(task)
                 pendingDelete = null
+            },
+        )
+    }
+
+    if (pendingBulkDelete) {
+        AlertDialog(
+            onDismissRequest = { pendingBulkDelete = false },
+            title = { Text(stringResource(R.string.task_delete)) },
+            text = { Text(stringResource(R.string.task_bulk_delete_body, selected.size)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.actOnAll("delete", selected.toList())
+                        selected.clear()
+                        selecting = false
+                        pendingBulkDelete = false
+                    },
+                ) { Text(stringResource(R.string.task_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingBulkDelete = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
             },
         )
     }
@@ -382,6 +466,8 @@ private fun FilterRow(current: TaskFilter, onFilter: (TaskFilter) -> Unit) {
 @Composable
 private fun TaskRow(
     task: DsTask,
+    selecting: Boolean,
+    selected: Boolean,
     onClick: () -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
@@ -389,6 +475,13 @@ private fun TaskRow(
 ) {
     ListItem(
         modifier = Modifier.clickable(onClick = onClick),
+        leadingContent = if (selecting) {
+            {
+                Checkbox(checked = selected, onCheckedChange = null)
+            }
+        } else {
+            null
+        },
         headlineContent = {
             Text(task.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
         },
@@ -411,17 +504,21 @@ private fun TaskRow(
                 }
             }
         },
-        trailingContent = {
-            Row {
-                when {
-                    task.canResume() -> TextButton(onClick = onResume) {
-                        Text(stringResource(R.string.task_resume))
+        trailingContent = if (selecting) {
+            null
+        } else {
+            {
+                Row {
+                    when {
+                        task.canResume() -> TextButton(onClick = onResume) {
+                            Text(stringResource(R.string.task_resume))
+                        }
+                        task.canPause() -> TextButton(onClick = onPause) {
+                            Text(stringResource(R.string.task_pause))
+                        }
                     }
-                    task.canPause() -> TextButton(onClick = onPause) {
-                        Text(stringResource(R.string.task_pause))
-                    }
+                    TextButton(onClick = onDelete) { Text(stringResource(R.string.task_delete)) }
                 }
-                TextButton(onClick = onDelete) { Text(stringResource(R.string.task_delete)) }
             }
         },
     )

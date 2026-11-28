@@ -114,6 +114,15 @@ class TasksViewModel(private val repository: DsmRepository) : ViewModel() {
         }
     }
 
+    /** Applies [method] to every id in one request; the NAS accepts a comma separated list. */
+    fun actOnAll(method: String, ids: List<String>) {
+        if (ids.isEmpty()) return
+        viewModelScope.launch {
+            runCatching { repository.taskAction(method, ids) }
+            refresh()
+        }
+    }
+
     private fun act(method: String, id: String) {
         viewModelScope.launch {
             runCatching { repository.taskAction(method, listOf(id)) }
