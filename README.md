@@ -32,7 +32,7 @@ Compose UI built for phones, foldables and tablets.
 - Torrent uploads list their files so you can untick the ones you do not want.
 - Tasks waiting on a verification image show it in the app and send the typed code back.
 - Destination folder browser backed by `SYNO.Core.File`.
-- Filters for all, active and eMule tasks.
+- Filters for all, active, inactive and eMule tasks.
 
 **Server**
 - Download, upload and per-category speed limits, default destination,

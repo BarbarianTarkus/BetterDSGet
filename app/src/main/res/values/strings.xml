@@ -117,6 +117,7 @@
     <string name="notification_failed">Download failed: %1$s</string>
     <string name="filter_all">All</string>
     <string name="filter_active">Active</string>
+    <string name="filter_inactive">Inactive</string>
     <string name="filter_emule">eMule</string>
     <string name="nav_bt">BT</string>    <string name="bt_search">Search</string>
     <string name="bt_search_hint">Search torrents on the NAS</string>

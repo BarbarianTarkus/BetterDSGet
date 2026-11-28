@@ -168,6 +168,7 @@ fun TasksScreen(
                         when (filter) {
                             TaskFilter.ALL -> true
                             TaskFilter.ACTIVE -> task.canPause() || task.canResume()
+                            TaskFilter.INACTIVE -> !task.canPause() && !task.canResume()
                             TaskFilter.EMULE -> task.type == "emule"
                         }
                     }
@@ -262,6 +263,7 @@ fun TasksScreen(
 internal enum class TaskFilter(@StringRes val label: Int) {
     ALL(R.string.filter_all),
     ACTIVE(R.string.filter_active),
+    INACTIVE(R.string.filter_inactive),
     EMULE(R.string.filter_emule),
 }
 
