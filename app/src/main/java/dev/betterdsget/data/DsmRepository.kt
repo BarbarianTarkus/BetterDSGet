@@ -234,6 +234,8 @@ class DsmRepository(
 
     suspend fun btSearchModules() = withSession { it.btSearchModules() }
 
+    suspend fun btSearchCategories(taskId: String) = withSession { it.btSearchCategories(taskId) }
+
     suspend fun btSearchClean(taskId: String) = withSession { it.btSearchClean(taskId) }
 
     /** Signs out of the NAS but keeps the profile list, so the account can be picked again. */

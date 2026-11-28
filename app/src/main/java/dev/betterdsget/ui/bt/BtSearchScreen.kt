@@ -58,7 +58,6 @@ fun BtSearchScreen(
     var lastQuery by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(Unit) { viewModel.loadModules() }
 
     fun runSearch(query: String) {
         lastQuery = query
@@ -124,7 +123,7 @@ fun BtSearchScreen(
                     )
                 }
             }
-            if (state.modules.isNotEmpty()) {
+            if (state.categories.isNotEmpty()) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -137,7 +136,7 @@ fun BtSearchScreen(
                         onClick = { category = null },
                         label = { Text(stringResource(R.string.bt_filter_all)) },
                     )
-                    state.modules.forEach { module ->
+                    state.categories.forEach { module ->
                         FilterChip(
                             selected = category == module.id,
                             onClick = {
@@ -181,9 +180,9 @@ fun BtSearchScreen(
                         Text(
                             listOfNotNull(
                                 result.size.takeIf { it.isNotBlank() },
-                                "S ${result.seeds} · L ${result.leechs}",
+                                "S ${result.seeds} \u00B7 L ${result.leechs}",
                                 result.module_title.takeIf { it.isNotBlank() },
-                            ).joinToString(" · "),
+                            ).joinToString(" \u00B7 "),
                         )
                     },
                     trailingContent = {

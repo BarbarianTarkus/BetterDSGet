@@ -37,3 +37,14 @@ data class BtModule(
 internal data class BtModuleData(
     val modules: List<BtModule> = emptyList(),
 )
+/** A category the NAS reports for the running search (`getCategory`). */
+@Serializable
+data class BtCategory(
+    val id: String = "",
+    val title: String = "",
+)
+
+@Serializable
+internal data class BtCategoryData(
+    val categories: List<BtCategory> = emptyList(),
+)

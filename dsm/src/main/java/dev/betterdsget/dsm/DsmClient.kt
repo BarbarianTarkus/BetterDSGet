@@ -3,6 +3,8 @@ package dev.betterdsget.dsm
 import dev.betterdsget.dsm.api.ApiEntry
 import dev.betterdsget.dsm.api.BtFile
 import dev.betterdsget.dsm.api.BtFileData
+import dev.betterdsget.dsm.api.BtCategory
+import dev.betterdsget.dsm.api.BtCategoryData
 import dev.betterdsget.dsm.api.BtListData
 import dev.betterdsget.dsm.api.BtModule
 import dev.betterdsget.dsm.api.BtModuleData
@@ -710,6 +712,16 @@ class DsmClient(
         val entry = apiEntry(API_DS_BTSEARCH)
         val text = post(entry.path, listOf("api" to API_DS_BTSEARCH, "version" to "1", "method" to "getModule"))
         return decode(text, BtModuleData.serializer())?.modules.orEmpty()
+    }
+
+    /** Categories of a running search; `filter_category` takes one of these ids. */
+    suspend fun btSearchCategories(taskId: String): List<BtCategory> {
+        val entry = apiEntry(API_DS_BTSEARCH)
+        val text = post(
+            entry.path,
+            listOf("api" to API_DS_BTSEARCH, "version" to "1", "method" to "getCategory", "taskid" to taskId),
+        )
+        return decode(text, BtCategoryData.serializer())?.categories.orEmpty()
     }
 
     suspend fun btSearchClean(taskId: String) {

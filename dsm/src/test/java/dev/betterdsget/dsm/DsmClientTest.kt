@@ -66,6 +66,7 @@ class DsmClientTest {
                 body.contains("api=SYNO.DownloadStation.BTSearch") && body.contains("method=start") -> BtStartJson
                 body.contains("api=SYNO.DownloadStation.BTSearch") && body.contains("method=list") -> BtListJson
                 body.contains("api=SYNO.DownloadStation.BTSearch") && body.contains("method=getModule") -> BtModulesJson
+            body.contains("method=getCategory") -> BtCategoriesJson
                 body.contains("api=SYNO.DownloadStation.BTSearch") -> """{"success":true}"""
                 body.contains("api=SYNO.DownloadStation2.Captcha") &&
                     body.contains("method=download") -> CAPTCHA_BYTES
@@ -105,6 +106,8 @@ class DsmClientTest {
 
     private val BtStartJson = """{"success":true,"data":{"taskid":"btsearch_mock"}}"""
     private val BtListJson = """{"success":true,"data":{"taskid":"btsearch_mock","finished":true,"offset":0,"total":1,"items":[{"id":"bt_1","title":"Ubuntu 24.04","size":"5.9 GB","seeds":812,"leechs":34,"date":"2026-04-25","module_title":"Mock","download_uri":"magnet:?xt=urn:btih:1","external_link":""}]}}"""
+    private val BtCategoriesJson = "{\"success\":true,\"data\":{\"categories\":[{\"id\":\"_allcat_\",\"title\":\"All categories\"},{\"id\":\"movie\",\"title\":\"Movies\"}]}}"
+
     private val BtModulesJson =
         """{"success":true,"data":{"modules":[{"id":"dmhy","title":"DMHY","enabled":true},{"id":"off","title":"Off","enabled":false}]}}"""
 
@@ -421,12 +424,16 @@ class DsmClientTest {
         client.login("nas", "secret", null, true, null, "Pixel - BetterDSGet")
 
         val modules = client.btSearchModules()
-        val list = client.btSearchList("btsearch_1", filterCategory = "dmhy")
+        val categories = client.btSearchCategories("btsearch_1")
+        val list = client.btSearchList("btsearch_1", filterCategory = "movie")
 
         assertTrue(modules.any { it.id == "dmhy" })
+        assertTrue(categories.any { it.id == "movie" && it.title == "Movies" })
         assertTrue(list != null)
         val call = requestBodies.first { it.contains("method=list") && it.contains("filter_category") }
-        assertTrue(call.contains("filter_category=dmhy"))
+        assertTrue(call.contains("filter_category=movie"))
+        val categoryCall = requestBodies.first { it.contains("method=getCategory") }
+        assertTrue(categoryCall.contains("taskid=btsearch_1"))
     }
 
     @Test

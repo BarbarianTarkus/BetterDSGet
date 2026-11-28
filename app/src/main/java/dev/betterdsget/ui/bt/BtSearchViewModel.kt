@@ -7,7 +7,7 @@ import dev.betterdsget.R
 import dev.betterdsget.data.DsmRepository
 import dev.betterdsget.data.NotSignedInException
 import dev.betterdsget.dsm.DsmException
-import dev.betterdsget.dsm.api.BtModule
+import dev.betterdsget.dsm.api.BtCategory
 import dev.betterdsget.dsm.api.BtResult
 import java.io.IOException
 import kotlinx.coroutines.delay
@@ -21,7 +21,7 @@ data class BtUiState(
     val searching: Boolean = false,
     @StringRes val error: Int? = null,
     val signedOut: Boolean = false,
-    val modules: List<BtModule> = emptyList(),
+    val categories: List<BtCategory> = emptyList(),
     val category: String? = null,
 )
 
@@ -30,12 +30,6 @@ class BtSearchViewModel(private val repository: DsmRepository) : ViewModel() {
     private val _state = MutableStateFlow(BtUiState())
     val state = _state.asStateFlow()
 
-    fun loadModules() {
-        viewModelScope.launch {
-            val modules = runCatching { repository.btSearchModules() }.getOrDefault(emptyList())
-            _state.update { it.copy(modules = modules.filter { module -> module.enabled && module.id != "all" }) }
-        }
-    }
 
     fun search(
         keyword: String,
@@ -49,6 +43,11 @@ class BtSearchViewModel(private val repository: DsmRepository) : ViewModel() {
             _state.update { it.copy(searching = true, error = null, category = category) }
             try {
                 val taskId = repository.btSearchStart(query)
+                val categories = runCatching { repository.btSearchCategories(taskId) }.getOrDefault(emptyList())
+                if (categories.isNotEmpty()) {
+                    // DSM lists its own "all" category; the UI already has an All chip.
+                    _state.update { it.copy(categories = categories.filter { c -> c.id != "_allcat_" }) }
+                }
                 var finished = false
                 var polls = 0
                 while (!finished && polls < MAX_POLLS) {
