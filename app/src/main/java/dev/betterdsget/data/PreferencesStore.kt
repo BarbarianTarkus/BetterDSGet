@@ -21,6 +21,17 @@ enum class PollInterval(val millis: Long?) {
 }
 
 /**
+ * Accent palette options for the app theme.
+ */
+enum class ThemeAccent {
+    DYNAMIC,
+    SAGE,
+    LAVENDER,
+    BLUE,
+    AMBER,
+}
+
+/**
  * User-configurable app behavior, notification, and task list preferences.
  */
 data class AppPreferences(
@@ -32,6 +43,9 @@ data class AppPreferences(
     val defaultSort: String = "DEFAULT",
     val sortAscending: Boolean = true,
     val confirmBeforeDelete: Boolean = true,
+    val oledMode: Boolean = false,
+    val themeAccent: ThemeAccent = ThemeAccent.DYNAMIC,
+    val browserHomeUrl: String = "",
 )
 
 /**
@@ -42,6 +56,8 @@ class PreferencesStore(private val context: Context) {
     val preferences: Flow<AppPreferences> = context.appPreferencesDataStore.data.map { prefs ->
         val intervalName = prefs[POLL_INTERVAL]
         val interval = PollInterval.entries.firstOrNull { it.name == intervalName } ?: PollInterval.FAST_3S
+        val accentName = prefs[THEME_ACCENT]
+        val accent = ThemeAccent.entries.firstOrNull { it.name == accentName } ?: ThemeAccent.DYNAMIC
         AppPreferences(
             pollInterval = interval,
             notifyCompleted = prefs[NOTIFY_COMPLETED] ?: true,
@@ -51,6 +67,9 @@ class PreferencesStore(private val context: Context) {
             defaultSort = prefs[DEFAULT_SORT] ?: "DEFAULT",
             sortAscending = prefs[SORT_ASCENDING] ?: true,
             confirmBeforeDelete = prefs[CONFIRM_BEFORE_DELETE] ?: true,
+            oledMode = prefs[OLED_MODE] ?: false,
+            themeAccent = accent,
+            browserHomeUrl = prefs[BROWSER_HOME_URL] ?: "",
         )
     }
 
@@ -85,6 +104,18 @@ class PreferencesStore(private val context: Context) {
         context.appPreferencesDataStore.edit { it[CONFIRM_BEFORE_DELETE] = confirm }
     }
 
+    suspend fun setOledMode(enabled: Boolean) {
+        context.appPreferencesDataStore.edit { it[OLED_MODE] = enabled }
+    }
+
+    suspend fun setThemeAccent(accent: ThemeAccent) {
+        context.appPreferencesDataStore.edit { it[THEME_ACCENT] = accent.name }
+    }
+
+    suspend fun setBrowserHomeUrl(url: String) {
+        context.appPreferencesDataStore.edit { it[BROWSER_HOME_URL] = url }
+    }
+
     private companion object {
         val POLL_INTERVAL = stringPreferencesKey("poll_interval")
         val NOTIFY_COMPLETED = booleanPreferencesKey("notify_completed")
@@ -94,5 +125,8 @@ class PreferencesStore(private val context: Context) {
         val DEFAULT_SORT = stringPreferencesKey("default_sort")
         val SORT_ASCENDING = booleanPreferencesKey("sort_ascending")
         val CONFIRM_BEFORE_DELETE = booleanPreferencesKey("confirm_before_delete")
+        val OLED_MODE = booleanPreferencesKey("oled_mode")
+        val THEME_ACCENT = stringPreferencesKey("theme_accent")
+        val BROWSER_HOME_URL = stringPreferencesKey("browser_home_url")
     }
 }

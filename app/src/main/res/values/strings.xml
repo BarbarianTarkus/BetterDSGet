@@ -240,4 +240,20 @@
     <string name="settings_confirm_delete">Confirm before deleting</string>
     <string name="settings_confirm_delete_desc">Ask before removing tasks</string>
     <string name="task_refresh">Refresh</string>
+
+    <!-- Appearance & Browser -->
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_oled_mode">OLED pure black</string>
+    <string name="settings_oled_desc">Use true black surfaces in dark mode</string>
+    <string name="settings_theme_color">Theme color</string>
+    <string name="settings_theme_dynamic">Dynamic (Monet)</string>
+    <string name="settings_theme_sage">Sage</string>
+    <string name="settings_theme_lavender">Lavender</string>
+    <string name="settings_theme_blue">Ocean Blue</string>
+    <string name="settings_theme_amber">Warm Amber</string>
+    <string name="settings_browser_section">Browser</string>
+    <string name="settings_browser_home">Default website</string>
+    <string name="settings_browser_home_hint">e.g. https://linuxtracker.org</string>
+    <string name="task_view_full_title">Full title</string>
+    <string name="rss_view_full_title">Full title</string>
 </resources>

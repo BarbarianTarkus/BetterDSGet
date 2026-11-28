@@ -6,8 +6,11 @@ import android.os.Bundle
 import android.provider.OpenableColumns
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.betterdsget.data.AppPreferences
 import dev.betterdsget.ui.BetterDSGetRoot
 import dev.betterdsget.ui.tasks.PendingUpload
 import dev.betterdsget.ui.theme.BetterDSGetTheme
@@ -31,7 +34,12 @@ class MainActivity : FragmentActivity() {
         incomingLink.value = linkFrom(intent)
         readOpenedFile(intent)
         setContent {
-            BetterDSGetTheme {
+            val prefs by (application as BetterDSGetApplication).container.preferences.preferences
+                .collectAsStateWithLifecycle(initialValue = AppPreferences())
+            BetterDSGetTheme(
+                oledMode = prefs.oledMode,
+                accent = prefs.themeAccent,
+            ) {
                 BetterDSGetRoot(
                     initialTaskId = taskToOpen.value,
                     initialLink = incomingLink.value,
