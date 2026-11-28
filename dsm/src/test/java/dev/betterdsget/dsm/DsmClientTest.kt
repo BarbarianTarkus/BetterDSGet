@@ -189,6 +189,7 @@ class DsmClientTest {
         val request = requestBodies.first { it.contains("SYNO.Core.File") }
         assertTrue(request.contains("folder_path=%2Fvolume1"))
         assertTrue(request.contains("filetype=dir"))
+        assertTrue(request.contains("version=2"))
     }
 
     @Test
@@ -466,7 +467,7 @@ class DsmClientTest {
         val body = requestBodies.first { it.contains("DownloadStation2.Task.List") }
         assertTrue(body.contains("list_id=dbid_42"))
         assertTrue(body.contains("selected=%5B1%5D"))
-        assertTrue(body.contains("destination=%22%2Fvolume1%2Fvideo%22"))
+        assertTrue(body.contains("destination=%22volume1%2Fvideo%22"))
     }
 
     /** Sentinel meaning "reply with the captcha image bytes". */

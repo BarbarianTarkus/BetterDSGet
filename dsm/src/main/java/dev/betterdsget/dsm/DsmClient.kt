@@ -205,7 +205,7 @@ class DsmClient(
                     "version" to "2",
                     "method" to "edit",
                     "id" to id,
-                    "destination" to destination,
+                    "destination" to destination.asTaskPath().orEmpty(),
                 ),
             ),
             JsonObject.serializer(),
@@ -228,7 +228,7 @@ class DsmClient(
             "type" to "url",
             "url" to urls.joinToString("\n"),
         )
-        destination?.trim()?.takeIf { it.isNotEmpty() }?.let { params += "destination" to it }
+        destination?.asTaskPath()?.takeIf { it.isNotEmpty() }?.let { params += "destination" to it }
         username?.trim()?.takeIf { it.isNotEmpty() }?.let { params += "username" to it }
         password?.takeIf { it.isNotEmpty() }?.let { params += "password" to it }
         decode(post(entry.path, params), JsonObject.serializer())
@@ -247,7 +247,7 @@ class DsmClient(
             "method" to "create",
             "type" to "file",
         )
-        destination?.trim()?.takeIf { it.isNotEmpty() }?.let { parts += "destination" to it }
+        destination?.asTaskPath()?.takeIf { it.isNotEmpty() }?.let { parts += "destination" to it }
         sessionId?.let { parts += "_sid" to it }
         val body = MultipartBody.Builder().setType(MultipartBody.FORM).apply {
             parts.forEach { (key, value) -> addFormDataPart(key, value) }
@@ -298,7 +298,7 @@ class DsmClient(
             "list_id" to taskId,
             "selected" to indices.joinToString(",", "[", "]"),
         )
-        destination?.trim()?.takeIf { it.isNotEmpty() }?.let { params += "destination" to "\"$it\"" }
+        destination?.asTaskPath()?.takeIf { it.isNotEmpty() }?.let { params += "destination" to "\"$it\"" }
         val data = decode(post(entry.path, params), TaskListDownloadData.serializer())
         return data?.task_id.orEmpty()
     }
@@ -443,7 +443,13 @@ class DsmClient(
         )?.feeds.orEmpty()
     }
 
-    /** Directories under [path], for picking a destination folder. */
+    /**
+     * Directories under [path], for picking a destination folder.
+     *
+     * Version 1 answers a bare array of shares (`data: [...]`), which this
+     * decoder cannot read; version 2 answers `{files, total}` with the
+     * share-relative paths Download Station accepts as a task destination.
+     */
     suspend fun listFolders(path: String): List<CoreFile> {
         val entry = apiEntry(API_CORE_FILE)
         return decode(
@@ -451,11 +457,10 @@ class DsmClient(
                 entry.path,
                 listOf(
                     "api" to API_CORE_FILE,
-                    "version" to "1",
+                    "version" to "2",
                     "method" to "list",
                     "folder_path" to path,
                     "filetype" to "dir",
-                    "additional" to "[\"perm\"]",
                 ),
             ),
             CoreFileData.serializer(),
@@ -597,6 +602,9 @@ class DsmClient(
     private fun rssFilterApi(): String =
         listOf(API_DS2_RSS_FILTER, API_DS_RSS_FILTER).firstOrNull { apis.containsKey(it) }
             ?: throw DsmException(103, "RSS download filters are not supported by this NAS")
+
+    /** Task destinations are share-relative; Download Station rejects a leading slash. */
+    private fun String?.asTaskPath(): String? = this?.trim()?.trimStart('/')
 
     private fun infoVersion(): Int =
         apiEntry(API_DS_INFO).maxVersion.coerceAtMost(2).coerceAtLeast(1)
