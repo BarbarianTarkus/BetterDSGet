@@ -269,4 +269,7 @@
     <string name="tasks_clipboard_banner_add">Add</string>
     <string name="tasks_clipboard_banner_dismiss">Dismiss</string>
     <string name="task_paste_clipboard">Paste from clipboard</string>
+    <string name="settings_about">About</string>
+    <string name="settings_github_repo">GitHub repository</string>
+    <string name="settings_github_desc">BarbarianTarkus/BetterDSGet</string>
 </resources>

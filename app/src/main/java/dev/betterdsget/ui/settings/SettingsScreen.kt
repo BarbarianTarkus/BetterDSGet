@@ -25,12 +25,14 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -332,7 +334,22 @@ fun SettingsScreen(
                     }
                 }
 
-                // 7. Sign out
+                // 7. About
+                val uriHandler = LocalUriHandler.current
+                SettingsSection(title = stringResource(R.string.settings_about).uppercase()) {
+                    SettingsCard {
+                        SettingsNavRow(
+                            icon = Icons.Default.Info,
+                            title = stringResource(R.string.settings_github_repo),
+                            subtitle = stringResource(R.string.settings_github_desc),
+                            onClick = {
+                                uriHandler.openUri("https://github.com/BarbarianTarkus/BetterDSGet")
+                            },
+                        )
+                    }
+                }
+
+                // 8. Sign out
                 Button(
                     onClick = onSignOut,
                     modifier = Modifier
