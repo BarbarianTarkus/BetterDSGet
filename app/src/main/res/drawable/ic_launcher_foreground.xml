@@ -5,78 +5,29 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- All key artwork safely inside 66dp adaptive safe zone (x=21..87, y=21..87) -->
+    <!-- All artwork centered inside 66dp adaptive safe zone (x=21..87, y=21..87) -->
 
-    <!-- Outer NAS enclosure (50x50 centered at 54,54 -> x=29..79, y=29..79) -->
+    <!-- Upper server rack unit with rectangular cutout and left LED dot -->
     <path
-        android:fillColor="#1D2624"
-        android:pathData="M35,29 H73 A6,6 0 0 1 79,35 V73 A6,6 0 0 1 73,79 H35 A6,6 0 0 1 29,73 V35 A6,6 0 0 1 35,29 Z"
-        android:strokeColor="#404944"
-        android:strokeWidth="1.2" />
+        android:fillColor="#B4F8E2"
+        android:fillType="evenOdd"
+        android:pathData="M31.5,32 H70.5 A2.5,2.5 0 0 1 73,34.5 V47.5 A2.5,2.5 0 0 1 70.5,50 H31.5 A2.5,2.5 0 0 1 29,47.5 V34.5 A2.5,2.5 0 0 1 31.5,32 Z M33,36 H69 V46 H33 Z" />
+    <path
+        android:fillColor="#B4F8E2"
+        android:pathData="M39,38 a3,3 0 1,0 0,6 a3,3 0 1,0 0,-6 Z" />
 
-    <!-- Corner chassis rivets -->
+    <!-- Lower server rack unit notched cleanly around bottom-right badge halo -->
     <path
-        android:fillColor="#404944"
-        android:pathData="M32.5,31.5 a1,1 0 1,0 0,2 a1,1 0 1,0 0,-2 M75.5,31.5 a1,1 0 1,0 0,2 a1,1 0 1,0 0,-2 M32.5,74.5 a1,1 0 1,0 0,2 a1,1 0 1,0 0,-2 M75.5,74.5 a1,1 0 1,0 0,2 a1,1 0 1,0 0,-2" />
+        android:fillColor="#B4F8E2"
+        android:fillType="evenOdd"
+        android:pathData="M31.5,53 H70.5 A2.5,2.5 0 0 1 73,55.5 V56.36 A12.8,12.8 0 0 0 58.36,71 H31.5 A2.5,2.5 0 0 1 29,68.5 V55.5 A2.5,2.5 0 0 1 31.5,53 Z M33,57 H66.55 A12.8,12.8 0 0 0 58.36,67 H33 Z" />
+    <path
+        android:fillColor="#B4F8E2"
+        android:pathData="M39,59 a3,3 0 1,0 0,6 a3,3 0 1,0 0,-6 Z" />
 
-    <!-- Inner recessed chassis bay well -->
+    <!-- Bottom-right circular download badge with downward arrow cutout -->
     <path
-        android:fillColor="#131A18"
-        android:pathData="M36.5,33 H71.5 A3.5,3.5 0 0 1 75,36.5 V71.5 A3.5,3.5 0 0 1 71.5,75 H36.5 A3.5,3.5 0 0 1 33,71.5 V36.5 A3.5,3.5 0 0 1 36.5,33 Z" />
-
-    <!-- Left Synology-style drive bay -->
-    <path
-        android:fillColor="#2A3633"
-        android:pathData="M37,35 H45 A2,2 0 0 1 47,37 V71 A2,2 0 0 1 45,73 H37 A2,2 0 0 1 35,71 V37 A2,2 0 0 1 37,35 Z"
-        android:strokeColor="#404944"
-        android:strokeWidth="0.6" />
-
-    <!-- Right Synology-style drive bay -->
-    <path
-        android:fillColor="#2A3633"
-        android:pathData="M63,35 H71 A2,2 0 0 1 73,37 V71 A2,2 0 0 1 71,73 H63 A2,2 0 0 1 61,71 V37 A2,2 0 0 1 63,35 Z"
-        android:strokeColor="#404944"
-        android:strokeWidth="0.6" />
-
-    <!-- Drive bay LED status dots & activity pills -->
-    <path
-        android:fillColor="#80D5BA"
-        android:pathData="M41,37.8 a1.1,1.1 0 1,0 0,2.2 a1.1,1.1 0 1,0 0,-2.2 M67,37.8 a1.1,1.1 0 1,0 0,2.2 a1.1,1.1 0 1,0 0,-2.2 M40.4,57.5 h1.2 v3.5 h-1.2 z M66.4,57.5 h1.2 v3.5 h-1.2 z" />
-
-    <!-- Drive bay lower ventilation slots -->
-    <path
-        android:fillColor="#131A18"
-        android:pathData="M38.5,64 h5 v1.1 h-5 z M38.5,66.4 h5 v1.1 h-5 z M38.5,68.8 h5 v1.1 h-5 z M64.5,64 h5 v1.1 h-5 z M64.5,66.4 h5 v1.1 h-5 z M64.5,68.8 h5 v1.1 h-5 z" />
-
-    <!-- Central tonal data stream channel -->
-    <path
-        android:fillAlpha="0.16"
-        android:fillColor="#80D5BA"
-        android:pathData="M48.5,29 h11 v50 h-11 z" />
-
-    <!-- Data stream side rails & upper flow dashes -->
-    <path
-        android:fillAlpha="0.55"
-        android:fillColor="#80D5BA"
-        android:pathData="M48.5,29 h0.9 v50 h-0.9 z M58.6,29 h0.9 v50 h-0.9 z M51,32 h1.2 v5 h-1.2 z M55.8,34 h1.2 v6 h-1.2 z" />
-
-    <!-- Cutout halo behind download arrow for crisp bay separation -->
-    <path
-        android:fillColor="#131A18"
-        android:pathData="M50.5,33.5 H57.5 V49.5 H68.5 L54,66.5 L39.5,49.5 H50.5 Z" />
-
-    <!-- Bold downward download arrow -->
-    <path
-        android:fillColor="#80D5BA"
-        android:pathData="M51.5,35 H56.5 V51 H65.5 L54,64.2 L42.5,51 H51.5 Z" />
-
-    <!-- Inner bright data-stream highlight inside arrow -->
-    <path
-        android:fillColor="#9DF2D5"
-        android:pathData="M53.1,36.5 H54.9 V52.5 H61.2 L54,60.8 L46.8,52.5 H53.1 Z" />
-
-    <!-- Lower data stream exit indicator -->
-    <path
-        android:fillColor="#9DF2D5"
-        android:pathData="M53.2,68 h1.6 v4.5 h-1.6 z M51.5,72.5 h5 l-2.5,3 z" />
+        android:fillColor="#B4F8E2"
+        android:fillType="evenOdd"
+        android:pathData="M71,59 a10,10 0 1,0 0,20 a10,10 0 1,0 0,-20 Z M69.3,63.2 H72.7 V69.2 H76.6 L71,75.2 L65.4,69.2 H69.3 Z" />
 </vector>
