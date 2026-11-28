@@ -179,7 +179,10 @@
     <string name="lock_wrong">Wrong PIN</string>
     <string name="folder_pick_title">Choose folder</string>
     <string name="folder_use">Use this folder</string>
-    <string name="folder_empty">No sub folders</string>
+    <string name="folder_search_hint">Search folders</string>
+    <string name="folder_recent">Recent folders</string>
+    <string name="folder_browse">Folders</string>
+    <string name="folder_empty">No matching folders</string>
     <string name="rss_remove_site">Remove feed</string>
     <string name="rss_remove_body">Remove "%1$s" and its entries?</string>
     <string name="rss_add_site">Add feed</string>

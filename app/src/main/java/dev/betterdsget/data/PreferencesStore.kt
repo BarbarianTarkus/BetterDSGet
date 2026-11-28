@@ -44,8 +44,9 @@ data class AppPreferences(
     val sortAscending: Boolean = true,
     val confirmBeforeDelete: Boolean = true,
     val oledMode: Boolean = false,
-    val themeAccent: ThemeAccent = ThemeAccent.DYNAMIC,
+    val themeAccent: ThemeAccent = ThemeAccent.SAGE,
     val browserHomeUrl: String = "",
+    val recentFolders: List<String> = emptyList(),
 )
 
 /**
@@ -57,7 +58,7 @@ class PreferencesStore(private val context: Context) {
         val intervalName = prefs[POLL_INTERVAL]
         val interval = PollInterval.entries.firstOrNull { it.name == intervalName } ?: PollInterval.FAST_3S
         val accentName = prefs[THEME_ACCENT]
-        val accent = ThemeAccent.entries.firstOrNull { it.name == accentName } ?: ThemeAccent.DYNAMIC
+        val accent = ThemeAccent.entries.firstOrNull { it.name == accentName } ?: ThemeAccent.SAGE
         AppPreferences(
             pollInterval = interval,
             notifyCompleted = prefs[NOTIFY_COMPLETED] ?: true,
@@ -70,6 +71,7 @@ class PreferencesStore(private val context: Context) {
             oledMode = prefs[OLED_MODE] ?: false,
             themeAccent = accent,
             browserHomeUrl = prefs[BROWSER_HOME_URL] ?: "",
+            recentFolders = parseRecentFolders(prefs[RECENT_FOLDERS]),
         )
     }
 
@@ -116,7 +118,32 @@ class PreferencesStore(private val context: Context) {
         context.appPreferencesDataStore.edit { it[BROWSER_HOME_URL] = url }
     }
 
+    /**
+     * Prepends [path] (trimmed, if non-blank) to the deduplicated recent folders list,
+     * keeping at most [MAX_RECENT_FOLDERS] entries.
+     */
+    suspend fun addRecentFolder(path: String) {
+        val trimmed = path.trim()
+        if (trimmed.isBlank()) return
+        context.appPreferencesDataStore.edit { prefs ->
+            val existing = parseRecentFolders(prefs[RECENT_FOLDERS])
+            val updated = (listOf(trimmed) + existing.filterNot { it == trimmed })
+                .take(MAX_RECENT_FOLDERS)
+            prefs[RECENT_FOLDERS] = updated.joinToString("\n")
+        }
+    }
+
+    private fun parseRecentFolders(raw: String?): List<String> =
+        raw?.lineSequence()
+            ?.map { it.trim() }
+            ?.filter { it.isNotBlank() }
+            ?.distinct()
+            ?.take(MAX_RECENT_FOLDERS)
+            ?.toList()
+            ?: emptyList()
+
     private companion object {
+        const val MAX_RECENT_FOLDERS = 8
         val POLL_INTERVAL = stringPreferencesKey("poll_interval")
         val NOTIFY_COMPLETED = booleanPreferencesKey("notify_completed")
         val NOTIFY_FAILED = booleanPreferencesKey("notify_failed")
@@ -128,5 +155,6 @@ class PreferencesStore(private val context: Context) {
         val OLED_MODE = booleanPreferencesKey("oled_mode")
         val THEME_ACCENT = stringPreferencesKey("theme_accent")
         val BROWSER_HOME_URL = stringPreferencesKey("browser_home_url")
+        val RECENT_FOLDERS = stringPreferencesKey("recent_folders")
     }
 }
