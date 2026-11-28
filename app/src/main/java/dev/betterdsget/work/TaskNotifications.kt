@@ -50,6 +50,8 @@ object TaskNotifications {
         if (!canPost(context)) return
         val text = if (failure) R.string.notification_failed else R.string.notification_finished
         val intent = Intent(context, MainActivity::class.java)
+            .putExtra(MainActivity.EXTRA_TASK_ID, task.id)
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val pending = PendingIntent.getActivity(
             context,
             task.id.hashCode(),

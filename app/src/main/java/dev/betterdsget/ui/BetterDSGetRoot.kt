@@ -17,6 +17,7 @@ import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
@@ -79,7 +80,7 @@ private sealed interface ProfileState {
 }
 
 @Composable
-fun BetterDSGetRoot() {
+fun BetterDSGetRoot(initialTaskId: String? = null) {
     val container = (LocalContext.current.applicationContext as BetterDSGetApplication).container
     val state by remember(container) {
         container.profileStore.profile.map { ProfileState.Ready(it) as ProfileState }
@@ -101,6 +102,7 @@ fun BetterDSGetRoot() {
             start = if (current.profile == null) LoginKey else TasksKey,
             profile = current.profile,
             lockEnabled = lockEnabled,
+            initialTaskId = initialTaskId,
         )
     }
 }
@@ -112,6 +114,7 @@ private fun AppNav(
     start: NavKey,
     profile: Profile?,
     lockEnabled: Boolean,
+    initialTaskId: String? = null,
 ) {
     val initialStart = remember { start }
     val backStack = rememberNavBackStack(initialStart)
@@ -121,6 +124,12 @@ private fun AppNav(
     val rssViewModel: RssViewModel = viewModel { RssViewModel(container.dsmRepository) }
     val btViewModel: BtSearchViewModel = viewModel { BtSearchViewModel(container.dsmRepository) }
     val context = LocalContext.current
+    // A notification tap opens that task once the profile is ready.
+    LaunchedEffect(initialTaskId) {
+        if (initialTaskId != null && backStack.lastOrNull() != TaskDetailKey(initialTaskId)) {
+            backStack.add(TaskDetailKey(initialTaskId))
+        }
+    }
     val browser = remember {
         BrowserState(context) { link -> backStack.add(CreateTaskKey(link)) }
     }
