@@ -50,6 +50,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SecondaryTabRow
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -61,14 +63,20 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -80,6 +88,9 @@ import dev.betterdsget.dsm.api.TaskPeer
 import dev.betterdsget.dsm.api.TaskTracker
 import dev.betterdsget.ui.formatBytes
 import dev.betterdsget.ui.formatSpeed
+import java.text.DateFormat
+import java.util.Date
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -95,10 +106,20 @@ fun TaskDetailScreen(
     var pendingDestination by remember { mutableStateOf(false) }
     var pendingCaptcha by remember { mutableStateOf(false) }
     var pendingPriority by remember { mutableStateOf(false) }
-    var priorityFile by remember { mutableStateOf<TaskFile?>(null) }
     var detail by remember(taskId) { mutableStateOf<DsTask?>(null) }
     var menuOpen by remember { mutableStateOf(false) }
     var tab by rememberSaveable(taskId) { mutableStateOf(0) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+    @Suppress("DEPRECATION")
+    val clipboardManager = LocalClipboardManager.current
+    val copyToClipboard: (String) -> Unit = { text ->
+        clipboardManager.setText(AnnotatedString(text))
+        coroutineScope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            snackbarHostState.showSnackbar("Copied")
+        }
+    }
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     val requestDelete: (DsTask) -> Unit = { target ->
         if (prefs.confirmBeforeDelete) {
@@ -116,6 +137,7 @@ fun TaskDetailScreen(
 
     Scaffold(
         contentWindowInsets = WindowInsets(0),
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             TopAppBar(
                 windowInsets = WindowInsets(0),
@@ -277,7 +299,11 @@ fun TaskDetailScreen(
                                 } else {
                                     null
                                 },
-                                onPriority = { priorityFile = file },
+                                onSelectPriority = { priority ->
+                                    viewModel.setFilePriority(task.id, file.index, priority) {
+                                        viewModel.loadDetail(taskId) { detail = it }
+                                    }
+                                },
                             )
                             if (idx < visibleFiles.lastIndex) {
                                 HorizontalDivider(
@@ -293,7 +319,13 @@ fun TaskDetailScreen(
                         EmptyTabLine()
                     } else {
                         trackers.forEachIndexed { idx, tracker ->
-                            TrackerRow(tracker)
+                            val trackerUrl = tracker.url.orEmpty()
+                            TrackerRow(
+                                tracker = tracker,
+                                onCopy = trackerUrl.takeIf { it.isNotBlank() }?.let { url ->
+                                    { copyToClipboard(url) }
+                                },
+                            )
                             if (idx < trackers.lastIndex) {
                                 HorizontalDivider(
                                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
@@ -320,6 +352,7 @@ fun TaskDetailScreen(
                 }
 
                 3 -> Column {
+                    val sourceUri = torrent?.uri?.takeIf { it.isNotBlank() }
                     val infoItems = buildList {
                         add(stringResource(R.string.task_info_size) to task.size.formatBytes())
                         add(stringResource(R.string.task_info_downloaded) to task.downloaded.formatBytes())
@@ -338,11 +371,18 @@ fun TaskDetailScreen(
                     }
                     infoItems.forEachIndexed { idx, (label, value) ->
                         InfoRow(label, value)
-                        if (idx < infoItems.lastIndex) {
+                        if (idx < infoItems.lastIndex || sourceUri != null) {
                             HorizontalDivider(
                                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
                             )
                         }
+                    }
+                    if (sourceUri != null) {
+                        InfoRow(
+                            label = "Link",
+                            value = sourceUri,
+                            onCopy = { copyToClipboard(sourceUri) },
+                        )
                     }
                 }
             }
@@ -367,17 +407,6 @@ fun TaskDetailScreen(
             onPick = { priority ->
                 viewModel.setPriority(task.id, priority)
                 pendingPriority = false
-            },
-        )
-    }
-
-    val selectedFile = priorityFile
-    if (selectedFile != null && task != null) {
-        PriorityDialog(
-            current = selectedFile.priority.orEmpty().ifBlank { "normal" },
-            onDismiss = { priorityFile = null },
-            onPick = { priority ->
-                viewModel.setFilePriority(task.id, selectedFile.index, priority) { priorityFile = null }
             },
         )
     }
@@ -466,8 +495,12 @@ private fun ProgressBlock(task: DsTask) {
     val downloaded = task.downloaded
     val speed = task.downloadSpeed
     val remaining = (task.size - downloaded).coerceAtLeast(0)
-    val eta = if (progress != null && progress < 1f && speed > 0 && remaining > 0) {
-        formatEta(remaining / speed)
+    val etaText = if (progress != null && progress < 1f && speed > 0 && remaining > 0) {
+        val etaSeconds = remaining / speed
+        val duration = formatEta(etaSeconds)
+        val clockTime = DateFormat.getTimeInstance(DateFormat.SHORT)
+            .format(Date(System.currentTimeMillis() + etaSeconds * 1000L))
+        "ETA $duration · ~$clockTime"
     } else {
         null
     }
@@ -508,13 +541,13 @@ private fun ProgressBlock(task: DsTask) {
                         modifier = Modifier.padding(bottom = 4.dp),
                     )
                 }
-                if (eta != null) {
+                if (etaText != null) {
                     Surface(
                         shape = CircleShape,
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     ) {
                         Text(
-                            text = "ETA $eta",
+                            text = etaText,
                             style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -785,7 +818,7 @@ private fun EmptyTabLine() {
 }
 
 @Composable
-private fun TrackerRow(tracker: TaskTracker) {
+private fun TrackerRow(tracker: TaskTracker, onCopy: (() -> Unit)? = null) {
     ListItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         headlineContent = {
@@ -806,6 +839,18 @@ private fun TrackerRow(tracker: TaskTracker) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+        },
+        trailingContent = if (onCopy != null) {
+            {
+                IconButton(onClick = onCopy) {
+                    Icon(
+                        imageVector = CopyIcon,
+                        contentDescription = "Copy",
+                    )
+                }
+            }
+        } else {
+            null
         },
     )
 }
@@ -835,7 +880,11 @@ private fun PeerRow(peer: TaskPeer) {
 }
 
 @Composable
-private fun FileRow(file: TaskFile, onDownload: (() -> Unit)?, onPriority: (() -> Unit)?) {
+private fun FileRow(
+    file: TaskFile,
+    onDownload: (() -> Unit)?,
+    onSelectPriority: ((String) -> Unit)?,
+) {
     val completed = file.size > 0 && file.size_downloaded >= file.size
     val fileProgress = if (file.size > 0) {
         (file.size_downloaded.toFloat() / file.size).coerceIn(0f, 1f)
@@ -905,28 +954,51 @@ private fun FileRow(file: TaskFile, onDownload: (() -> Unit)?, onPriority: (() -
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                if (onPriority != null) {
+                if (onSelectPriority != null) {
+                    var priorityMenuOpen by remember { mutableStateOf(false) }
                     val priority = file.priority.orEmpty().ifBlank { "normal" }
                     val isHigh = priority == "high"
-                    Surface(
-                        shape = CircleShape,
-                        color = if (isHigh) {
-                            MaterialTheme.colorScheme.primaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerHigh
-                        },
-                        modifier = Modifier.clickable(onClick = onPriority),
-                    ) {
-                        Text(
-                            text = priorityLabel(priority),
-                            style = MaterialTheme.typography.labelSmall,
+                    Box {
+                        Surface(
+                            shape = CircleShape,
                             color = if (isHigh) {
-                                MaterialTheme.colorScheme.onPrimaryContainer
+                                MaterialTheme.colorScheme.primaryContainer
                             } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
+                                MaterialTheme.colorScheme.surfaceContainerHigh
                             },
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        )
+                            modifier = Modifier.clickable { priorityMenuOpen = true },
+                        ) {
+                            Text(
+                                text = filePriorityLabel(priority),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (isHigh) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = priorityMenuOpen,
+                            onDismissRequest = { priorityMenuOpen = false },
+                        ) {
+                            FILE_PRIORITIES.forEach { (value, labelRes) ->
+                                val selected = priority == value || (value == "none" && priority == "skip")
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(labelRes)) },
+                                    trailingIcon = if (selected) {
+                                        { Icon(Icons.Filled.Check, contentDescription = null) }
+                                    } else {
+                                        null
+                                    },
+                                    onClick = {
+                                        priorityMenuOpen = false
+                                        onSelectPriority(value)
+                                    },
+                                )
+                            }
+                        }
                     }
                 }
                 if (onDownload != null) {
@@ -943,7 +1015,11 @@ private const val MAX_FILES = 200
 private const val MAX_PEERS = 20
 
 @Composable
-private fun InfoRow(label: String, value: String) {
+private fun InfoRow(
+    label: String,
+    value: String,
+    onCopy: (() -> Unit)? = null,
+) {
     ListItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         overlineContent = {
@@ -957,7 +1033,21 @@ private fun InfoRow(label: String, value: String) {
             Text(
                 text = value,
                 style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"),
+                maxLines = if (onCopy != null) 3 else Int.MAX_VALUE,
+                overflow = TextOverflow.Ellipsis,
             )
+        },
+        trailingContent = if (onCopy != null) {
+            {
+                IconButton(onClick = onCopy) {
+                    Icon(
+                        imageVector = CopyIcon,
+                        contentDescription = "Copy",
+                    )
+                }
+            }
+        } else {
+            null
         },
     )
 }
@@ -979,6 +1069,59 @@ private fun statusColors(status: String): Pair<Color, Color> = when (status) {
 
     else ->
         MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+}
+
+private val FILE_PRIORITIES = listOf(
+    "high" to R.string.priority_high,
+    "normal" to R.string.priority_normal,
+    "low" to R.string.priority_low,
+    "none" to R.string.priority_skip,
+)
+
+@Composable
+private fun filePriorityLabel(priority: String): String =
+    if (priority == "none" || priority == "skip") {
+        stringResource(R.string.priority_skip)
+    } else {
+        priorityLabel(priority)
+    }
+
+private val CopyIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "ContentCopy",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        path(fill = SolidColor(Color.Black)) {
+            moveTo(16f, 1f)
+            horizontalLineTo(4f)
+            curveTo(2.9f, 1f, 2f, 1.9f, 2f, 3f)
+            verticalLineTo(17f)
+            horizontalLineTo(4f)
+            verticalLineTo(3f)
+            horizontalLineTo(16f)
+            verticalLineTo(1f)
+            close()
+            moveTo(19f, 5f)
+            horizontalLineTo(8f)
+            curveTo(6.9f, 5f, 6f, 5.9f, 6f, 7f)
+            verticalLineTo(21f)
+            curveTo(6f, 22.1f, 6.9f, 23f, 8f, 23f)
+            horizontalLineTo(19f)
+            curveTo(20.1f, 23f, 21f, 22.1f, 21f, 21f)
+            verticalLineTo(7f)
+            curveTo(21f, 5.9f, 20.1f, 5f, 19f, 5f)
+            close()
+            moveTo(19f, 21f)
+            horizontalLineTo(8f)
+            verticalLineTo(7f)
+            horizontalLineTo(19f)
+            verticalLineTo(21f)
+            close()
+        }
+    }.build()
 }
 
 private fun formatEta(seconds: Long): String = when {
