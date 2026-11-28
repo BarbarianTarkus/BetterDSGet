@@ -6,11 +6,29 @@ BetterDSGet talks to the DSM Web API directly (address, DDNS or LAN) to manage
 downloads on your NAS: tasks, RSS, BT search, eMule and server settings — in a
 Compose UI built for phones, foldables and tablets.
 
-> Status: working preview. Login (2FA + trusted device), task list and detail,
-> new tasks (links and .torrent/.nzb upload), server settings, RSS, BT search,
+> Status: **v0.1.0** (Material 3 + Monet release). Login (2FA + trusted device), task list and detail,
+> new tasks (links and `.torrent`/`.nzb` upload), server settings, RSS, BT search,
 > eMule filter, verification codes, RSS feed items, BT search sorting and categories, in-app browser with
-> tap-to-add, bookmarks, an app passcode lock, background completion notifications
-> and a home screen widget are implemented. Not yet released.
+> tap-to-add, bookmarks, app passcode lock, background completion notifications,
+> and Glance home screen widgets are implemented.
+
+## Previews
+
+### Core Screens
+
+| Downloads | Task Detail | New Download | BT Search |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/downloads-sage-dark.png" width="220" alt="Downloads" /> | <img src="docs/screenshots/task-detail.png" width="220" alt="Task Detail" /> | <img src="docs/screenshots/new-download.png" width="220" alt="New Download" /> | <img src="docs/screenshots/bt-search.png" width="220" alt="BT Search" /> |
+
+### Theme Showcase
+
+| Sage (Default) | Lavender Monet | Light Mode |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/downloads-sage-dark.png" width="220" alt="Sage Dark" /> | <img src="docs/screenshots/downloads-lavender-dark.png" width="220" alt="Lavender Monet" /> | <img src="docs/screenshots/downloads-sage-light.png" width="220" alt="Light Mode" /> |
+
+### Tablet & Foldables
+
+<img src="docs/screenshots/tablet-split.png" width="600" alt="Tablet Adaptive Split View" />
 
 ## Features
 
@@ -24,15 +42,16 @@ Compose UI built for phones, foldables and tablets.
 - TOFU certificate pinning per host, hard fail if the certificate changes.
 
 **Download Station**
-- Live task list (2 s polling), status, progress, speeds.
-- Pause, resume, delete, finish now (force complete), change destination,
-  clear completed.
+- Live task list with configurable polling (`3s`, `5s`, `15s`, or `Manual`), status, progress, speeds.
+- Pause, resume, delete (with optional delete confirmation), finish now (force complete),
+  change destination, clear completed.
 - Task detail with transfer figures, the file list, connected seeds/leechers, trackers and peers.
-- New task from links, magnets and eD2k - with username and password for protected links - or by uploading a .torrent/.nzb.
+- Full-title viewer on tasks and RSS items for long release names.
+- New task from links, magnets and eD2k - with username and password for protected links - or by uploading a `.torrent`/`.nzb`.
 - Torrent uploads list their files so you can untick the ones you do not want.
 - Tasks waiting on a verification image show it in the app and send the typed code back.
-- Destination folder browser backed by `SYNO.Core.File`.
-- Filters for all, active, inactive and eMule tasks; sort by name, size or progress; search by title;
+- Enhanced destination folder picker backed by `SYNO.Core.File` with folder search and recent folders.
+- Persisted filter (all, active, inactive and eMule tasks) and sort (name, size or progress); search by title;
   select several tasks and pause, resume or delete them in one request.
 - Shared text and opened `.torrent`/`.nzb` links land on the new-task screen.
 
@@ -42,18 +61,20 @@ Compose UI built for phones, foldables and tablets.
 
 **RSS and search**
 - Feed list with update-one/update-all, add a feed site by URL, remove one, browse a
-  feed's items and send one straight to the queue.
+  feed's items (with full-title viewer) and send one straight to the queue.
 - BT search on the NAS indexes with sorting by seeds, size, date or title, and the categories the NAS reports for the search.
 
 **Browser**
-- Built-in browser; torrent, magnet, ed2k and NZB links open the new-task screen
+- Built-in browser with a configurable default website; torrent, magnet, ed2k and NZB links open the new-task screen
   prefilled. Bookmarks stored on the device.
 
-**Platform**
+**Appearance & Platform**
+- Material 3 + Monet theming: Sage (default), Dynamic (Android 12+ wallpaper colors),
+  Lavender, Ocean Blue, Warm Amber, and an OLED pure black dark mode option.
 - App passcode lock, with fingerprint / device-PIN unlock.
 - Background check every 15 minutes (WorkManager) with completion and failure
-  notifications; a notification opens its task.
-- Home screen widget with the current download summary.
+  notifications, notification and badge toggles; a notification opens its task.
+- Two Jetpack Glance home screen widgets: Summary and Recent Downloads.
 
 ## Not yet implemented
 
