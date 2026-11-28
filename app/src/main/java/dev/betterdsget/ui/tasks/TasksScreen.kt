@@ -88,8 +88,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
@@ -458,12 +460,10 @@ fun TasksScreen(
                                 filter = option
                                 viewModel.setTaskFilter(option.name)
                             },
-                        )
-                        SummaryCard(
-                            tasks = state.tasks,
                             slowMode = state.slowMode,
                             onToggleSlowMode = viewModel::toggleSlowMode,
                         )
+                        SummaryCard(tasks = state.tasks)
                         PullToRefreshBox(
                             isRefreshing = state.loading,
                             onRefresh = viewModel::refresh,
@@ -486,7 +486,7 @@ fun TasksScreen(
                                         top = 8.dp,
                                         bottom = 96.dp,
                                     ),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
                                     items(visible, key = { it.id }) { task ->
                                         val expanded = task.id in expandedIds
@@ -654,7 +654,12 @@ private fun CheckMark(checked: Boolean) {
 }
 
 @Composable
-private fun FilterRow(current: TaskFilter, onFilter: (TaskFilter) -> Unit) {
+private fun FilterRow(
+    current: TaskFilter,
+    onFilter: (TaskFilter) -> Unit,
+    slowMode: Boolean,
+    onToggleSlowMode: () -> Unit,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -681,15 +686,27 @@ private fun FilterRow(current: TaskFilter, onFilter: (TaskFilter) -> Unit) {
                 label = { Text(stringResource(option.label), maxLines = 1) },
             )
         }
+        FilterChip(
+            selected = slowMode,
+            onClick = onToggleSlowMode,
+            leadingIcon = if (slowMode) {
+                {
+                    Icon(
+                        imageVector = Icons.Filled.Check,
+                        contentDescription = null,
+                        modifier = Modifier.size(FilterChipDefaults.IconSize),
+                    )
+                }
+            } else {
+                null
+            },
+            label = { Text(stringResource(R.string.tasks_slow_mode), maxLines = 1) },
+        )
     }
 }
 
 @Composable
-private fun SummaryCard(
-    tasks: List<DsTask>,
-    slowMode: Boolean,
-    onToggleSlowMode: () -> Unit,
-) {
+private fun SummaryCard(tasks: List<DsTask>) {
     val download = tasks.sumOf { it.downloadSpeed }
     val upload = tasks.sumOf { it.uploadSpeed }
     val active = tasks.count { it.canPause() || it.canResume() }
@@ -726,17 +743,6 @@ private fun SummaryCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            FilterChip(
-                selected = slowMode,
-                onClick = onToggleSlowMode,
-                label = {
-                    Text(
-                        text = stringResource(R.string.tasks_slow_mode),
-                        style = MaterialTheme.typography.labelSmall,
-                        maxLines = 1,
-                    )
-                },
-            )
             Column(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -1002,9 +1008,10 @@ private fun PauseIconButton(
     onClick: () -> Unit,
     enabled: Boolean = true,
     tint: Color = LocalContentColor.current,
+    modifier: Modifier = Modifier,
 ) {
     val description = stringResource(R.string.task_pause)
-    IconButton(onClick = onClick, enabled = enabled) {
+    IconButton(onClick = onClick, enabled = enabled, modifier = modifier) {
         androidx.compose.runtime.CompositionLocalProvider(LocalContentColor provides tint) {
             PauseGlyph(
                 modifier = Modifier
@@ -1059,7 +1066,9 @@ private fun TaskCard(
     onDelete: () -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
+    var isTruncated by remember(task.id, task.title) { mutableStateOf(false) }
     val stateColor = statusColor(task.status)
+    val isFinished = task.status == "finished"
     val (badgeBg, badgeFg) = if (selected) {
         MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.onPrimary
     } else {
@@ -1077,8 +1086,8 @@ private fun TaskCard(
         },
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1111,123 +1120,213 @@ private fun TaskCard(
                 ) {
                     Text(
                         text = task.title,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            fontSize = 14.5.sp,
+                            lineHeight = 20.sp,
+                            fontWeight = FontWeight.Medium,
+                        ),
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = if (expanded) Int.MAX_VALUE else 2,
                         overflow = TextOverflow.Ellipsis,
+                        onTextLayout = { if (!expanded) isTruncated = it.hasVisualOverflow },
                     )
-                    Text(
-                        text = task.subtitleText(),
-                        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                        color = stateColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    if (!isFinished) {
+                        Text(
+                            text = task.subtitleText(),
+                            style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                            color = stateColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
                 if (!selecting) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = onToggleExpand) {
+                    Box {
+                        IconButton(onClick = { menu = true }) {
                             Icon(
-                                imageVector = if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                                contentDescription = stringResource(R.string.task_view_full_title),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                imageVector = Icons.Filled.MoreVert,
+                                contentDescription = stringResource(R.string.more_options),
                             )
                         }
-                        if (task.canPause()) {
-                            PauseIconButton(
-                                onClick = onPause,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.task_view_full_title)) },
+                                onClick = { menu = false; onViewFullTitle() },
                             )
-                        } else if (task.canResume()) {
-                            IconButton(onClick = onResume) {
-                                Icon(
-                                    imageVector = Icons.Filled.PlayArrow,
-                                    contentDescription = stringResource(R.string.task_resume),
-                                    tint = stateColor,
-                                )
-                            }
-                        }
-                        Box {
-                            IconButton(onClick = { menu = true }) {
-                                Icon(
-                                    imageVector = Icons.Filled.MoreVert,
-                                    contentDescription = stringResource(R.string.more_options),
-                                )
-                            }
-                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            if (task.canResume()) {
                                 DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.task_view_full_title)) },
-                                    onClick = { menu = false; onViewFullTitle() },
-                                )
-                                if (task.canResume()) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.task_resume)) },
-                                        onClick = { menu = false; onResume() },
-                                    )
-                                }
-                                if (task.canPause()) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.task_pause)) },
-                                        onClick = { menu = false; onPause() },
-                                    )
-                                }
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.task_delete)) },
-                                    onClick = { menu = false; onDelete() },
+                                    text = { Text(stringResource(R.string.task_resume)) },
+                                    onClick = { menu = false; onResume() },
                                 )
                             }
+                            if (task.canPause()) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.task_pause)) },
+                                    onClick = { menu = false; onPause() },
+                                )
+                            }
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.task_delete)) },
+                                onClick = { menu = false; onDelete() },
+                            )
                         }
                     }
                 }
             }
 
-            if (task.status != "finished") {
-                task.progress?.let { progress ->
+            if (!isFinished && task.progress != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     LinearProgressIndicator(
-                        progress = { progress },
+                        progress = { task.progress!! },
                         modifier = Modifier
-                            .fillMaxWidth()
+                            .weight(1f)
                             .height(4.dp)
                             .clip(RoundedCornerShape(2.dp)),
                         color = stateColor,
                         trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                         strokeCap = StrokeCap.Round,
                     )
+                    if (!selecting) {
+                        TaskActionIconButton(
+                            task = task,
+                            stateColor = stateColor,
+                            onPause = onPause,
+                            onResume = onResume,
+                        )
+                    }
                 }
             }
 
-            val sizeLine = task.sizeText()
-            val etaOrPercent = task.trailingStatusText()
-            if (sizeLine.isNotEmpty() || etaOrPercent.isNotEmpty()) {
+            if (isFinished) {
+                val finishedMeta = if (task.size > 0) {
+                    "${statusText(task.status)} · ${task.size.formatBytes()}"
+                } else {
+                    statusText(task.status)
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = sizeLine,
+                        text = finishedMeta,
                         style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (etaOrPercent.isNotEmpty()) {
+                    if (isTruncated || expanded) {
+                        TitleExpandToggle(expanded = expanded, onToggle = onToggleExpand)
+                    }
+                }
+            } else {
+                val sizeLine = task.sizeText()
+                val etaOrPercent = task.trailingStatusText()
+                val showInlineAction = task.progress == null && !selecting && (task.canPause() || task.canResume())
+                if (sizeLine.isNotEmpty() || etaOrPercent.isNotEmpty() || isTruncated || expanded || showInlineAction) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Text(
-                            text = etaOrPercent,
+                            text = sizeLine,
+                            modifier = Modifier.weight(1f, fill = false),
                             style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                            color = if (task.status == "error" || task.status == "captcha_needed") {
-                                MaterialTheme.colorScheme.error
-                            } else if (task.status == "seeding") {
-                                MaterialTheme.colorScheme.tertiary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            if (etaOrPercent.isNotEmpty()) {
+                                Text(
+                                    text = etaOrPercent,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                    color = if (task.status == "error" || task.status == "captcha_needed") {
+                                        MaterialTheme.colorScheme.error
+                                    } else if (task.status == "seeding") {
+                                        MaterialTheme.colorScheme.tertiary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                    maxLines = 1,
+                                )
+                            }
+                            if (isTruncated || expanded) {
+                                TitleExpandToggle(expanded = expanded, onToggle = onToggleExpand)
+                            }
+                            if (showInlineAction) {
+                                TaskActionIconButton(
+                                    task = task,
+                                    stateColor = stateColor,
+                                    onPause = onPause,
+                                    onResume = onResume,
+                                )
+                            }
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun TaskActionIconButton(
+    task: DsTask,
+    stateColor: Color,
+    onPause: () -> Unit,
+    onResume: () -> Unit,
+) {
+    if (task.canPause()) {
+        PauseIconButton(
+            onClick = onPause,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(32.dp),
+        )
+    } else if (task.canResume()) {
+        IconButton(
+            onClick = onResume,
+            modifier = Modifier.size(32.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Filled.PlayArrow,
+                contentDescription = stringResource(R.string.task_resume),
+                tint = stateColor,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun TitleExpandToggle(
+    expanded: Boolean,
+    onToggle: () -> Unit,
+) {
+    if (expanded) {
+        Icon(
+            imageVector = Icons.Filled.KeyboardArrowUp,
+            contentDescription = stringResource(R.string.task_view_full_title),
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier
+                .size(18.dp)
+                .clickable(onClick = onToggle),
+        )
+    } else {
+        Text(
+            text = stringResource(R.string.task_view_full_title),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.clickable(onClick = onToggle),
+        )
     }
 }
 
