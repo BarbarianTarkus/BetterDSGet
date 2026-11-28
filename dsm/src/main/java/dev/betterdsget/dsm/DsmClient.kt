@@ -12,6 +12,7 @@ import dev.betterdsget.dsm.api.CoreFileData
 import dev.betterdsget.dsm.api.AuthParams
 import dev.betterdsget.dsm.api.DsConfig
 import dev.betterdsget.dsm.api.DsInfo
+import dev.betterdsget.dsm.api.TaskListDownloadData
 import dev.betterdsget.dsm.api.DsSchedule
 import dev.betterdsget.dsm.api.DsTask
 import dev.betterdsget.dsm.api.Envelope
@@ -279,6 +280,25 @@ class DsmClient(
             BtFileData.serializer(),
         )
         return data?.items.orEmpty()
+    }
+
+    /**
+     * Asks the NAS to fetch the chosen files of a finished task again as new tasks.
+     * Returns the ids of the tasks it created.
+     */
+    suspend fun downloadTaskFiles(taskId: String, indices: List<Int>, destination: String?): List<String> {
+        if (indices.isEmpty()) return emptyList()
+        val entry = apiEntry(API_DS2_TASK_LIST)
+        val params = mutableListOf(
+            "api" to API_DS2_TASK_LIST,
+            "version" to "1",
+            "method" to "download",
+            "list_id" to taskId,
+            "selected" to indices.joinToString(",", "[", "]"),
+        )
+        destination?.trim()?.takeIf { it.isNotEmpty() }?.let { params += "destination" to "\"$it\"" }
+        val data = decode(post(entry.path, params), TaskListDownloadData.serializer())
+        return data?.task_id.orEmpty()
     }
 
     /** Downloads only the listed files when [wanted] is true; the rest keep their flag. */
@@ -611,6 +631,7 @@ class DsmClient(
         const val API_CORE_FILE = "SYNO.Core.File"
         const val API_DS2_BT_FILE = "SYNO.DownloadStation2.Task.BT.File"
         const val API_DS2_CAPTCHA = "SYNO.DownloadStation2.Captcha"
+        const val API_DS2_TASK_LIST = "SYNO.DownloadStation2.Task.List"
         const val TASK_API_VERSION = 1
     }
 }

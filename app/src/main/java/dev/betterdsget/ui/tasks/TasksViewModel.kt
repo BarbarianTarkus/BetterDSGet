@@ -157,6 +157,14 @@ class TasksViewModel(private val repository: DsmRepository) : ViewModel() {
         }
     }
 
+    /** Asks the NAS to fetch a file of a finished task again, into the task's folder. */
+    fun downloadFile(taskId: String, index: Int, destination: String?) {
+        viewModelScope.launch {
+            runCatching { repository.downloadTaskFiles(taskId, listOf(index), destination) }
+            refresh()
+        }
+    }
+
     suspend fun captchaImage(taskId: String): ByteArray? =
         runCatching { repository.captchaImage(taskId) }.getOrNull()
 

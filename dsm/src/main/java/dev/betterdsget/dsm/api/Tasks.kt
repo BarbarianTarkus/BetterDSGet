@@ -63,3 +63,5 @@ internal data class TaskListData(
     val tasks: List<DsTask> = emptyList(),
     val total: Int = 0,
 )
+@Serializable
+internal data class TaskListDownloadData(val task_id: List<String> = emptyList())

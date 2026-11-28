@@ -154,7 +154,16 @@ fun TaskDetailScreen(
                     text = stringResource(R.string.task_info_files, files.size),
                     style = MaterialTheme.typography.titleSmall,
                 )
-                files.take(MAX_FILES).forEach { file -> FileRow(file) }
+                files.take(MAX_FILES).forEach { file ->
+                    FileRow(
+                        file = file,
+                        onDownload = if (task.status == "finished") {
+                            { viewModel.downloadFile(task.id, file.index, task.destination) }
+                        } else {
+                            null
+                        },
+                    )
+                }
             }
         }
     }
@@ -235,19 +244,24 @@ private fun ChangeDestinationDialog(
 }
 
 @Composable
-private fun FileRow(file: TaskFile) {
-    Column(Modifier.fillMaxWidth()) {
-        Text(
-            text = file.filename.substringAfterLast('/'),
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = "${file.size_downloaded.formatBytes()} / ${file.size.formatBytes()}",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+private fun FileRow(file: TaskFile, onDownload: (() -> Unit)?) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = file.filename.substringAfterLast('/'),
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = "${file.size_downloaded.formatBytes()} / ${file.size.formatBytes()}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (onDownload != null) {
+            TextButton(onClick = onDownload) { Text(stringResource(R.string.task_download_file)) }
+        }
     }
 }
 

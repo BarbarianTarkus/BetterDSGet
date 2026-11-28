@@ -68,6 +68,8 @@ class DsmClientTest {
                 body.contains("api=SYNO.DownloadStation2.Task.BT.File") &&
                     body.contains("method=list") -> BtFilesJson
                 body.contains("api=SYNO.DownloadStation2.Task.BT.File") -> """{"success":true}"""
+                body.contains("api=SYNO.DownloadStation2.Task.List") &&
+                    body.contains("method=download") -> """{"success":true,"data":{"task_id":["dbid_copy_9"]}}"""
                 body.contains("api=SYNO.DownloadStation.Schedule") -> ScheduleJson
                 body.contains("method=getconfig") -> ConfigJson
                 body.contains("method=getinfo") -> """{"success":true,"data":{"version":3,"version_string":"3.10.1","is_manager":true}}"""
@@ -330,6 +332,20 @@ class DsmClientTest {
         assertTrue(set.contains("code=ABCD"))
     }
 
+    @Test
+    fun `downloading a task file posts the list id and selection`() = runTest {
+        client.loadApiInfo()
+        client.login("nas", "secret", null, true, null, "Pixel - BetterDSGet")
+
+        val created = client.downloadTaskFiles("dbid_42", listOf(1), "/volume1/video")
+
+        assertEquals(listOf("dbid_copy_9"), created)
+        val body = requestBodies.first { it.contains("DownloadStation2.Task.List") }
+        assertTrue(body.contains("list_id=dbid_42"))
+        assertTrue(body.contains("selected=%5B1%5D"))
+        assertTrue(body.contains("destination=%22%2Fvolume1%2Fvideo%22"))
+    }
+
     /** Sentinel meaning "reply with the captcha image bytes". */
     private val CAPTCHA_BYTES = "\u0000captcha"
 
@@ -370,6 +386,7 @@ class DsmClientTest {
             "SYNO.DownloadStation.Schedule":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
             "SYNO.DownloadStation2.Task":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
             "SYNO.DownloadStation2.Task.BT.File":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
+            "SYNO.DownloadStation2.Task.List":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
             "SYNO.DownloadStation2.Captcha":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
                 "SYNO.DownloadStation.BTSearch":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
             "SYNO.DownloadStation.RSS.Feed":{"path":"entry.cgi","minVersion":1,"maxVersion":1},

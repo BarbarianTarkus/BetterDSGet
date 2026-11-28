@@ -163,6 +163,7 @@
     <string name="lock_biometric_title">Unlock BetterDSGet</string>
     <string name="torrent_files_title">Files to download</string>
     <string name="task_open_link">Open link</string>
+    <string name="task_download_file">Download</string>
     <string name="task_priority">Priority</string>
     <string name="task_change_priority">Change priority</string>
     <string name="priority_high">High</string>
