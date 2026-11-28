@@ -80,7 +80,7 @@ private sealed interface ProfileState {
 }
 
 @Composable
-fun BetterDSGetRoot(initialTaskId: String? = null) {
+fun BetterDSGetRoot(initialTaskId: String? = null, initialLink: String? = null) {
     val container = (LocalContext.current.applicationContext as BetterDSGetApplication).container
     val state by remember(container) {
         container.profileStore.profile.map { ProfileState.Ready(it) as ProfileState }
@@ -110,6 +110,7 @@ fun BetterDSGetRoot(initialTaskId: String? = null) {
             profiles = profiles,
             activeId = activeId,
             initialTaskId = initialTaskId,
+            initialLink = initialLink,
         )
     }
 }
@@ -124,6 +125,7 @@ private fun AppNav(
     profiles: List<Profile>,
     activeId: String?,
     initialTaskId: String? = null,
+    initialLink: String? = null,
 ) {
     val initialStart = remember { start }
     val backStack = rememberNavBackStack(initialStart)
@@ -137,6 +139,12 @@ private fun AppNav(
     LaunchedEffect(initialTaskId) {
         if (initialTaskId != null && backStack.lastOrNull() != TaskDetailKey(initialTaskId)) {
             backStack.add(TaskDetailKey(initialTaskId))
+        }
+    }
+    // A link shared from another app opens the New task screen once the profile is ready.
+    LaunchedEffect(initialLink) {
+        if (initialLink != null && backStack.lastOrNull() != CreateTaskKey(initialLink)) {
+            backStack.add(CreateTaskKey(initialLink))
         }
     }
     val browser = remember {
