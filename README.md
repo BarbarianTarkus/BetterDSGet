@@ -12,6 +12,65 @@ Compose UI built for phones, foldables and tablets.
 > tap-to-add, bookmarks, an app passcode lock, background completion notifications
 > and a home screen widget are implemented. Not yet released.
 
+## Features
+
+**Connect**
+- Address, host:port or full URL; HTTP (5000/8000) and HTTPS (5001/8001) with
+  the scheme chosen from the port unless you type one.
+- 2FA: OTP entry, trusted device token so the next sign-in skips the code.
+- Session resume after a restart without keeping the password.
+- TOFU certificate pinning per host, hard fail if the certificate changes.
+
+**Download Station**
+- Live task list (2 s polling), status, progress, speeds.
+- Pause, resume, delete, finish now (force complete), change destination,
+  clear completed.
+- Task detail with transfer figures and the file list.
+- New task from links, magnets and eD2k, or by uploading a .torrent/.nzb.
+- Destination folder browser backed by `SYNO.Core.File`.
+- Filters for all, active and eMule tasks.
+
+**Server**
+- Download, upload and per-category speed limits, default destination,
+  download schedule and eMule switches.
+
+**RSS and search**
+- Feed list with update-one/update-all, add a feed site by URL, browse a feed's
+  items and send one straight to the queue.
+- BT search on the NAS indexes with sorting by seeds, size, date or title.
+
+**Browser**
+- Built-in browser; torrent, magnet, ed2k and NZB links open the new-task screen
+  prefilled. Bookmarks stored on the device.
+
+**Platform**
+- App passcode lock.
+- Background check every 15 minutes (WorkManager) with completion and failure
+  notifications; a notification opens its task.
+- Home screen widget with the current download summary.
+
+## Not yet implemented
+
+- LAN auto-discovery of NAS devices on the login screen.
+- Multiple NAS profiles.
+- Torrent file selection before a task starts.
+- CAPTCHA entry for BT search on NAS setups that require it.
+- Biometric unlock for the app lock.
+- QuickConnect is a non-goal (direct connections only).
+
+## Testing
+
+`:dsm` has unit tests that run against an in-process HTTP stub of the DSM API:
+
+```bash
+./gradlew :dsm:testDebugUnitTest
+```
+
+UI work was verified on an Android 36 emulator against a small mock DSM server
+(`query.cgi`, `auth.cgi`, tasks, RSS, BT search, Core.File and settings), so the
+flows can be exercised without a NAS.
+
+
 ## Why
 
 The official DS get app is a legacy XML-View app that has not kept up with the
