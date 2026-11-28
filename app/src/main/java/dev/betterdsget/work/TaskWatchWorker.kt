@@ -26,10 +26,11 @@ class TaskWatchWorker(context: Context, params: WorkerParameters) : CoroutineWor
 
         // A first run has nothing to compare against, so only record the state.
         if (previous.isNotEmpty()) {
+            val prefs = container.preferences.preferences.first()
             TaskNotifications.notifyTransitions(
                 applicationContext,
-                finished = TaskDiff.finished(tasks, previous),
-                failed = TaskDiff.failed(tasks, previous),
+                finished = if (prefs.notifyCompleted) TaskDiff.finished(tasks, previous) else emptyList(),
+                failed = if (prefs.notifyFailed) TaskDiff.failed(tasks, previous) else emptyList(),
             )
         }
         container.taskWatch.save(tasks.associate { it.id to it.status })

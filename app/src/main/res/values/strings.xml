@@ -225,4 +225,19 @@
     <string name="login_another_account">Use another account</string>
     <string name="login_footer">Credentials stay on this device.</string>
     <string name="create_task_add">Add to Download Station</string>
+
+    <!-- Preferences -->
+    <string name="settings_preferences">Behavior &amp; notifications</string>
+    <string name="settings_poll_interval">Refresh interval</string>
+    <string name="settings_poll_3s">3 seconds</string>
+    <string name="settings_poll_5s">5 seconds</string>
+    <string name="settings_poll_15s">15 seconds</string>
+    <string name="settings_poll_manual">Manual only</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_notify_completed">Completed tasks</string>
+    <string name="settings_notify_failed">Failed tasks</string>
+    <string name="settings_hide_finished_badge">Hide finished from badge</string>
+    <string name="settings_confirm_delete">Confirm before deleting</string>
+    <string name="settings_confirm_delete_desc">Ask before removing tasks</string>
+    <string name="task_refresh">Refresh</string>
 </resources>

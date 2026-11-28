@@ -5,6 +5,7 @@ import dev.betterdsget.data.AppLockStore
 import dev.betterdsget.data.BookmarkStore
 import dev.betterdsget.data.DsmRepository
 import dev.betterdsget.data.NasDiscovery
+import dev.betterdsget.data.PreferencesStore
 import dev.betterdsget.data.ProfileStore
 import dev.betterdsget.data.TaskSummaryStore
 import dev.betterdsget.data.TaskWatchStore
@@ -31,4 +32,6 @@ class AppContainer(
     val taskWatch = TaskWatchStore(context)
 
     val taskSummary = TaskSummaryStore(context)
+
+    val preferences = PreferencesStore(context)
 }

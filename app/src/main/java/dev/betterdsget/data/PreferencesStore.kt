@@ -1,0 +1,98 @@
+package dev.betterdsget.data
+
+import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+private val Context.appPreferencesDataStore by preferencesDataStore("app_preferences")
+
+/**
+ * Polling intervals for foreground task list updates. [MANUAL] disables automatic polling.
+ */
+enum class PollInterval(val millis: Long?) {
+    FAST_3S(3_000L),
+    NORMAL_5S(5_000L),
+    SLOW_15S(15_000L),
+    MANUAL(null),
+}
+
+/**
+ * User-configurable app behavior, notification, and task list preferences.
+ */
+data class AppPreferences(
+    val pollInterval: PollInterval = PollInterval.FAST_3S,
+    val notifyCompleted: Boolean = true,
+    val notifyFailed: Boolean = true,
+    val hideFinishedInBadge: Boolean = false,
+    val defaultFilter: String = "ALL",
+    val defaultSort: String = "DEFAULT",
+    val sortAscending: Boolean = true,
+    val confirmBeforeDelete: Boolean = true,
+)
+
+/**
+ * Persists [AppPreferences] in Jetpack DataStore.
+ */
+class PreferencesStore(private val context: Context) {
+
+    val preferences: Flow<AppPreferences> = context.appPreferencesDataStore.data.map { prefs ->
+        val intervalName = prefs[POLL_INTERVAL]
+        val interval = PollInterval.entries.firstOrNull { it.name == intervalName } ?: PollInterval.FAST_3S
+        AppPreferences(
+            pollInterval = interval,
+            notifyCompleted = prefs[NOTIFY_COMPLETED] ?: true,
+            notifyFailed = prefs[NOTIFY_FAILED] ?: true,
+            hideFinishedInBadge = prefs[HIDE_FINISHED_IN_BADGE] ?: false,
+            defaultFilter = prefs[DEFAULT_FILTER] ?: "ALL",
+            defaultSort = prefs[DEFAULT_SORT] ?: "DEFAULT",
+            sortAscending = prefs[SORT_ASCENDING] ?: true,
+            confirmBeforeDelete = prefs[CONFIRM_BEFORE_DELETE] ?: true,
+        )
+    }
+
+    suspend fun setPollInterval(interval: PollInterval) {
+        context.appPreferencesDataStore.edit { it[POLL_INTERVAL] = interval.name }
+    }
+
+    suspend fun setNotifyCompleted(enabled: Boolean) {
+        context.appPreferencesDataStore.edit { it[NOTIFY_COMPLETED] = enabled }
+    }
+
+    suspend fun setNotifyFailed(enabled: Boolean) {
+        context.appPreferencesDataStore.edit { it[NOTIFY_FAILED] = enabled }
+    }
+
+    suspend fun setHideFinishedInBadge(hide: Boolean) {
+        context.appPreferencesDataStore.edit { it[HIDE_FINISHED_IN_BADGE] = hide }
+    }
+
+    suspend fun setTaskFilter(filter: String) {
+        context.appPreferencesDataStore.edit { it[DEFAULT_FILTER] = filter }
+    }
+
+    suspend fun setTaskSort(sort: String, ascending: Boolean) {
+        context.appPreferencesDataStore.edit {
+            it[DEFAULT_SORT] = sort
+            it[SORT_ASCENDING] = ascending
+        }
+    }
+
+    suspend fun setConfirmBeforeDelete(confirm: Boolean) {
+        context.appPreferencesDataStore.edit { it[CONFIRM_BEFORE_DELETE] = confirm }
+    }
+
+    private companion object {
+        val POLL_INTERVAL = stringPreferencesKey("poll_interval")
+        val NOTIFY_COMPLETED = booleanPreferencesKey("notify_completed")
+        val NOTIFY_FAILED = booleanPreferencesKey("notify_failed")
+        val HIDE_FINISHED_IN_BADGE = booleanPreferencesKey("hide_finished_in_badge")
+        val DEFAULT_FILTER = stringPreferencesKey("default_filter")
+        val DEFAULT_SORT = stringPreferencesKey("default_sort")
+        val SORT_ASCENDING = booleanPreferencesKey("sort_ascending")
+        val CONFIRM_BEFORE_DELETE = booleanPreferencesKey("confirm_before_delete")
+    }
+}
