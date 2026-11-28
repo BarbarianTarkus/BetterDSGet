@@ -217,7 +217,14 @@ private fun AppNav(
             entry<TaskDetailKey>(
                 metadata = ListDetailSceneStrategy.detailPane(),
             ) { key ->
-                TaskDetailScreen(viewModel = tasksViewModel, taskId = key.taskId)
+                TaskDetailScreen(
+                    viewModel = tasksViewModel,
+                    taskId = key.taskId,
+                    onOpenLink = { url ->
+                        backStack.add(BrowserKey)
+                        browser.go(url)
+                    },
+                )
             }
 
             entry<ServerSettingsKey> {

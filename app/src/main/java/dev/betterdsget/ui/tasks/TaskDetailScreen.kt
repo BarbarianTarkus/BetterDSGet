@@ -42,7 +42,11 @@ import dev.betterdsget.ui.formatSpeed
 
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun TaskDetailScreen(viewModel: TasksViewModel, taskId: String) {
+fun TaskDetailScreen(
+    viewModel: TasksViewModel,
+    taskId: String,
+    onOpenLink: (String) -> Unit = {},
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val task = state.tasks.firstOrNull { it.id == taskId }
     var pendingDelete by remember { mutableStateOf(false) }
@@ -116,6 +120,12 @@ fun TaskDetailScreen(viewModel: TasksViewModel, taskId: String) {
                 }
                 OutlinedButton(onClick = { pendingPriority = true }) {
                     Text(stringResource(R.string.task_change_priority))
+                }
+                val source = task.additional?.detail?.uri.orEmpty()
+                if (source.startsWith("http://") || source.startsWith("https://")) {
+                    OutlinedButton(onClick = { onOpenLink(source) }) {
+                        Text(stringResource(R.string.task_open_link))
+                    }
                 }
                 if (task.canPause() || task.canResume()) {
                     OutlinedButton(onClick = { viewModel.finishNow(task) }) {
