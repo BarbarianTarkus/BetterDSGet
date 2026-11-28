@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Outer NAS frame with recessed interior cutout (evenOdd) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M35,29 H73 A6,6 0 0 1 79,35 V73 A6,6 0 0 1 73,79 H35 A6,6 0 0 1 29,73 V35 A6,6 0 0 1 35,29 Z M36.5,33 A3.5,3.5 0 0 0 33,36.5 V71.5 A3.5,3.5 0 0 0 36.5,75 H71.5 A3.5,3.5 0 0 0 75,71.5 V36.5 A3.5,3.5 0 0 0 71.5,33 Z" />
+
+    <!-- Left drive bay notched around arrow wing with LED dot cutout -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M37,35 H45 A2,2 0 0 1 47,37 V47.5 H39.5 L39.5,52.8 L47,61.6 V71 A2,2 0 0 1 45,73 H37 A2,2 0 0 1 35,71 V37 A2,2 0 0 1 37,35 Z M41,37.8 a1.2,1.2 0 1,0 0,2.4 a1.2,1.2 0 1,0 0,-2.4 Z" />
+
+    <!-- Right drive bay notched around arrow wing with LED dot cutout -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M63,35 H71 A2,2 0 0 1 73,37 V71 A2,2 0 0 1 71,73 H63 A2,2 0 0 1 61,71 V61.6 L68.5,52.8 L68.5,47.5 H61 V37 A2,2 0 0 1 63,35 Z M67,37.8 a1.2,1.2 0 1,0 0,2.4 a1.2,1.2 0 1,0 0,-2.4 Z" />
+
+    <!-- Bold centered downward download arrow -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M51.5,35 H56.5 V50.5 H65.5 L54,64 L42.5,50.5 H51.5 Z" />
+
+    <!-- Lower data stream accent -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M53,67.5 h2 v4.5 h-2 z" />
+</vector>
