@@ -129,7 +129,7 @@ class RssViewModel(private val repository: DsmRepository) : ViewModel() {
                 } else {
                     repository.setRssFilter(
                         filter.id, feedId, filter.name, filter.match, filter.not_match,
-                        filter.destination, filter.is_regex,
+                        filter.destination, filter.is_regex, filter.enable,
                     )
                 }
                 val filters = repository.rssFilters(feedId)
@@ -142,8 +142,27 @@ class RssViewModel(private val repository: DsmRepository) : ViewModel() {
         }
     }
 
-    fun deleteFilter(id: Int) {
+    /** Enables or disables a filter without opening the edit dialog. */
+    fun setFilterEnabled(filter: RssFilter, enabled: Boolean) {
         val feedId = _state.value.filtersFeedId ?: return
+        viewModelScope.launch {
+            _state.update { it.copy(filterBusy = true, error = null) }
+            try {
+                repository.setRssFilter(
+                    filter.id, feedId, filter.name, filter.match, filter.not_match,
+                    filter.destination, filter.is_regex, enabled,
+                )
+                val filters = repository.rssFilters(feedId)
+                _state.update { it.copy(filters = filters, filterBusy = false) }
+            } catch (e: Exception) {
+                _state.update {
+                    it.copy(filterBusy = false, error = e.filterMessageRes(), errorCode = e.codeOrNull(), signedOut = e.isSignedOut())
+                }
+            }
+        }
+    }
+
+    fun deleteFilter(id: Int) {        val feedId = _state.value.filtersFeedId ?: return
         viewModelScope.launch {
             _state.update { it.copy(filterBusy = true, error = null) }
             try {

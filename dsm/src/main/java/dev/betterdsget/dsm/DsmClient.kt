@@ -565,6 +565,7 @@ class DsmClient(
         notMatch: String,
         destination: String,
         isRegex: Boolean,
+        enable: Boolean = true,
     ) {
         val api = rssFilterApi()
         decode(
@@ -581,6 +582,7 @@ class DsmClient(
                     "not_match" to notMatch,
                     "destination" to destination,
                     "is_regex" to isRegex.toString(),
+                    "enable" to enable.toString(),
                 ),
             ),
             JsonObject.serializer(),

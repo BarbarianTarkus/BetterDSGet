@@ -215,7 +215,8 @@ class DsmRepository(
         notMatch: String,
         destination: String,
         isRegex: Boolean,
-    ) = withSession { it.setRssFilter(id, feedId, name, match, notMatch, destination, isRegex) }
+        enable: Boolean = true,
+    ) = withSession { it.setRssFilter(id, feedId, name, match, notMatch, destination, isRegex, enable) }
 
     suspend fun deleteRssFilter(id: Int) = withSession { it.deleteRssFilter(id) }
 

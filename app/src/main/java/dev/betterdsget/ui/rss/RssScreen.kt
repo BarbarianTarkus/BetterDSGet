@@ -31,6 +31,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -130,6 +131,7 @@ fun RssScreen(
                     onFeedChange = viewModel::selectFilterFeed,
                     onEdit = { editing = it },
                     onDelete = { pendingFilterRemove = it },
+                    onToggle = viewModel::setFilterEnabled,
                 )
             }
         }
@@ -246,6 +248,7 @@ private fun FiltersTab(
     onFeedChange: (Int) -> Unit,
     onEdit: (RssFilter) -> Unit,
     onDelete: (RssFilter) -> Unit,
+    onToggle: (RssFilter, Boolean) -> Unit,
 ) {
     if (state.feeds.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -285,6 +288,7 @@ private fun FiltersTab(
                             busy = state.filterBusy,
                             onClick = { onEdit(filter) },
                             onDelete = { onDelete(filter) },
+                            onToggle = { enabled -> onToggle(filter, enabled) },
                         )
                     }
                 }
@@ -334,6 +338,7 @@ private fun FilterRow(
     busy: Boolean,
     onClick: () -> Unit,
     onDelete: () -> Unit,
+    onToggle: (Boolean) -> Unit,
 ) {
     val matchLabel = stringResource(R.string.rss_filter_match)
     val notMatchLabel = stringResource(R.string.rss_filter_not_match)
@@ -341,15 +346,18 @@ private fun FilterRow(
         filter.match.takeIf { it.isNotBlank() }?.let { "$matchLabel: $it" },
         filter.not_match.takeIf { it.isNotBlank() }?.let { "$notMatchLabel: $it" },
         filter.destination.takeIf { it.isNotBlank() },
-    ).joinToString(" · ")
+    ).joinToString(" \u00B7 ")
 
     ListItem(
         modifier = Modifier.clickable(onClick = onClick),
         headlineContent = { Text(filter.name) },
         supportingContent = { if (detail.isNotEmpty()) Text(detail) },
         trailingContent = {
-            IconButton(onClick = onDelete, enabled = !busy) {
-                Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.rss_filter_delete))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Switch(checked = filter.enable, onCheckedChange = onToggle, enabled = !busy)
+                IconButton(onClick = onDelete, enabled = !busy) {
+                    Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.rss_filter_delete))
+                }
             }
         },
     )

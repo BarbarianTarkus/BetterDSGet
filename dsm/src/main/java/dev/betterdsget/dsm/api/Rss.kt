@@ -41,6 +41,7 @@ data class RssFilter(
     val not_match: String = "",
     val destination: String = "",
     val is_regex: Boolean = false,
+    val enable: Boolean = true,
 )
 
 @Serializable

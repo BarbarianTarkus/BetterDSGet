@@ -123,7 +123,7 @@ class DsmClientTest {
 
         val filters = client.rssFilters(7)
         client.addRssFilter(7, "Grand Blue", "Grand Blue", "480p", "/volume1/anime", false)
-        client.setRssFilter(3, 7, "Grand Blue", "Grand Blue", "", "/volume1/anime", true)
+        client.setRssFilter(3, 7, "Grand Blue", "Grand Blue", "", "/volume1/anime", true, false)
         client.deleteRssFilter(3)
 
         assertEquals("Grand Blue", filters.single().name)
@@ -141,6 +141,7 @@ class DsmClientTest {
         val set = requestBodies.first { it.contains("RSS.Filter") && it.contains("method=set") }
         assertTrue(set.contains("id=3"))
         assertTrue(set.contains("is_regex=true"))
+        assertTrue(set.contains("enable=false"))
         val delete = requestBodies.first { it.contains("RSS.Filter") && it.contains("method=delete") }
         assertTrue(delete.contains("id=3"))
     }
