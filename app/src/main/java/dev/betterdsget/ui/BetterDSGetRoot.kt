@@ -188,6 +188,12 @@ private fun AppNav(
     val tab = backStack.lastOrNull()
     val isTab = tabs.any { it.key == tab }
 
+    LaunchedEffect(tab, prefs.browserHomeUrl) {
+        if (tab == BrowserKey && browser.url == null && prefs.browserHomeUrl.isNotBlank()) {
+            browser.go(prefs.browserHomeUrl)
+        }
+    }
+
     BoxWithConstraints {
         val useRail = maxWidth >= 600.dp && (isTab || tab is TaskDetailKey)
         Row(Modifier.fillMaxSize()) {
@@ -342,6 +348,15 @@ private fun AppNav(
                     },
                     onConfirmBeforeDeleteChange = { confirm ->
                         scope.launch { container.preferences.setConfirmBeforeDelete(confirm) }
+                    },
+                    onOledModeChange = { enabled ->
+                        scope.launch { container.preferences.setOledMode(enabled) }
+                    },
+                    onThemeAccentChange = { accent ->
+                        scope.launch { container.preferences.setThemeAccent(accent) }
+                    },
+                    onBrowserHomeUrlChange = { url ->
+                        scope.launch { container.preferences.setBrowserHomeUrl(url) }
                     },
                 )
             }

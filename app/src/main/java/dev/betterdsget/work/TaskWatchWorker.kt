@@ -5,7 +5,9 @@ import androidx.glance.appwidget.updateAll
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import dev.betterdsget.BetterDSGetApplication
+import dev.betterdsget.data.toRecentDownloads
 import dev.betterdsget.dsm.api.DsTask
+import dev.betterdsget.widget.RecentDownloadsWidget
 import dev.betterdsget.widget.TaskSummaryWidget
 import kotlinx.coroutines.flow.first
 
@@ -35,7 +37,9 @@ class TaskWatchWorker(context: Context, params: WorkerParameters) : CoroutineWor
         }
         container.taskWatch.save(tasks.associate { it.id to it.status })
         container.taskSummary.save(tasks.summarize())
+        container.recentDownloads.save(tasks.toRecentDownloads())
         TaskSummaryWidget().updateAll(applicationContext)
+        RecentDownloadsWidget().updateAll(applicationContext)
         return Result.success()
     }
 }

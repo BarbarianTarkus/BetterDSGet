@@ -394,10 +394,11 @@ fun TaskDetailScreen(
     }
 
     if (pendingDestination && task != null) {
-        ChangeDestinationDialog(
-            initial = task.destination.orEmpty(),
+        FolderPickerDialog(
+            startPath = task.destination.orEmpty(),
+            load = viewModel::folders,
             onDismiss = { pendingDestination = false },
-            onConfirm = { path ->
+            onPick = { path ->
                 viewModel.changeDestination(task.id, path)
                 pendingDestination = false
             },
@@ -829,36 +830,6 @@ private fun PeerRow(peer: TaskPeer) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
             )
-        },
-    )
-}
-
-@Composable
-private fun ChangeDestinationDialog(
-    initial: String,
-    onDismiss: () -> Unit,
-    onConfirm: (String) -> Unit,
-) {
-    var path by remember { mutableStateOf(initial) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.task_change_destination)) },
-        text = {
-            OutlinedTextField(
-                value = path,
-                onValueChange = { path = it },
-                singleLine = true,
-                label = { Text(stringResource(R.string.task_info_destination)) },
-            )
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { onConfirm(path.trim()) },
-                enabled = path.isNotBlank(),
-            ) { Text(stringResource(R.string.settings_save)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         },
     )
 }

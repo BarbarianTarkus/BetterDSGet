@@ -7,6 +7,7 @@ import dev.betterdsget.data.DsmRepository
 import dev.betterdsget.data.NasDiscovery
 import dev.betterdsget.data.PreferencesStore
 import dev.betterdsget.data.ProfileStore
+import dev.betterdsget.data.RecentDownloadsStore
 import dev.betterdsget.data.TaskSummaryStore
 import dev.betterdsget.data.TaskWatchStore
 import kotlinx.coroutines.CoroutineScope
@@ -32,6 +33,8 @@ class AppContainer(
     val taskWatch = TaskWatchStore(context)
 
     val taskSummary = TaskSummaryStore(context)
+
+    val recentDownloads = RecentDownloadsStore(context)
 
     val preferences = PreferencesStore(context)
 }
