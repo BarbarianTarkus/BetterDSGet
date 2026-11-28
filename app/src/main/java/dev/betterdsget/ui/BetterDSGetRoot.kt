@@ -1,16 +1,18 @@
 package dev.betterdsget.ui
 
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
@@ -19,15 +21,17 @@ import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneSt
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
@@ -166,45 +170,55 @@ private fun AppNav(
         BrowserState(context) { link -> backStack.add(CreateTaskKey(link)) }
     }
 
-    Scaffold(
-        bottomBar = {
-            val tab = backStack.lastOrNull()
-            if (tab is TasksKey || tab is BtSearchKey || tab is RssKey || tab is BrowserKey || tab is SettingsKey) {
-                NavigationBar {
-                    NavigationBarItem(
-                        selected = tab is TasksKey,
-                        onClick = { backStack.jumpTo(TasksKey) },
-                        icon = { Icon(Icons.Filled.Home, contentDescription = null) },
-                        label = { Text(stringResource(R.string.nav_tasks)) },
-                    )
-                    NavigationBarItem(
-                        selected = tab is BtSearchKey,
-                        onClick = { backStack.jumpTo(BtSearchKey) },
-                        icon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                        label = { Text(stringResource(R.string.nav_bt)) },
-                    )
-                    NavigationBarItem(
-                        selected = tab is RssKey,
-                        onClick = { backStack.jumpTo(RssKey) },
-                        icon = { Icon(Icons.Filled.Refresh, contentDescription = null) },
-                        label = { Text(stringResource(R.string.nav_rss)) },
-                    )
-                    NavigationBarItem(
-                        selected = tab is BrowserKey,
-                        onClick = { backStack.jumpTo(BrowserKey) },
-                        icon = { Icon(Icons.Filled.Menu, contentDescription = null) },
-                        label = { Text(stringResource(R.string.nav_browser)) },
-                    )
-                    NavigationBarItem(
-                        selected = tab is SettingsKey,
-                        onClick = { backStack.jumpTo(SettingsKey) },
-                        icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
-                        label = { Text(stringResource(R.string.nav_settings)) },
-                    )
+    val tab = backStack.lastOrNull()
+    val isTab = tabs.any { it.key == tab }
+
+    BoxWithConstraints {
+        val useRail = maxWidth >= 600.dp && (isTab || tab is TaskDetailKey)
+        Row(Modifier.fillMaxSize()) {
+            if (useRail) {
+                NavigationRail {
+                    tabs.forEach { item ->
+                        NavigationRailItem(
+                            selected = tab == item.key,
+                            onClick = { backStack.jumpTo(item.key) },
+                            icon = { Icon(painterResource(item.icon), contentDescription = null) },
+                            label = {
+                                Text(
+                                    stringResource(item.label),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                        )
+                    }
                 }
             }
-        },
-    ) { inner ->
+            Scaffold(
+                modifier = Modifier.weight(1f),
+                bottomBar = {
+                    if (!useRail && isTab) {
+                        NavigationBar {
+                            tabs.forEach { item ->
+                                NavigationBarItem(
+                                    selected = tab == item.key,
+                                    onClick = { backStack.jumpTo(item.key) },
+                                    icon = { Icon(painterResource(item.icon), contentDescription = null) },
+                                    label = {
+                                        Text(
+                                            stringResource(item.label),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    },
+                                )
+                            }
+                        }
+                    }
+                },
+            ) { inner ->
         NavDisplay(
             modifier = Modifier.padding(inner),
             backStack = backStack,
@@ -343,9 +357,25 @@ private fun AppNav(
                 BrowserScreen(browser = browser, bookmarks = container.bookmarks)
             }
         },
-        )
+            )
+        }
     }
 }
+}
+
+private data class TabDestination(
+    val key: NavKey,
+    @param:DrawableRes val icon: Int,
+    @param:StringRes val label: Int,
+)
+
+private val tabs = listOf(
+    TabDestination(TasksKey, R.drawable.ic_nav_downloads, R.string.nav_tasks),
+    TabDestination(BtSearchKey, R.drawable.ic_nav_search, R.string.nav_bt),
+    TabDestination(RssKey, R.drawable.ic_nav_rss, R.string.nav_rss),
+    TabDestination(BrowserKey, R.drawable.ic_nav_browser, R.string.nav_browser),
+    TabDestination(SettingsKey, R.drawable.ic_nav_settings, R.string.nav_settings),
+)
 
 /** Shows one tab, dropping the previous tab's detail screens. */
 private fun MutableList<NavKey>.jumpTo(key: NavKey) {
