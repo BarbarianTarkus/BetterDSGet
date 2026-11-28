@@ -133,6 +133,7 @@
     <string name="rss_filter_not_match">Does not match</string>
     <string name="rss_filter_destination">Destination</string>
     <string name="rss_filter_regex">Match with a regular expression</string>
+    <string name="rss_filter_error_destination">Download Station cannot use that folder. Pick an existing folder with the list button.</string>
     <string name="rss_filters_empty">No download filters for this feed</string>
     <string name="rss_filters_unsupported">This NAS does not support RSS download filters</string>
     <string name="nav_browser">Browser</string>

@@ -376,7 +376,7 @@ private fun FilterEditDialog(
             load = loadFolders,
             onDismiss = { picking = false },
             onPick = {
-                destination = it
+                destination = it.trimStart('/')
                 picking = false
             },
         )

@@ -136,7 +136,7 @@ class RssViewModel(private val repository: DsmRepository) : ViewModel() {
                 _state.update { it.copy(filters = filters, filterBusy = false) }
             } catch (e: Exception) {
                 _state.update {
-                    it.copy(filterBusy = false, error = e.messageRes(), errorCode = e.codeOrNull(), signedOut = e.isSignedOut())
+                    it.copy(filterBusy = false, error = e.filterMessageRes(), errorCode = e.codeOrNull(), signedOut = e.isSignedOut())
                 }
             }
         }
@@ -152,7 +152,7 @@ class RssViewModel(private val repository: DsmRepository) : ViewModel() {
                 _state.update { it.copy(filters = filters, filterBusy = false) }
             } catch (e: Exception) {
                 _state.update {
-                    it.copy(filterBusy = false, error = e.messageRes(), errorCode = e.codeOrNull(), signedOut = e.isSignedOut())
+                    it.copy(filterBusy = false, error = e.filterMessageRes(), errorCode = e.codeOrNull(), signedOut = e.isSignedOut())
                 }
             }
         }
@@ -194,6 +194,11 @@ class RssViewModel(private val repository: DsmRepository) : ViewModel() {
         this is DsmException -> R.string.login_error_server_code
         else -> R.string.login_error_server
     }
+
+    /** Saving a filter answers 403 when the destination folder does not exist. */
+    @StringRes
+    private fun Exception.filterMessageRes(): Int =
+        if (this is DsmException && code == 403) R.string.rss_filter_error_destination else messageRes()
 
     private fun Exception.codeOrNull(): Int? = (this as? DsmException)?.code
 }
