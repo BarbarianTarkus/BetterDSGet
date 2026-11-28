@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -40,6 +42,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import dev.betterdsget.BetterDSGetApplication
 import dev.betterdsget.R
+import dev.betterdsget.data.AppPreferences
 import dev.betterdsget.data.Profile
 import dev.betterdsget.di.AppContainer
 import dev.betterdsget.ui.browser.BrowserKey
@@ -142,7 +145,19 @@ private fun AppNav(
     val backStack = rememberNavBackStack(initialStart)
     val listDetailStrategy = rememberListDetailSceneStrategy<NavKey>()
     val scope = rememberCoroutineScope()
-    val tasksViewModel: TasksViewModel = viewModel { TasksViewModel(container.dsmRepository) }
+    val prefs by remember(container) { container.preferences.preferences }
+        .collectAsStateWithLifecycle(initialValue = AppPreferences())
+    val tasksViewModel: TasksViewModel = viewModel {
+        TasksViewModel(container.dsmRepository, container.preferences)
+    }
+    val tasksState by tasksViewModel.state.collectAsStateWithLifecycle()
+    val downloadsBadgeCount = tasksState.tasks.count { task ->
+        if (prefs.hideFinishedInBadge) {
+            task.status in ACTIVE_BADGE_STATUSES
+        } else {
+            task.status in ACTIVE_BADGE_STATUSES || task.status == "finished"
+        }
+    }
     val rssViewModel: RssViewModel = viewModel { RssViewModel(container.dsmRepository) }
     val btViewModel: BtSearchViewModel = viewModel { BtSearchViewModel(container.dsmRepository) }
     val context = LocalContext.current
@@ -182,7 +197,7 @@ private fun AppNav(
                         NavigationRailItem(
                             selected = tab == item.key,
                             onClick = { backStack.jumpTo(item.key) },
-                            icon = { Icon(painterResource(item.icon), contentDescription = null) },
+                            icon = { NavItemIcon(item = item, downloadsBadgeCount = downloadsBadgeCount) },
                             label = {
                                 Text(
                                     stringResource(item.label),
@@ -204,7 +219,7 @@ private fun AppNav(
                                 NavigationBarItem(
                                     selected = tab == item.key,
                                     onClick = { backStack.jumpTo(item.key) },
-                                    icon = { Icon(painterResource(item.icon), contentDescription = null) },
+                                    icon = { NavItemIcon(item = item, downloadsBadgeCount = downloadsBadgeCount) },
                                     label = {
                                         Text(
                                             stringResource(item.label),
@@ -312,6 +327,22 @@ private fun AppNav(
                             backStack.add(LoginKey)
                         }
                     },
+                    preferences = prefs,
+                    onPollIntervalChange = { interval ->
+                        scope.launch { container.preferences.setPollInterval(interval) }
+                    },
+                    onNotifyCompletedChange = { enabled ->
+                        scope.launch { container.preferences.setNotifyCompleted(enabled) }
+                    },
+                    onNotifyFailedChange = { enabled ->
+                        scope.launch { container.preferences.setNotifyFailed(enabled) }
+                    },
+                    onHideFinishedInBadgeChange = { hide ->
+                        scope.launch { container.preferences.setHideFinishedInBadge(hide) }
+                    },
+                    onConfirmBeforeDeleteChange = { confirm ->
+                        scope.launch { container.preferences.setConfirmBeforeDelete(confirm) }
+                    },
                 )
             }
 
@@ -362,6 +393,35 @@ private fun AppNav(
     }
 }
 }
+
+@Composable
+private fun NavItemIcon(
+    item: TabDestination,
+    downloadsBadgeCount: Int,
+) {
+    if (item.key == TasksKey) {
+        BadgedBox(
+            badge = {
+                if (downloadsBadgeCount > 0) {
+                    Badge { Text(downloadsBadgeCount.toString()) }
+                }
+            },
+        ) {
+            Icon(painterResource(item.icon), contentDescription = null)
+        }
+    } else {
+        Icon(painterResource(item.icon), contentDescription = null)
+    }
+}
+
+private val ACTIVE_BADGE_STATUSES = setOf(
+    "waiting",
+    "downloading",
+    "seeding",
+    "hash_checking",
+    "extracting",
+    "finishing",
+)
 
 private data class TabDestination(
     val key: NavKey,

@@ -1,5 +1,6 @@
 package dev.betterdsget.ui.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,9 +22,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -34,6 +38,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -49,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -58,6 +64,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.betterdsget.R
 import dev.betterdsget.data.AppLockStore
+import dev.betterdsget.data.AppPreferences
+import dev.betterdsget.data.PollInterval
 import dev.betterdsget.data.Profile
 import kotlinx.coroutines.launch
 
@@ -74,10 +82,17 @@ fun SettingsScreen(
     onAddProfile: () -> Unit,
     onRemoveProfile: (Profile) -> Unit,
     onSignOut: () -> Unit,
+    preferences: AppPreferences = AppPreferences(),
+    onPollIntervalChange: (PollInterval) -> Unit = {},
+    onNotifyCompletedChange: (Boolean) -> Unit = {},
+    onNotifyFailedChange: (Boolean) -> Unit = {},
+    onHideFinishedInBadgeChange: (Boolean) -> Unit = {},
+    onConfirmBeforeDeleteChange: (Boolean) -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     var settingPin by remember { mutableStateOf(false) }
     var pin by remember { mutableStateOf("") }
+    var pickingPollInterval by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.nav_settings)) }) },
@@ -326,6 +341,103 @@ fun SettingsScreen(
                     }
                 }
 
+                // Behavior & preferences
+                SettingsSection(title = stringResource(R.string.settings_preferences).uppercase()) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    ) {
+                        Column {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { pickingPollInterval = true }
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Refresh,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(20.dp),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(R.string.settings_poll_interval),
+                                        style = MaterialTheme.typography.titleMedium,
+                                    )
+                                    Text(
+                                        text = stringResource(pollIntervalLabelRes(preferences.pollInterval)),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+
+                            SectionDivider()
+
+                            SettingsSwitchRow(
+                                icon = Icons.Filled.Delete,
+                                title = stringResource(R.string.settings_confirm_delete),
+                                subtitle = stringResource(R.string.settings_confirm_delete_desc),
+                                checked = preferences.confirmBeforeDelete,
+                                onCheckedChange = onConfirmBeforeDeleteChange,
+                            )
+                        }
+                    }
+                }
+
+                // Notifications
+                SettingsSection(title = stringResource(R.string.settings_notifications).uppercase()) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    ) {
+                        Column {
+                            SettingsSwitchRow(
+                                icon = Icons.Filled.Notifications,
+                                title = stringResource(R.string.settings_notify_completed),
+                                checked = preferences.notifyCompleted,
+                                onCheckedChange = onNotifyCompletedChange,
+                            )
+
+                            SectionDivider()
+
+                            SettingsSwitchRow(
+                                icon = Icons.Filled.Notifications,
+                                title = stringResource(R.string.settings_notify_failed),
+                                checked = preferences.notifyFailed,
+                                onCheckedChange = onNotifyFailedChange,
+                            )
+
+                            SectionDivider()
+
+                            SettingsSwitchRow(
+                                icon = Icons.Filled.Notifications,
+                                title = stringResource(R.string.settings_hide_finished_badge),
+                                checked = preferences.hideFinishedInBadge,
+                                onCheckedChange = onHideFinishedInBadgeChange,
+                            )
+                        }
+                    }
+                }
+
                 // Security App lock
                 SettingsSection(title = stringResource(R.string.settings_app_lock).uppercase()) {
                     Surface(
@@ -438,6 +550,105 @@ fun SettingsScreen(
             },
         )
     }
+
+    if (pickingPollInterval) {
+        AlertDialog(
+            onDismissRequest = { pickingPollInterval = false },
+            title = { Text(stringResource(R.string.settings_poll_interval)) },
+            text = {
+                Column {
+                    PollInterval.entries.forEach { option ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    onPollIntervalChange(option)
+                                    pickingPollInterval = false
+                                }
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            RadioButton(
+                                selected = option == preferences.pollInterval,
+                                onClick = {
+                                    onPollIntervalChange(option)
+                                    pickingPollInterval = false
+                                },
+                            )
+                            Text(
+                                text = stringResource(pollIntervalLabelRes(option)),
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { pickingPollInterval = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun SettingsSwitchRow(
+    icon: ImageVector,
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    subtitle: String? = null,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) }
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+            )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+        )
+    }
+}
+
+@StringRes
+private fun pollIntervalLabelRes(interval: PollInterval): Int = when (interval) {
+    PollInterval.FAST_3S -> R.string.settings_poll_3s
+    PollInterval.NORMAL_5S -> R.string.settings_poll_5s
+    PollInterval.SLOW_15S -> R.string.settings_poll_15s
+    PollInterval.MANUAL -> R.string.settings_poll_manual
 }
 
 @Composable
