@@ -14,17 +14,9 @@ Compose UI built for phones, foldables and tablets.
 
 ## Previews
 
-### Core Screens
-
-| Downloads | Task Detail | New Download | BT Search |
-| :---: | :---: | :---: | :---: |
-| <img src="docs/screenshots/downloads-sage-dark.png" width="220" alt="Downloads" /> | <img src="docs/screenshots/task-detail.png" width="220" alt="Task Detail" /> | <img src="docs/screenshots/new-download.png" width="220" alt="New Download" /> | <img src="docs/screenshots/bt-search.png" width="220" alt="BT Search" /> |
-
-### Theme Showcase
-
-| Sage (Default) | Lavender Monet | Light Mode |
+| Downloads | Task Detail | BT Search |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/downloads-sage-dark.png" width="220" alt="Sage Dark" /> | <img src="docs/screenshots/downloads-lavender-dark.png" width="220" alt="Lavender Monet" /> | <img src="docs/screenshots/downloads-sage-light.png" width="220" alt="Light Mode" /> |
+| <img src="docs/screenshots/downloads-sage-dark.png" width="220" alt="Downloads" /> | <img src="docs/screenshots/task-detail.png" width="220" alt="Task Detail" /> | <img src="docs/screenshots/bt-search.png" width="220" alt="BT Search" /> |
 
 ### Tablet & Foldables
 
