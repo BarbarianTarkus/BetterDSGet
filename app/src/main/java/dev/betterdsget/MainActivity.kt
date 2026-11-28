@@ -2,14 +2,14 @@ package dev.betterdsget
 
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.mutableStateOf
+import androidx.fragment.app.FragmentActivity
 import dev.betterdsget.ui.BetterDSGetRoot
 import dev.betterdsget.ui.theme.BetterDSGetTheme
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
 
     /** Task to open, set from a notification tap. */
     private val taskToOpen = mutableStateOf<String?>(null)

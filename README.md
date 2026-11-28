@@ -46,7 +46,7 @@ Compose UI built for phones, foldables and tablets.
   prefilled. Bookmarks stored on the device.
 
 **Platform**
-- App passcode lock.
+- App passcode lock, with fingerprint / device-PIN unlock.
 - Background check every 15 minutes (WorkManager) with completion and failure
   notifications; a notification opens its task.
 - Home screen widget with the current download summary.
@@ -55,7 +55,6 @@ Compose UI built for phones, foldables and tablets.
 
 - Torrent file selection before a task starts.
 - CAPTCHA entry for BT search on NAS setups that require it.
-- Biometric unlock for the app lock.
 - QuickConnect is a non-goal (direct connections only).
 
 ## Testing
