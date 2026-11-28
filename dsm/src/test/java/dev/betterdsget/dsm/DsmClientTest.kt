@@ -60,6 +60,7 @@ class DsmClientTest {
                     body.contains("method=list") -> RssItemsJson
                 body.contains("api=SYNO.DownloadStation.BTSearch") && body.contains("method=start") -> BtStartJson
                 body.contains("api=SYNO.DownloadStation.BTSearch") && body.contains("method=list") -> BtListJson
+                body.contains("api=SYNO.DownloadStation.BTSearch") && body.contains("method=getModule") -> BtModulesJson
                 body.contains("api=SYNO.DownloadStation.BTSearch") -> """{"success":true}"""
                 body.contains("api=SYNO.DownloadStation2.Captcha") &&
                     body.contains("method=download") -> CAPTCHA_BYTES
@@ -97,6 +98,9 @@ class DsmClientTest {
 
     private val BtStartJson = """{"success":true,"data":{"taskid":"btsearch_mock"}}"""
     private val BtListJson = """{"success":true,"data":{"taskid":"btsearch_mock","finished":true,"offset":0,"total":1,"items":[{"id":"bt_1","title":"Ubuntu 24.04","size":"5.9 GB","seeds":812,"leechs":34,"date":"2026-04-25","module_title":"Mock","download_uri":"magnet:?xt=urn:btih:1","external_link":""}]}}"""
+    private val BtModulesJson =
+        """{"success":true,"data":{"modules":[{"id":"dmhy","title":"DMHY","enabled":true},{"id":"off","title":"Off","enabled":false}]}}"""
+
     private val CoreFileJson = """{"success":true,"data":{"files":[{"path":"/volume1/video","name":"video","isdir":true}],"total":1}}"""
     private val BtFilesJson = """{"success":true,"data":{"items":[{"index":0,"name":"ubuntu.iso","size":1024,"priority":"normal","wanted":true},{"index":1,"name":"README.txt","size":12,"priority":"normal","wanted":true}],"total":2}}"""
     private val RssItemsJson = """{"success":true,"data":{"feeds":[{"title":"Ubuntu 24.04","size":"5.9 GB","time":1764203600,"download_uri":"magnet:?xt=urn:btih:1","external_link":""}],"total":1}}"""
@@ -270,6 +274,20 @@ class DsmClientTest {
         assertTrue(list.contains("task_id=dbid_upload"))
         assertTrue(set.contains("index=%5B1%5D"))
         assertTrue(set.contains("wanted=false"))
+    }
+
+    @Test
+    fun `bt modules are listed and a category filters the search`() = runTest {
+        client.loadApiInfo()
+        client.login("nas", "secret", null, true, null, "Pixel - BetterDSGet")
+
+        val modules = client.btSearchModules()
+        val list = client.btSearchList("btsearch_1", filterCategory = "dmhy")
+
+        assertTrue(modules.any { it.id == "dmhy" })
+        assertTrue(list != null)
+        val call = requestBodies.first { it.contains("method=list") && it.contains("filter_category") }
+        assertTrue(call.contains("filter_category=dmhy"))
     }
 
     @Test

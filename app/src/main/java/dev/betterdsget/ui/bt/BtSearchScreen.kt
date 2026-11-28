@@ -2,7 +2,9 @@ package dev.betterdsget.ui.bt
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -54,10 +56,13 @@ fun BtSearchScreen(
     var sortBy by rememberSaveable { mutableStateOf("SEEDS") }
     var ascending by rememberSaveable { mutableStateOf(false) }
     var lastQuery by rememberSaveable { mutableStateOf("") }
+    var category by rememberSaveable { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) { viewModel.loadModules() }
 
     fun runSearch(query: String) {
         lastQuery = query
-        viewModel.search(query, sortBy, ascending)
+        viewModel.search(query, sortBy, ascending, category)
     }
 
     LaunchedEffect(state.signedOut) {
@@ -100,7 +105,7 @@ fun BtSearchScreen(
                         selected = sortBy == key,
                         onClick = {
                             sortBy = key
-                            if (lastQuery.isNotBlank()) viewModel.search(lastQuery, key, ascending)
+                            if (lastQuery.isNotBlank()) viewModel.search(lastQuery, key, ascending, category)
                         },
                         label = { Text(stringResource(label)) },
                     )
@@ -108,7 +113,7 @@ fun BtSearchScreen(
                 IconButton(
                     onClick = {
                         ascending = !ascending
-                        if (lastQuery.isNotBlank()) viewModel.search(lastQuery, sortBy, ascending)
+                        if (lastQuery.isNotBlank()) viewModel.search(lastQuery, sortBy, ascending, category)
                     },
                 ) {
                     Icon(
@@ -117,6 +122,31 @@ fun BtSearchScreen(
                             if (ascending) R.string.bt_sort_ascending else R.string.bt_sort_descending,
                         ),
                     )
+                }
+            }
+            if (state.modules.isNotEmpty()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    FilterChip(
+                        selected = category == null,
+                        onClick = { category = null },
+                        label = { Text(stringResource(R.string.bt_filter_all)) },
+                    )
+                    state.modules.forEach { module ->
+                        FilterChip(
+                            selected = category == module.id,
+                            onClick = {
+                                category = module.id
+                                if (lastQuery.isNotBlank()) viewModel.search(lastQuery, sortBy, ascending, module.id)
+                            },
+                            label = { Text(module.title.ifBlank { module.id }) },
+                        )
+                    }
                 }
             }
             if (state.searching && state.results.isEmpty()) {

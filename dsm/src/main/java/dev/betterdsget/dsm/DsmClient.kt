@@ -4,6 +4,8 @@ import dev.betterdsget.dsm.api.ApiEntry
 import dev.betterdsget.dsm.api.BtFile
 import dev.betterdsget.dsm.api.BtFileData
 import dev.betterdsget.dsm.api.BtListData
+import dev.betterdsget.dsm.api.BtModule
+import dev.betterdsget.dsm.api.BtModuleData
 import dev.betterdsget.dsm.api.BtStartData
 import dev.betterdsget.dsm.api.CoreFile
 import dev.betterdsget.dsm.api.CoreFileData
@@ -509,6 +511,7 @@ class DsmClient(
         sortDirection: String = "DESC",
         offset: Int = 0,
         limit: Int = 100,
+        filterCategory: String? = null,
     ): BtListData? {
         val entry = apiEntry(API_DS_BTSEARCH)
         return decode(
@@ -523,10 +526,16 @@ class DsmClient(
                     "sort_direction" to sortDirection,
                     "offset" to offset.toString(),
                     "limit" to limit.toString(),
-                ),
+                ) + listOfNotNull(filterCategory?.let { "filter_category" to it }),
             ),
             BtListData.serializer(),
         )
+    }
+
+    suspend fun btSearchModules(): List<BtModule> {
+        val entry = apiEntry(API_DS_BTSEARCH)
+        val text = post(entry.path, listOf("api" to API_DS_BTSEARCH, "version" to "1", "method" to "getModule"))
+        return decode(text, BtModuleData.serializer())?.modules.orEmpty()
     }
 
     suspend fun btSearchClean(taskId: String) {

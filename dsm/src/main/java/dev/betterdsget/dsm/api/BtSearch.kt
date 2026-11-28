@@ -26,3 +26,14 @@ data class BtListData(
     val total: Int = 0,
     val items: List<BtResult> = emptyList(),
 )
+@Serializable
+data class BtModule(
+    val id: String = "",
+    val title: String = "",
+    val enabled: Boolean = true,
+)
+
+@Serializable
+internal data class BtModuleData(
+    val modules: List<BtModule> = emptyList(),
+)

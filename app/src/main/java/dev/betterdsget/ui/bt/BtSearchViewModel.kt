@@ -7,6 +7,7 @@ import dev.betterdsget.R
 import dev.betterdsget.data.DsmRepository
 import dev.betterdsget.data.NotSignedInException
 import dev.betterdsget.dsm.DsmException
+import dev.betterdsget.dsm.api.BtModule
 import dev.betterdsget.dsm.api.BtResult
 import java.io.IOException
 import kotlinx.coroutines.delay
@@ -20,6 +21,8 @@ data class BtUiState(
     val searching: Boolean = false,
     @StringRes val error: Int? = null,
     val signedOut: Boolean = false,
+    val modules: List<BtModule> = emptyList(),
+    val category: String? = null,
 )
 
 class BtSearchViewModel(private val repository: DsmRepository) : ViewModel() {
@@ -27,11 +30,23 @@ class BtSearchViewModel(private val repository: DsmRepository) : ViewModel() {
     private val _state = MutableStateFlow(BtUiState())
     val state = _state.asStateFlow()
 
-    fun search(keyword: String, sortBy: String = "SEEDS", ascending: Boolean = false) {
+    fun loadModules() {
+        viewModelScope.launch {
+            val modules = runCatching { repository.btSearchModules() }.getOrDefault(emptyList())
+            _state.update { it.copy(modules = modules.filter { module -> module.enabled && module.id != "all" }) }
+        }
+    }
+
+    fun search(
+        keyword: String,
+        sortBy: String = "SEEDS",
+        ascending: Boolean = false,
+        category: String? = null,
+    ) {
         val query = keyword.trim()
         if (query.isEmpty() || _state.value.searching) return
         viewModelScope.launch {
-            _state.update { it.copy(searching = true, error = null) }
+            _state.update { it.copy(searching = true, error = null, category = category) }
             try {
                 val taskId = repository.btSearchStart(query)
                 var finished = false
@@ -41,6 +56,7 @@ class BtSearchViewModel(private val repository: DsmRepository) : ViewModel() {
                         taskId = taskId,
                         sortBy = sortBy,
                         sortDirection = if (ascending) "ASC" else "DESC",
+                        filterCategory = category,
                     )
                     _state.update { it.copy(results = list?.items.orEmpty()) }
                     finished = list?.finished == true
