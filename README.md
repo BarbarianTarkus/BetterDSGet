@@ -28,7 +28,7 @@ Compose UI built for phones, foldables and tablets.
 - Pause, resume, delete, finish now (force complete), change destination,
   clear completed.
 - Task detail with transfer figures and the file list.
-- New task from links, magnets and eD2k, or by uploading a .torrent/.nzb.
+- New task from links, magnets and eD2k - with username and password for protected links - or by uploading a .torrent/.nzb.
 - Torrent uploads list their files so you can untick the ones you do not want.
 - Tasks waiting on a verification image show it in the app and send the typed code back.
 - Destination folder browser backed by `SYNO.Core.File`.

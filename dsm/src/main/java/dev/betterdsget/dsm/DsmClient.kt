@@ -210,7 +210,12 @@ class DsmClient(
     }
 
     /** Adds URL tasks (http, ftp, magnet, ...). */
-    suspend fun createUrlTasks(urls: List<String>, destination: String?) {
+    suspend fun createUrlTasks(
+        urls: List<String>,
+        destination: String?,
+        username: String? = null,
+        password: String? = null,
+    ) {
         require(urls.isNotEmpty()) { "No URL given" }
         val entry = apiEntry(API_DS_TASK)
         val params = mutableListOf(
@@ -221,6 +226,8 @@ class DsmClient(
             "url" to urls.joinToString("\n"),
         )
         destination?.trim()?.takeIf { it.isNotEmpty() }?.let { params += "destination" to it }
+        username?.trim()?.takeIf { it.isNotEmpty() }?.let { params += "username" to it }
+        password?.takeIf { it.isNotEmpty() }?.let { params += "password" to it }
         decode(post(entry.path, params), JsonObject.serializer())
     }
 

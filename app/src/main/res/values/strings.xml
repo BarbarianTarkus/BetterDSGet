@@ -34,6 +34,8 @@
     <string name="task_new_urls_hint">One link per line: http, https, ftp, magnet or ed2k</string>
     <string name="task_new_destination">Destination folder</string>
     <string name="task_new_destination_hint">Optional. Leave empty for the Download Station default.</string>
+    <string name="task_new_username">Username (protected link)</string>
+    <string name="task_new_password">Password (protected link)</string>
     <string name="task_new_pick_file">Choose .torrent or .nzb file</string>
     <string name="task_new_file_picked">Selected: %1$s</string>
     <string name="task_new_add">Add</string>

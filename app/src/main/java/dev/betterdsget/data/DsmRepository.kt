@@ -148,8 +148,12 @@ class DsmRepository(
     suspend fun setTaskPriority(id: String, priority: String) =
         withSession { it.setTaskPriority(id, priority) }
 
-    suspend fun createTasks(urls: List<String>, destination: String?) =
-        withSession { it.createUrlTasks(urls, destination) }
+    suspend fun createTasks(
+        urls: List<String>,
+        destination: String?,
+        username: String? = null,
+        password: String? = null,
+    ) = withSession { it.createUrlTasks(urls, destination, username, password) }
 
     suspend fun createFileTask(name: String, bytes: ByteArray, destination: String?): String? =
         withSession { it.createFileTask(name, bytes, destination) }

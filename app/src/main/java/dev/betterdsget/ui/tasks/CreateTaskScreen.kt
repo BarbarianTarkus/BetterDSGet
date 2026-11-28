@@ -51,6 +51,8 @@ fun CreateTaskScreen(viewModel: TasksViewModel, initialLink: String? = null, onD
     val scope = rememberCoroutineScope()
     var urls by remember { mutableStateOf(initialLink.orEmpty()) }
     var destination by remember { mutableStateOf("") }
+    var username by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var pickedName by remember { mutableStateOf<String?>(null) }
@@ -99,7 +101,7 @@ fun CreateTaskScreen(viewModel: TasksViewModel, initialLink: String? = null, onD
             viewModel.createFile(uploadName, file, destination, done)
         } else {
             val list = urls.lines().map { it.trim() }.filter { it.isNotEmpty() }
-            viewModel.create(list, destination) { failure -> done(failure, null) }
+            viewModel.create(list, destination, username, password) { failure -> done(failure, null) }
         }
     }
 
@@ -135,6 +137,22 @@ fun CreateTaskScreen(viewModel: TasksViewModel, initialLink: String? = null, onD
                     }
                 },
             )
+            if (pickedBytes == null) {
+                OutlinedTextField(
+                    value = username,
+                    onValueChange = { username = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.task_new_username)) },
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.task_new_password)) },
+                    singleLine = true,
+                )
+            }
             OutlinedButton(
                 onClick = { picker.launch(arrayOf("*/*")) },
                 modifier = Modifier.fillMaxWidth(),

@@ -277,6 +277,18 @@ class DsmClientTest {
     }
 
     @Test
+    fun `a protected url sends its credentials`() = runTest {
+        client.loadApiInfo()
+        client.login("nas", "secret", null, true, null, "Pixel - BetterDSGet")
+
+        client.createUrlTasks(listOf("https://example.test/file.zip"), "/volume1/downloads", "user1", "p@ss word")
+
+        val create = requestBodies.first { it.contains("method=create") && it.contains("type=url") }
+        assertTrue(create.contains("username=user1"))
+        assertTrue(create.contains("password=p%40ss+word"))
+    }
+
+    @Test
     fun `bt modules are listed and a category filters the search`() = runTest {
         client.loadApiInfo()
         client.login("nas", "secret", null, true, null, "Pixel - BetterDSGet")

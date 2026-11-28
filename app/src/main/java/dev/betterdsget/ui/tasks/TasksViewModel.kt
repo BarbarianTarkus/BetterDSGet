@@ -169,10 +169,16 @@ class TasksViewModel(private val repository: DsmRepository) : ViewModel() {
     }
 
     /** Adds the URLs; [onResult] gets the failure, or null on success. */
-    fun create(urls: List<String>, destination: String?, onResult: (Throwable?) -> Unit) {
+    fun create(
+        urls: List<String>,
+        destination: String?,
+        username: String? = null,
+        password: String? = null,
+        onResult: (Throwable?) -> Unit,
+    ) {
         viewModelScope.launch {
             val failure = runCatching {
-                repository.createTasks(urls, destination)
+                repository.createTasks(urls, destination, username, password)
             }.exceptionOrNull()
             if (failure == null) refresh()
             onResult(failure)
