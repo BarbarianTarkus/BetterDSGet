@@ -19,6 +19,7 @@ Compose UI built for phones, foldables and tablets.
   the scheme chosen from the port unless you type one.
 - 2FA: OTP entry, trusted device token so the next sign-in skips the code.
 - Session resume after a restart without keeping the password.
+- Several NAS accounts stored on the device: switch between them in Settings.
 - TOFU certificate pinning per host, hard fail if the certificate changes.
 
 **Download Station**
@@ -52,7 +53,6 @@ Compose UI built for phones, foldables and tablets.
 ## Not yet implemented
 
 - LAN auto-discovery of NAS devices on the login screen.
-- Multiple NAS profiles.
 - Torrent file selection before a task starts.
 - CAPTCHA entry for BT search on NAS setups that require it.
 - Biometric unlock for the app lock.

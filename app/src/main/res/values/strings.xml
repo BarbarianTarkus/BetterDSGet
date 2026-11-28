@@ -148,4 +148,8 @@
     <string name="widget_active">%1$d downloading</string>
     <string name="widget_finished">%1$d done</string>
     <string name="widget_paused">%1$d paused</string>
+    <string name="settings_profiles">NAS accounts</string>
+    <string name="settings_add_profile">Add a NAS account</string>
+    <string name="settings_profile_active">connected</string>
+    <string name="settings_remove">Remove</string>
 </resources>

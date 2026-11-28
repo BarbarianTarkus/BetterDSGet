@@ -41,9 +41,14 @@ import kotlinx.coroutines.launch
 @Composable
 fun SettingsScreen(
     profile: Profile?,
+    profiles: List<Profile>,
+    activeId: String?,
     lockEnabled: Boolean,
     lock: AppLockStore,
     onServerSettings: () -> Unit,
+    onSwitchProfile: (Profile) -> Unit,
+    onAddProfile: () -> Unit,
+    onRemoveProfile: (Profile) -> Unit,
     onSignOut: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -74,6 +79,36 @@ fun SettingsScreen(
                     supportingContent = { Text(stringResource(R.string.settings_speed_limits)) },
                     modifier = Modifier.clickable(onClick = onServerSettings),
                 )
+                HorizontalDivider()
+                ListItem(
+                    overlineContent = { Text(stringResource(R.string.settings_profiles)) },
+                    headlineContent = { Text(stringResource(R.string.settings_add_profile)) },
+                    modifier = Modifier.clickable(onClick = onAddProfile),
+                )
+                profiles.forEach { item ->
+                    if (item.id == activeId) {
+                        ListItem(
+                            headlineContent = { Text(item.address) },
+                            supportingContent = {
+                                Text(
+                                    item.account + " \u00B7 " + stringResource(R.string.settings_profile_active),
+                                )
+                            },
+                        )
+                    } else {
+                        ListItem(
+                            headlineContent = { Text(item.address) },
+                            supportingContent = { Text(item.account) },
+                            modifier = Modifier.clickable { onSwitchProfile(item) },
+                            trailingContent = {
+                                TextButton(onClick = { onRemoveProfile(item) }) {
+                                    Text(stringResource(R.string.settings_remove))
+                                }
+                            },
+                        )
+                    }
+                }
+                HorizontalDivider()
                 ListItem(
                     headlineContent = { Text(stringResource(R.string.settings_app_lock)) },
                     trailingContent = {

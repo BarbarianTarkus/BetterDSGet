@@ -55,7 +55,7 @@ class LoginViewModel(
 
     init {
         viewModelScope.launch {
-            store.profile.first()?.let { profile ->
+            store.profiles.first().lastOrNull()?.let { profile ->
                 saved = profile
                 _state.update {
                     it.copy(

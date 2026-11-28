@@ -86,6 +86,11 @@ fun BetterDSGetRoot(initialTaskId: String? = null) {
         container.profileStore.profile.map { ProfileState.Ready(it) as ProfileState }
     }.collectAsStateWithLifecycle(initialValue = ProfileState.Loading)
 
+    val profiles by remember(container) { container.profileStore.profiles }
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    val activeId by remember(container) { container.profileStore.activeId }
+        .collectAsStateWithLifecycle(initialValue = null)
+
     val lockEnabled by remember(container) { container.appLock.enabled }
         .collectAsStateWithLifecycle(initialValue = false)
     var unlocked by rememberSaveable { mutableStateOf(false) }
@@ -102,6 +107,8 @@ fun BetterDSGetRoot(initialTaskId: String? = null) {
             start = if (current.profile == null) LoginKey else TasksKey,
             profile = current.profile,
             lockEnabled = lockEnabled,
+            profiles = profiles,
+            activeId = activeId,
             initialTaskId = initialTaskId,
         )
     }
@@ -114,6 +121,8 @@ private fun AppNav(
     start: NavKey,
     profile: Profile?,
     lockEnabled: Boolean,
+    profiles: List<Profile>,
+    activeId: String?,
     initialTaskId: String? = null,
 ) {
     val initialStart = remember { start }
@@ -231,7 +240,23 @@ private fun AppNav(
                     profile = profile,
                     lockEnabled = lockEnabled,
                     lock = container.appLock,
+                    profiles = profiles,
+                    activeId = activeId,
                     onServerSettings = { backStack.add(ServerSettingsKey) },
+                    onSwitchProfile = { target ->
+                        scope.launch {
+                            container.profileStore.setActive(target.id)
+                            container.dsmRepository.dropSession()
+                        }
+                        backStack.jumpTo(TasksKey)
+                    },
+                    onAddProfile = { backStack.add(LoginKey) },
+                    onRemoveProfile = { target ->
+                        scope.launch {
+                            container.profileStore.remove(target.id)
+                            if (target.id == activeId) container.dsmRepository.dropSession()
+                        }
+                    },
                     onSignOut = {
                         scope.launch {
                             container.dsmRepository.signOut()

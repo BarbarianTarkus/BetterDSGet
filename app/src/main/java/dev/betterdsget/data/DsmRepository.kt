@@ -22,6 +22,16 @@ class DsmRepository(
     @Volatile
     private var client: DsmClient? = null
 
+    /** Profile the live [client] belongs to, so switching profiles drops the old session. */
+    @Volatile
+    private var clientProfileId: String? = null
+
+    /** Drops the live session; the next call signs in with whichever profile is active. */
+    fun dropSession() {
+        client = null
+        clientProfileId = null
+    }
+
     /** Session opened by the last successful login, if any. */
     fun current(): DsmClient? = client
 
@@ -66,8 +76,13 @@ class DsmRepository(
      * process was restarted. Throws [NotSignedInException] when that is not possible.
      */
     suspend fun ensureClient(): DsmClient {
-        client?.let { return it }
         val profile = profiles.profile.first() ?: throw NotSignedInException()
+        client?.let { live ->
+            // The first call after a login adopts the active profile; a different one drops the session.
+            if (clientProfileId == null) clientProfileId = profile.id
+            if (clientProfileId == profile.id) return live
+            dropSession()
+        }
         val address = SynoAddressParser.parse(profile.address, profile.secure)
 
         // The stored session keeps the app signed in after a restart, even when the
@@ -77,6 +92,7 @@ class DsmRepository(
             dsm.loadApiInfo()
             dsm.resumeSession(sid)
             client = dsm
+            clientProfileId = profile.id
             return dsm
         }
 
@@ -89,6 +105,7 @@ class DsmRepository(
             trustDevice = false,
             deviceId = profile.deviceId,
         )
+        clientProfileId = profile.id
         return client ?: throw NotSignedInException()
     }
 
@@ -163,9 +180,11 @@ class DsmRepository(
 
     suspend fun btSearchClean(taskId: String) = withSession { it.btSearchClean(taskId) }
 
+    /** Signs out of the NAS but keeps the profile list, so the account can be picked again. */
     suspend fun signOut() {
         runCatching { client?.logout() }
-        client = null
-        profiles.clear()
+        dropSession()
+        profiles.setSid(null)
+        profiles.setActive(null)
     }
 }
