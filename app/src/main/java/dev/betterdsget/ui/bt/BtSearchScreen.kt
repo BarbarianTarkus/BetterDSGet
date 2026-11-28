@@ -24,8 +24,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -39,6 +41,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,11 +64,13 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object BtSearchKey : NavKey
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BtSearchScreen(
     viewModel: BtSearchViewModel,
     onAdd: (String) -> Unit,
     onSignedOut: () -> Unit,
+    onQuickAdd: ((String) -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var keyword by rememberSaveable { mutableStateOf("") }
@@ -260,11 +265,16 @@ fun BtSearchScreen(
                 return@Column
             }
 
-            LazyColumn(
+            PullToRefreshBox(
+                isRefreshing = state.searching && state.results.isNotEmpty(),
+                onRefresh = { if (lastQuery.isNotBlank()) runSearch(lastQuery) },
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
                 state.error?.let { error ->
                     item {
                         Surface(
@@ -416,8 +426,25 @@ fun BtSearchScreen(
                                     }
                                 }
                             }
+                            if (onQuickAdd != null) {
+                                IconButton(
+                                    onClick = { onAdd(result.download_uri) },
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Edit,
+                                        contentDescription = "Edit",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
                             FilledTonalIconButton(
-                                onClick = { onAdd(result.download_uri) },
+                                onClick = {
+                                    if (onQuickAdd != null) {
+                                        onQuickAdd(result.download_uri)
+                                    } else {
+                                        onAdd(result.download_uri)
+                                    }
+                                },
                                 colors = IconButtonDefaults.filledTonalIconButtonColors(
                                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -455,6 +482,7 @@ fun BtSearchScreen(
                 }
 
                 item { Spacer(modifier = Modifier.height(8.dp)) }
+            }
             }
         }
     }

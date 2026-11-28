@@ -43,6 +43,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -155,6 +156,7 @@ fun RssScreen(
                 FeedsTab(
                     state = state,
                     onFeedClick = onFeedClick,
+                    onRefresh = { viewModel.update(null) },
                     onUpdate = { viewModel.update(it.id.toString()) },
                     onRemove = { pendingRemove = it },
                 )
@@ -244,10 +246,12 @@ fun RssScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FeedsTab(
     state: RssUiState,
     onFeedClick: (RssFeed) -> Unit,
+    onRefresh: () -> Unit,
     onUpdate: (RssFeed) -> Unit,
     onRemove: (RssFeed) -> Unit,
 ) {
@@ -255,7 +259,11 @@ private fun FeedsTab(
         state.errorCode?.let { stringResource(message, it) } ?: stringResource(message)
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    PullToRefreshBox(
+        isRefreshing = state.busy == -1,
+        onRefresh = onRefresh,
+        modifier = Modifier.fillMaxSize(),
+    ) {
         when {
             state.loading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
 

@@ -1,5 +1,8 @@
 package dev.betterdsget.ui.browser
 
+import android.content.Intent
+import android.net.Uri
+import android.webkit.WebView
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -18,6 +21,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Star
@@ -36,6 +40,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -64,14 +70,40 @@ data object BrowserKey : NavKey
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BrowserScreen(browser: BrowserState, bookmarks: BookmarkStore) {
+fun BrowserScreen(
+    browser: BrowserState,
+    bookmarks: BookmarkStore,
+    onAdd: ((String) -> Unit)? = null,
+) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val savedBookmarks by bookmarks.bookmarks.collectAsStateWithLifecycle(emptyList())
     val webView = browser.webView
     var showBookmarks by remember { mutableStateOf(false) }
+    var longPressedUrl by remember { mutableStateOf<String?>(null) }
     val isBookmarked = browser.url != null && savedBookmarks.any { it.url == browser.url }
 
     BackHandler(enabled = browser.canGoBack) { webView.goBack() }
+
+    DisposableEffect(webView) {
+        webView.setOnLongClickListener { view ->
+            val hit = (view as? WebView)?.hitTestResult ?: return@setOnLongClickListener false
+            val type = hit.type
+            if (type == WebView.HitTestResult.SRC_ANCHOR_TYPE ||
+                type == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE
+            ) {
+                val extra = hit.extra
+                if (!extra.isNullOrBlank()) {
+                    longPressedUrl = extra
+                    return@setOnLongClickListener true
+                }
+            }
+            false
+        }
+        onDispose {
+            webView.setOnLongClickListener(null)
+        }
+    }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0),
@@ -174,6 +206,22 @@ fun BrowserScreen(browser: BrowserState, bookmarks: BookmarkStore) {
                 actions = {
                     IconButton(
                         onClick = {
+                            val currentUrl = browser.url ?: return@IconButton
+                            runCatching {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(currentUrl)))
+                            }
+                        },
+                        enabled = browser.url != null,
+                        modifier = Modifier.size(36.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ExitToApp,
+                            contentDescription = "Open in external browser",
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    IconButton(
+                        onClick = {
                             val current = browser.url ?: return@IconButton
                             scope.launch {
                                 bookmarks.add(Bookmark(browser.title.ifBlank { current }, current))
@@ -274,6 +322,44 @@ fun BrowserScreen(browser: BrowserState, bookmarks: BookmarkStore) {
                                 },
                             )
                         }
+                    }
+                }
+            },
+        )
+    }
+
+    longPressedUrl?.let { targetUrl ->
+        AlertDialog(
+            onDismissRequest = { longPressedUrl = null },
+            title = { Text("Link", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            text = {
+                Text(
+                    text = targetUrl,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 4,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            confirmButton = {
+                if (onAdd != null) {
+                    TextButton(onClick = {
+                        longPressedUrl = null
+                        onAdd(targetUrl)
+                    }) {
+                        Text("Send to NAS")
+                    }
+                }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = {
+                        longPressedUrl = null
+                        browser.go(targetUrl)
+                    }) {
+                        Text(stringResource(R.string.browser_open))
+                    }
+                    TextButton(onClick = { longPressedUrl = null }) {
+                        Text(stringResource(R.string.cancel))
                     }
                 }
             },
