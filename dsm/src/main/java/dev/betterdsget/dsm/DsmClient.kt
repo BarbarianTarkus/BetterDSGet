@@ -494,7 +494,7 @@ class DsmClient(
                     "version" to TASK_API_VERSION.toString(),
                     "method" to "getinfo",
                     "id" to id,
-                    "additional" to "detail,transfer,file,tracker",
+                    "additional" to "detail,transfer,file,tracker,peer",
                 ),
             ),
             TaskListData.serializer(),

@@ -235,7 +235,11 @@ class DsmClientTest {
         assertEquals("http://tracker.test/announce", tracker.url)
         assertEquals(812, tracker.seeds)
         assertEquals(34, tracker.peers)
-        assertTrue(requestBodies.last().contains("additional=detail%2Ctransfer%2Cfile%2Ctracker"))
+        val peer = task.additional?.peer?.single() ?: error("no peer")
+        assertEquals("10.0.0.2:51413", peer.address)
+        assertEquals(0.87, peer.progress, 0.001)
+        assertEquals(640000, peer.speed_download)
+        assertTrue(requestBodies.last().contains("additional=detail%2Ctransfer%2Cfile%2Ctracker%2Cpeer"))
     }
 
     @Test
@@ -415,7 +419,9 @@ class DsmClientTest {
         {"id":"dbid_42","title":"ubuntu.iso","type":"bt","status":"downloading","size":10000,
          "additional":{"detail":{"destination":"/volume1/downloads"},
                        "tracker":[{"url":"http://tracker.test/announce","status":"Success",
-                                   "seeds":812,"peers":34}]}}]}}"""
+                                   "seeds":812,"peers":34}],
+                       "peer":[{"address":"10.0.0.2:51413","agent":"qBittorrent",
+                                "progress":0.87,"speed_download":640000,"speed_upload":12000}]}}]}}"""
 
     private val TaskListJson = """{"success":true,"data":{"total":1,"offset":0,"tasks":[
         {"id":"dbid_42","title":"ubuntu.iso","type":"bt","status":"downloading","size":10000,

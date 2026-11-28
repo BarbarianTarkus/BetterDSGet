@@ -160,6 +160,28 @@ fun TaskDetailScreen(
             }
             InfoRow(stringResource(R.string.task_priority), priorityLabel(task.priority()))
 
+            val peers = task.additional?.peer.orEmpty()
+            if (peers.isNotEmpty()) {
+                HorizontalDivider()
+                Text(
+                    text = stringResource(R.string.task_info_peer_list, peers.size),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                peers.take(MAX_PEERS).forEach { peer ->
+                    Text(
+                        text = "${peer.address.orEmpty()} · ${(peer.progress * 100).toInt()}%",
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = "\u2193 ${peer.speed_download.formatSpeed()} " +
+                            "\u2191 ${peer.speed_upload.formatSpeed()}",
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+            }
+
             val trackers = task.additional?.tracker.orEmpty()
             if (trackers.isNotEmpty()) {
                 HorizontalDivider()
@@ -316,6 +338,7 @@ private fun FileRow(file: TaskFile, onDownload: (() -> Unit)?, onPriority: (() -
 }
 
 private const val MAX_FILES = 200
+private const val MAX_PEERS = 20
 
 @Composable
 private fun InfoRow(label: String, value: String) {
