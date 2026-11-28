@@ -3,7 +3,7 @@
     <string name="app_name" translatable="false">BetterDSGet</string>
 
     <!-- Navigation -->
-    <string name="nav_tasks">Tasks</string>
+    <string name="nav_tasks">Downloads</string>
     <string name="nav_settings">Settings</string>
 
     <!-- Tasks -->
@@ -29,7 +29,7 @@
     <string name="task_finish_now">Finish now</string>
     <string name="task_clear_completed">Clear completed</string>
     <string name="task_clear_body">Removes %1$d finished tasks from Download Station. Downloaded files stay on the NAS.</string>
-    <string name="task_new">New task</string>
+    <string name="task_new">New download</string>
     <string name="task_new_urls">Links</string>
     <string name="task_new_urls_hint">One link per line: http, https, ftp, magnet or ed2k</string>
     <string name="task_new_destination">Destination folder</string>
@@ -44,19 +44,15 @@
     <string name="task_info_uploaded">Uploaded</string>
     <string name="task_info_down_speed">Download speed</string>
     <string name="task_info_up_speed">Upload speed</string>
-    <string name="task_info_files">%1$d files</string>
     <string name="task_info_seeders">Connected seeds</string>
     <string name="task_info_leechers">Connected leechers</string>
     <string name="task_info_peers">Peers</string>
-    <string name="task_info_trackers">%1$d trackers</string>
-    <string name="task_info_peer_list">%1$d peers connected</string>
     <string name="task_tracker_seeds">%1$d seeds</string>
     <string name="task_tracker_peers">%1$d peers</string>
     <string name="task_info_destination">Destination</string>
     <string name="cancel">Cancel</string>
 
     <!-- Login -->
-    <string name="login_title">Sign in</string>
     <string name="login_subtitle">Connect to your Synology NAS</string>
     <string name="login_address">Server address</string>
     <string name="login_address_hint">nas.local, 192.168.1.10:5001 or name.synology.me</string>
@@ -155,9 +151,8 @@
     <string name="task_selected">%1$d selected</string>
     <string name="task_bulk_delete_body">Delete %1$d selected tasks? This cannot be undone.</string>
     <string name="filter_active">Active</string>
-    <string name="filter_inactive">Inactive</string>
     <string name="filter_emule">eMule</string>
-    <string name="nav_bt">BT</string>    <string name="bt_search">Search</string>
+    <string name="nav_bt">BT Search</string>    <string name="bt_search">Search</string>
     <string name="bt_search_hint">Search torrents on the NAS</string>
     <string name="bt_add">Add</string>
     <string name="bt_empty">No results yet</string>
@@ -213,4 +208,21 @@
     <string name="captcha_title">Verification code</string>
     <string name="captcha_code">Code from the image</string>
     <string name="captcha_submit">Send code</string>
+    <string name="filter_waiting">Waiting</string>
+    <string name="filter_finished">Finished</string>
+    <string name="tasks_summary">%1$d active · %2$d waiting</string>
+    <string name="task_new_links_tab">Links &amp; magnets</string>
+    <string name="task_new_upload_tab">Upload file</string>
+    <string name="task_new_credentials">Link credentials</string>
+    <string name="task_tab_files">Files</string>
+    <string name="task_tab_trackers">Trackers</string>
+    <string name="task_tab_peers">Peers</string>
+    <string name="task_tab_info">Info</string>
+    <string name="back">Back</string>
+    <string name="more_options">More options</string>
+    <string name="refresh">Refresh</string>
+    <string name="task_detail_title">Task</string>
+    <string name="login_another_account">Use another account</string>
+    <string name="login_footer">Credentials stay on this device.</string>
+    <string name="create_task_add">Add to Download Station</string>
 </resources>
