@@ -50,4 +50,12 @@ class TaskSortTest {
         assertEquals(listOf("c", "a", "b"), tasks.sortedFor(TaskSort.PROGRESS, true).map { it.id })
         assertEquals(listOf("b", "a", "c"), tasks.sortedFor(TaskSort.PROGRESS, false).map { it.id })
     }
+
+    @Test
+    fun `title search matches ignoring case and empty query matches all`() {
+        assertEquals(listOf("a", "b"), tasks.filter { it.matches("a") }.map { it.id })
+        assertEquals(listOf("c"), tasks.filter { it.matches("MIKE") }.map { it.id })
+        assertEquals(listOf("a"), tasks.filter { it.matches("  zeb ") }.map { it.id })
+        assertEquals(tasks.map { it.id }, tasks.filter { it.matches("") }.map { it.id })
+    }
 }

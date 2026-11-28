@@ -125,6 +125,9 @@
     <string name="task_sort_progress">Progress</string>
     <string name="task_sort_ascending">Ascending</string>
     <string name="task_sort_descending">Descending</string>
+    <string name="task_search">Search tasks</string>
+    <string name="task_search_hint">Filter by title</string>
+    <string name="task_search_close">Close search</string>
     <string name="filter_active">Active</string>
     <string name="filter_inactive">Inactive</string>
     <string name="filter_emule">eMule</string>

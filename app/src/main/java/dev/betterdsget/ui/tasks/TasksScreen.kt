@@ -20,8 +20,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -36,6 +38,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -111,6 +114,8 @@ fun TasksScreen(
     var sort by rememberSaveable { mutableStateOf(TaskSort.DEFAULT) }
     var ascending by rememberSaveable { mutableStateOf(true) }
     var sortMenu by remember { mutableStateOf(false) }
+    var searching by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
     val notifications = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { }
@@ -135,8 +140,43 @@ fun TasksScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.nav_tasks)) },
+                title = {
+                    if (searching) {
+                        OutlinedTextField(
+                            value = query,
+                            onValueChange = { query = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            placeholder = { Text(stringResource(R.string.task_search_hint)) },
+                            singleLine = true,
+                        )
+                    } else {
+                        Text(stringResource(R.string.nav_tasks))
+                    }
+                },
                 actions = {
+                    if (searching) {
+                        IconButton(
+                            onClick = {
+                                searching = false
+                                query = ""
+                            },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Close,
+                                contentDescription = stringResource(R.string.task_search_close),
+                            )
+                        }
+                    } else {
+                        IconButton(
+                            onClick = { searching = true },
+                            enabled = state.tasks.isNotEmpty(),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Search,
+                                contentDescription = stringResource(R.string.task_search),
+                            )
+                        }
+                    }
                     IconButton(onClick = { sortMenu = true }) {
                         Icon(
                             imageVector = Icons.Filled.List,
@@ -200,7 +240,7 @@ fun TasksScreen(
                 state.tasks.isNotEmpty() -> Column(modifier = Modifier.fillMaxSize()) {
                     FilterRow(filter, onFilter = { filter = it })
                     val visible = state.tasks.filter { task ->
-                        when (filter) {
+                        task.matches(query) && when (filter) {
                             TaskFilter.ALL -> true
                             TaskFilter.ACTIVE -> task.canPause() || task.canResume()
                             TaskFilter.INACTIVE -> !task.canPause() && !task.canResume()
@@ -301,6 +341,10 @@ internal enum class TaskSort(@StringRes val label: Int) {
     SIZE(R.string.task_sort_size),
     PROGRESS(R.string.task_sort_progress),
 }
+
+/** Case-insensitive title match; a blank query matches everything. */
+internal fun DsTask.matches(query: String): Boolean =
+    query.isBlank() || title.contains(query.trim(), ignoreCase = true)
 
 /** Sorts the task list for the given option; [TaskSort.DEFAULT] keeps the server order. */
 internal fun List<DsTask>.sortedFor(sort: TaskSort, ascending: Boolean): List<DsTask> =
