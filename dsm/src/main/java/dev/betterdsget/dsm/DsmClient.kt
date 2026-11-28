@@ -19,6 +19,8 @@ import dev.betterdsget.dsm.api.Envelope
 import dev.betterdsget.dsm.api.LoginData
 import dev.betterdsget.dsm.api.RssFeed
 import dev.betterdsget.dsm.api.RssFeedData
+import dev.betterdsget.dsm.api.RssFilter
+import dev.betterdsget.dsm.api.RssFilterData
 import dev.betterdsget.dsm.api.RssItem
 import dev.betterdsget.dsm.api.RssItemData
 import dev.betterdsget.dsm.api.RssSite
@@ -505,6 +507,97 @@ class DsmClient(
         decode(post(entry.path, params), JsonObject.serializer())
     }
 
+    /** Download filters of one feed; they create tasks for entries they match. */
+    suspend fun rssFilters(feedId: Int): List<RssFilter> {
+        val api = rssFilterApi()
+        return decode(
+            post(
+                apiEntry(api).path,
+                listOf(
+                    "api" to api,
+                    "version" to "1",
+                    "method" to "list",
+                    "feed_id" to feedId.toString(),
+                ),
+            ),
+            RssFilterData.serializer(),
+        )?.filters.orEmpty()
+    }
+
+    suspend fun addRssFilter(
+        feedId: Int,
+        name: String,
+        match: String,
+        notMatch: String,
+        destination: String,
+        isRegex: Boolean,
+    ) {
+        val api = rssFilterApi()
+        decode(
+            post(
+                apiEntry(api).path,
+                listOf(
+                    "api" to api,
+                    "version" to "1",
+                    "method" to "add",
+                    "feed_id" to feedId.toString(),
+                    "name" to name,
+                    "match" to match,
+                    "not_match" to notMatch,
+                    "destination" to destination,
+                    "is_regex" to isRegex.toString(),
+                ),
+            ),
+            JsonObject.serializer(),
+        )
+    }
+
+    suspend fun setRssFilter(
+        id: Int,
+        feedId: Int,
+        name: String,
+        match: String,
+        notMatch: String,
+        destination: String,
+        isRegex: Boolean,
+    ) {
+        val api = rssFilterApi()
+        decode(
+            post(
+                apiEntry(api).path,
+                listOf(
+                    "api" to api,
+                    "version" to "1",
+                    "method" to "set",
+                    "id" to id.toString(),
+                    "feed_id" to feedId.toString(),
+                    "name" to name,
+                    "match" to match,
+                    "not_match" to notMatch,
+                    "destination" to destination,
+                    "is_regex" to isRegex.toString(),
+                ),
+            ),
+            JsonObject.serializer(),
+        )
+    }
+
+    suspend fun deleteRssFilter(id: Int) {
+        val api = rssFilterApi()
+        decode(
+            post(
+                apiEntry(api).path,
+                listOf("api" to api, "version" to "1", "method" to "delete", "id" to id.toString()),
+            ),
+            JsonObject.serializer(),
+        )
+    }
+
+    /** DSM 7 names the filter API with a 2; DSM 6 has only the old name. */
+    private fun rssFilterApi(): String =
+        listOf(API_DS2_RSS_FILTER, API_DS_RSS_FILTER).firstOrNull { apis.containsKey(it) }
+            ?: throw DsmException(103, "RSS download filters are not supported by this NAS")
+
     private fun infoVersion(): Int =
         apiEntry(API_DS_INFO).maxVersion.coerceAtMost(2).coerceAtLeast(1)
 
@@ -671,6 +764,8 @@ class DsmClient(
         const val API_DS_TASK = "SYNO.DownloadStation.Task"
         const val API_DS_RSS_SITE = "SYNO.DownloadStation.RSS.Site"
         const val API_DS_RSS_FEED = "SYNO.DownloadStation.RSS.Feed"
+        const val API_DS2_RSS_FILTER = "SYNO.DownloadStation2.RSS.Filter"
+        const val API_DS_RSS_FILTER = "SYNO.DownloadStation.RSS.Filter"
         const val API_DS_BTSEARCH = "SYNO.DownloadStation.BTSearch"
         const val API_CORE_FILE = "SYNO.Core.File"
         const val API_DS2_BT_FILE = "SYNO.DownloadStation2.Task.BT.File"

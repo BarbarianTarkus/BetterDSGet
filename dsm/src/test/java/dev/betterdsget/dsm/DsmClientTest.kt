@@ -61,6 +61,8 @@ class DsmClientTest {
                 body.contains("api=SYNO.DownloadStation.RSS.Site") -> """{"success":true}"""
                 body.contains("api=SYNO.DownloadStation.RSS.Feed") &&
                     body.contains("method=list") -> RssItemsJson
+                body.contains("RSS.Filter") && body.contains("method=list") -> RssFiltersJson
+                body.contains("RSS.Filter") -> """{"success":true}"""
                 body.contains("api=SYNO.DownloadStation.BTSearch") && body.contains("method=start") -> BtStartJson
                 body.contains("api=SYNO.DownloadStation.BTSearch") && body.contains("method=list") -> BtListJson
                 body.contains("api=SYNO.DownloadStation.BTSearch") && body.contains("method=getModule") -> BtModulesJson
@@ -111,6 +113,58 @@ class DsmClientTest {
     private val RssItemsJson = """{"success":true,"data":{"feeds":[{"title":"Ubuntu 24.04","size":"5.9 GB","time":1764203600,"download_uri":"magnet:?xt=urn:btih:1","external_link":""}],"total":1}}"""
 
     private val RssSitesJson = """{"success":true,"data":{"offset":0,"sites":[{"id":7,"title":"Linux distros","url":"https://example.invalid/rss","is_updating":false,"last_update":1764200000}],"total":1}}"""
+
+    private val RssFiltersJson =
+        """{"success":true,"data":{"filters":[{"id":3,"name":"Grand Blue","match":"Grand Blue","not_match":"480p","destination":"/volume1/anime","is_regex":false}],"total":1}}"""
+
+    @Test
+    fun `rss filters are listed added changed and deleted for the feed`() = runTest {
+        client.loadApiInfo()
+
+        val filters = client.rssFilters(7)
+        client.addRssFilter(7, "Grand Blue", "Grand Blue", "480p", "/volume1/anime", false)
+        client.setRssFilter(3, 7, "Grand Blue", "Grand Blue", "", "/volume1/anime", true)
+        client.deleteRssFilter(3)
+
+        assertEquals("Grand Blue", filters.single().name)
+        assertEquals("480p", filters.single().not_match)
+        assertEquals("/volume1/anime", filters.single().destination)
+        val list = requestBodies.first { it.contains("RSS.Filter") && it.contains("method=list") }
+        assertTrue(list.contains("api=SYNO.DownloadStation2.RSS.Filter"))
+        assertTrue(list.contains("feed_id=7"))
+        val add = requestBodies.first { it.contains("RSS.Filter") && it.contains("method=add") }
+        assertTrue(add.contains("name=Grand+Blue"))
+        assertTrue(add.contains("match=Grand+Blue"))
+        assertTrue(add.contains("not_match=480p"))
+        assertTrue(add.contains("destination=%2Fvolume1%2Fanime"))
+        assertTrue(add.contains("is_regex=false"))
+        val set = requestBodies.first { it.contains("RSS.Filter") && it.contains("method=set") }
+        assertTrue(set.contains("id=3"))
+        assertTrue(set.contains("is_regex=true"))
+        val delete = requestBodies.first { it.contains("RSS.Filter") && it.contains("method=delete") }
+        assertTrue(delete.contains("id=3"))
+    }
+
+    @Test
+    fun `rss filters fall back to the dsm 6 api name`() = runTest {
+        filterApiV1Only = true
+        client.loadApiInfo()
+
+        val filters = client.rssFilters(7)
+
+        assertEquals(1, filters.size)
+        assertTrue(requestBodies.last().contains("api=SYNO.DownloadStation.RSS.Filter&"))
+    }
+
+    @Test
+    fun `a nas without the rss filter api reports 103`() = runTest {
+        withoutFilterApi = true
+        client.loadApiInfo()
+
+        val failure = runCatching { client.rssFilters(7) }.exceptionOrNull()
+
+        assertEquals(103, (failure as DsmException).code)
+    }
 
     @Test
     fun `rss feed items are listed for the feed id`() = runTest {
@@ -425,6 +479,15 @@ class DsmClientTest {
     }
 
     private var withoutDownloadStation = false
+    private var filterApiV1Only = false
+    private var withoutFilterApi = false
+
+    private val filterApiJson: String
+        get() = when {
+            withoutFilterApi -> ""
+            filterApiV1Only -> ""","SYNO.DownloadStation.RSS.Filter":{"path":"entry.cgi","minVersion":1,"maxVersion":1}"""
+            else -> ""","SYNO.DownloadStation2.RSS.Filter":{"path":"entry.cgi","minVersion":1,"maxVersion":1}"""
+        }
 
     private val ConfigJson =
         """{"success":true,"data":{"bt_max_download":1000,"bt_max_upload":500,
@@ -469,7 +532,7 @@ class DsmClientTest {
                 "SYNO.DownloadStation.BTSearch":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
             "SYNO.DownloadStation.RSS.Feed":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
             "SYNO.DownloadStation.RSS.Site":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
-            "SYNO.Core.File":{"path":"entry.cgi","minVersion":1,"maxVersion":2}
+            "SYNO.Core.File":{"path":"entry.cgi","minVersion":1,"maxVersion":2}$filterApiJson
             }}"""
         }
 }

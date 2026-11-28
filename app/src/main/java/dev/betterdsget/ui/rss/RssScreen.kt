@@ -1,25 +1,36 @@
 package dev.betterdsget.ui.rss
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -35,7 +46,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.betterdsget.R
+import dev.betterdsget.dsm.api.CoreFile
 import dev.betterdsget.dsm.api.RssFeed
+import dev.betterdsget.dsm.api.RssFilter
+import dev.betterdsget.ui.tasks.FolderPickerDialog
 import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 import java.text.DateFormat
@@ -52,50 +66,71 @@ fun RssScreen(
     onSignedOut: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    var tab by remember { mutableStateOf(0) }
     var adding by remember { mutableStateOf(false) }
     var newUrl by remember { mutableStateOf("") }
     var pendingRemove by remember { mutableStateOf<RssFeed?>(null) }
+    var editing by remember { mutableStateOf<RssFilter?>(null) }
+    var pendingFilterRemove by remember { mutableStateOf<RssFilter?>(null) }
 
     LaunchedEffect(Unit) { viewModel.refresh() }
     LaunchedEffect(state.signedOut) { if (state.signedOut) onSignedOut() }
+    // Filters belong to one feed; open the tab on the first feed.
+    LaunchedEffect(tab, state.feeds) {
+        if (tab == 1) state.feeds.firstOrNull()?.let { viewModel.selectFilterFeed(state.filtersFeedId ?: it.id) }
+    }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.nav_rss)) },
                 actions = {
-                    IconButton(onClick = { newUrl = ""; adding = true }) {
-                        Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.rss_add_site))
-                    }
-                    IconButton(onClick = { viewModel.update(null) }, enabled = state.busy == null) {
-                        Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.rss_update_all))
+                    if (tab == 0) {
+                        IconButton(onClick = { newUrl = ""; adding = true }) {
+                            Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.rss_add_site))
+                        }
+                        IconButton(onClick = { viewModel.update(null) }, enabled = state.busy == null) {
+                            Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.rss_update_all))
+                        }
+                    } else {
+                        IconButton(
+                            onClick = { editing = RssFilter() },
+                            enabled = state.filtersFeedId != null && !state.filterBusy,
+                        ) {
+                            Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.rss_filter_add))
+                        }
                     }
                 },
             )
         },
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-            when {
-                state.loading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-
-                state.feeds.isEmpty() -> Text(
-                    text = state.error?.let { message ->
-                        state.errorCode?.let { stringResource(message, it) } ?: stringResource(message)
-                    } ?: stringResource(R.string.rss_empty),
-                    modifier = Modifier.align(Alignment.Center).padding(24.dp),
+        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            TabRow(selectedTabIndex = tab) {
+                Tab(
+                    selected = tab == 0,
+                    onClick = { tab = 0 },
+                    text = { Text(stringResource(R.string.rss_tab_feeds)) },
                 )
-
-                else -> LazyColumn {
-                    items(state.feeds, key = { it.id }) { feed ->
-                        FeedRow(
-                            feed = feed,
-                            busy = state.busy != null,
-                            onClick = { onFeedClick(feed) },
-                            onUpdate = { viewModel.update(feed.id.toString()) },
-                            onRemove = { pendingRemove = feed },
-                        )
-                    }
-                }
+                Tab(
+                    selected = tab == 1,
+                    onClick = { tab = 1 },
+                    text = { Text(stringResource(R.string.rss_tab_filters)) },
+                )
+            }
+            if (tab == 0) {
+                FeedsTab(
+                    state = state,
+                    onFeedClick = onFeedClick,
+                    onUpdate = { viewModel.update(it.id.toString()) },
+                    onRemove = { pendingRemove = it },
+                )
+            } else {
+                FiltersTab(
+                    state = state,
+                    onFeedChange = viewModel::selectFilterFeed,
+                    onEdit = { editing = it },
+                    onDelete = { pendingFilterRemove = it },
+                )
             }
         }
     }
@@ -142,6 +177,282 @@ fun RssScreen(
             },
         )
     }
+    editing?.let { filter ->
+        FilterEditDialog(
+            initial = filter,
+            feedTitle = state.feeds.firstOrNull { it.id == state.filtersFeedId }?.title.orEmpty(),
+            loadFolders = { viewModel.folders(it) },
+            onDismiss = { editing = null },
+            onSave = {
+                viewModel.saveFilter(it)
+                editing = null
+            },
+        )
+    }
+    pendingFilterRemove?.let { filter ->
+        AlertDialog(
+            onDismissRequest = { pendingFilterRemove = null },
+            title = { Text(stringResource(R.string.rss_filter_delete_title)) },
+            text = { Text(stringResource(R.string.rss_filter_delete_body, filter.name)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.deleteFilter(filter.id)
+                    pendingFilterRemove = null
+                }) { Text(stringResource(R.string.task_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingFilterRemove = null }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun FeedsTab(
+    state: RssUiState,
+    onFeedClick: (RssFeed) -> Unit,
+    onUpdate: (RssFeed) -> Unit,
+    onRemove: (RssFeed) -> Unit,
+) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        when {
+            state.loading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+
+            state.feeds.isEmpty() -> Text(
+                text = state.error?.let { message ->
+                    state.errorCode?.let { stringResource(message, it) } ?: stringResource(message)
+                } ?: stringResource(R.string.rss_empty),
+                modifier = Modifier.align(Alignment.Center).padding(24.dp),
+            )
+
+            else -> LazyColumn {
+                items(state.feeds, key = { it.id }) { feed ->
+                    FeedRow(
+                        feed = feed,
+                        busy = state.busy != null,
+                        onClick = { onFeedClick(feed) },
+                        onUpdate = { onUpdate(feed) },
+                        onRemove = { onRemove(feed) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FiltersTab(
+    state: RssUiState,
+    onFeedChange: (Int) -> Unit,
+    onEdit: (RssFilter) -> Unit,
+    onDelete: (RssFilter) -> Unit,
+) {
+    if (state.feeds.isEmpty()) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Text(
+                text = stringResource(R.string.rss_empty),
+                modifier = Modifier.align(Alignment.Center).padding(24.dp),
+            )
+        }
+        return
+    }
+    Column(modifier = Modifier.fillMaxSize()) {
+        FeedPicker(
+            feeds = state.feeds,
+            selectedId = state.filtersFeedId,
+            onSelect = onFeedChange,
+        )
+        Box(modifier = Modifier.fillMaxSize()) {
+            when {
+                state.filtersUnsupported -> Text(
+                    text = stringResource(R.string.rss_filters_unsupported),
+                    modifier = Modifier.align(Alignment.Center).padding(24.dp),
+                )
+
+                state.filtersLoading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+
+                state.filters.isEmpty() -> Text(
+                    text = state.error?.let { message ->
+                        state.errorCode?.let { stringResource(message, it) } ?: stringResource(message)
+                    } ?: stringResource(R.string.rss_filters_empty),
+                    modifier = Modifier.align(Alignment.Center).padding(24.dp),
+                )
+
+                else -> LazyColumn {
+                    items(state.filters, key = { it.id }) { filter ->
+                        FilterRow(
+                            filter = filter,
+                            busy = state.filterBusy,
+                            onClick = { onEdit(filter) },
+                            onDelete = { onDelete(filter) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FeedPicker(
+    feeds: List<RssFeed>,
+    selectedId: Int?,
+    onSelect: (Int) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val selected = feeds.firstOrNull { it.id == selectedId }
+
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.rss_filter_feed),
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.padding(start = 8.dp),
+        )
+        Box {
+            TextButton(onClick = { expanded = true }) { Text(selected?.title.orEmpty()) }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                feeds.forEach { feed ->
+                    DropdownMenuItem(
+                        text = { Text(feed.title) },
+                        onClick = {
+                            expanded = false
+                            onSelect(feed.id)
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilterRow(
+    filter: RssFilter,
+    busy: Boolean,
+    onClick: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val matchLabel = stringResource(R.string.rss_filter_match)
+    val notMatchLabel = stringResource(R.string.rss_filter_not_match)
+    val detail = listOfNotNull(
+        filter.match.takeIf { it.isNotBlank() }?.let { "$matchLabel: $it" },
+        filter.not_match.takeIf { it.isNotBlank() }?.let { "$notMatchLabel: $it" },
+        filter.destination.takeIf { it.isNotBlank() },
+    ).joinToString(" · ")
+
+    ListItem(
+        modifier = Modifier.clickable(onClick = onClick),
+        headlineContent = { Text(filter.name) },
+        supportingContent = { if (detail.isNotEmpty()) Text(detail) },
+        trailingContent = {
+            IconButton(onClick = onDelete, enabled = !busy) {
+                Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.rss_filter_delete))
+            }
+        },
+    )
+}
+
+@Composable
+private fun FilterEditDialog(
+    initial: RssFilter,
+    feedTitle: String,
+    loadFolders: suspend (String) -> List<CoreFile>,
+    onDismiss: () -> Unit,
+    onSave: (RssFilter) -> Unit,
+) {
+    var name by remember(initial.id) { mutableStateOf(initial.name) }
+    var match by remember(initial.id) { mutableStateOf(initial.match) }
+    var notMatch by remember(initial.id) { mutableStateOf(initial.not_match) }
+    var destination by remember(initial.id) { mutableStateOf(initial.destination) }
+    var isRegex by remember(initial.id) { mutableStateOf(initial.is_regex) }
+    var picking by remember { mutableStateOf(false) }
+
+    if (picking) {
+        FolderPickerDialog(
+            startPath = destination.ifBlank { "/" },
+            load = loadFolders,
+            onDismiss = { picking = false },
+            onPick = {
+                destination = it
+                picking = false
+            },
+        )
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(stringResource(if (initial.id == 0) R.string.rss_filter_add else R.string.rss_filter_edit))
+        },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(text = feedTitle, style = MaterialTheme.typography.labelMedium)
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(R.string.rss_filter_name)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = match,
+                    onValueChange = { match = it },
+                    label = { Text(stringResource(R.string.rss_filter_match)) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = notMatch,
+                    onValueChange = { notMatch = it },
+                    label = { Text(stringResource(R.string.rss_filter_not_match)) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = destination,
+                    onValueChange = { destination = it },
+                    label = { Text(stringResource(R.string.rss_filter_destination)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    trailingIcon = {
+                        IconButton(onClick = { picking = true }) {
+                            Icon(
+                                Icons.Filled.List,
+                                contentDescription = stringResource(R.string.rss_filter_destination),
+                            )
+                        }
+                    },
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = isRegex, onCheckedChange = { isRegex = it })
+                    Text(stringResource(R.string.rss_filter_regex))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = name.isNotBlank(),
+                onClick = {
+                    onSave(
+                        initial.copy(
+                            name = name.trim(),
+                            match = match,
+                            not_match = notMatch,
+                            destination = destination.trim(),
+                            is_regex = isRegex,
+                        ),
+                    )
+                },
+            ) { Text(stringResource(R.string.settings_save)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        },
+    )
 }
 
 @Composable

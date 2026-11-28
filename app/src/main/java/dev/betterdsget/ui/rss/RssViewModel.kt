@@ -8,6 +8,7 @@ import dev.betterdsget.data.DsmRepository
 import dev.betterdsget.data.NotSignedInException
 import dev.betterdsget.dsm.DsmException
 import dev.betterdsget.dsm.api.RssFeed
+import dev.betterdsget.dsm.api.RssFilter
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,6 +21,13 @@ data class RssUiState(
     val loading: Boolean = true,
     /** Feed being refreshed, or -1 for "update all". */
     val busy: Int? = null,
+    val filters: List<RssFilter> = emptyList(),
+    /** Feed whose download filters are shown, null until one is picked. */
+    val filtersFeedId: Int? = null,
+    val filtersLoading: Boolean = false,
+    val filterBusy: Boolean = false,
+    /** The NAS has no RSS filter API, so the feature is hidden. */
+    val filtersUnsupported: Boolean = false,
     @StringRes val error: Int? = null,
     /** DSM error code when it has no message of its own. */
     val errorCode: Int? = null,
@@ -90,6 +98,89 @@ class RssViewModel(private val repository: DsmRepository) : ViewModel() {
             }
         }
     }
+
+    /** Picks the feed whose filters are shown; reloads only when it changes. */
+    fun selectFilterFeed(id: Int) {
+        if (id == _state.value.filtersFeedId) return
+        _state.update {
+            it.copy(
+                filtersFeedId = id,
+                filters = emptyList(),
+                filtersUnsupported = false,
+                error = null,
+                errorCode = null,
+            )
+        }
+        loadFilters(id)
+    }
+
+    /** Saves a new filter (id 0) or the edited one, then reloads the list. */
+    fun saveFilter(filter: RssFilter) {
+        val feedId = _state.value.filtersFeedId ?: return
+        if (filter.name.isBlank()) return
+        viewModelScope.launch {
+            _state.update { it.copy(filterBusy = true, error = null) }
+            try {
+                if (filter.id == 0) {
+                    repository.addRssFilter(
+                        feedId, filter.name, filter.match, filter.not_match,
+                        filter.destination, filter.is_regex,
+                    )
+                } else {
+                    repository.setRssFilter(
+                        filter.id, feedId, filter.name, filter.match, filter.not_match,
+                        filter.destination, filter.is_regex,
+                    )
+                }
+                val filters = repository.rssFilters(feedId)
+                _state.update { it.copy(filters = filters, filterBusy = false) }
+            } catch (e: Exception) {
+                _state.update {
+                    it.copy(filterBusy = false, error = e.messageRes(), errorCode = e.codeOrNull(), signedOut = e.isSignedOut())
+                }
+            }
+        }
+    }
+
+    fun deleteFilter(id: Int) {
+        val feedId = _state.value.filtersFeedId ?: return
+        viewModelScope.launch {
+            _state.update { it.copy(filterBusy = true, error = null) }
+            try {
+                repository.deleteRssFilter(id)
+                val filters = repository.rssFilters(feedId)
+                _state.update { it.copy(filters = filters, filterBusy = false) }
+            } catch (e: Exception) {
+                _state.update {
+                    it.copy(filterBusy = false, error = e.messageRes(), errorCode = e.codeOrNull(), signedOut = e.isSignedOut())
+                }
+            }
+        }
+    }
+
+    private fun loadFilters(feedId: Int) {
+        viewModelScope.launch {
+            _state.update { it.copy(filtersLoading = true) }
+            try {
+                val filters = repository.rssFilters(feedId)
+                _state.update { it.copy(filters = filters, filtersLoading = false, error = null, errorCode = null) }
+            } catch (e: Exception) {
+                val unsupported = e is DsmException && e.code == 103
+                _state.update {
+                    it.copy(
+                        filtersLoading = false,
+                        filtersUnsupported = unsupported,
+                        error = if (unsupported) null else e.messageRes(),
+                        errorCode = if (unsupported) null else e.codeOrNull(),
+                        signedOut = e.isSignedOut(),
+                    )
+                }
+            }
+        }
+    }
+
+    /** Folders under [path], for the destination picker. */
+    suspend fun folders(path: String) = repository.listFolders(path)
 
     /** DSM needs a moment before the last-update stamp reflects the refresh. */
     private suspend fun delay() = kotlinx.coroutines.delay(1_500)

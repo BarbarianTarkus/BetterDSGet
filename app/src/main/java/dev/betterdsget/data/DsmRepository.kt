@@ -196,6 +196,29 @@ class DsmRepository(
 
     suspend fun rssFeedItems(feedId: String) = withSession { it.rssFeedItems(feedId) }
 
+    suspend fun rssFilters(feedId: Int) = withSession { it.rssFilters(feedId) }
+
+    suspend fun addRssFilter(
+        feedId: Int,
+        name: String,
+        match: String,
+        notMatch: String,
+        destination: String,
+        isRegex: Boolean,
+    ) = withSession { it.addRssFilter(feedId, name, match, notMatch, destination, isRegex) }
+
+    suspend fun setRssFilter(
+        id: Int,
+        feedId: Int,
+        name: String,
+        match: String,
+        notMatch: String,
+        destination: String,
+        isRegex: Boolean,
+    ) = withSession { it.setRssFilter(id, feedId, name, match, notMatch, destination, isRegex) }
+
+    suspend fun deleteRssFilter(id: Int) = withSession { it.deleteRssFilter(id) }
+
     suspend fun listFolders(path: String) = withSession { it.listFolders(path) }
 
     suspend fun btSearchStart(keyword: String): String =

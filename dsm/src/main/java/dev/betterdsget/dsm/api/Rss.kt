@@ -32,6 +32,23 @@ internal data class RssFeedData(
     val total: Int = 0,
 )
 
+/** One RSS download filter: matching new entries are added as tasks automatically. */
+@Serializable
+data class RssFilter(
+    val id: Int = 0,
+    val name: String = "",
+    val match: String = "",
+    val not_match: String = "",
+    val destination: String = "",
+    val is_regex: Boolean = false,
+)
+
+@Serializable
+internal data class RssFilterData(
+    val filters: List<RssFilter> = emptyList(),
+    val total: Int = 0,
+)
+
 /** One entry inside a feed (`SYNO.DownloadStation.RSS.Feed` list with a feed id). */
 @Serializable
 data class RssItem(
