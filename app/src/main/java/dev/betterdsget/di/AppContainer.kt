@@ -4,6 +4,7 @@ import android.content.Context
 import dev.betterdsget.data.AppLockStore
 import dev.betterdsget.data.BookmarkStore
 import dev.betterdsget.data.DsmRepository
+import dev.betterdsget.data.NasDiscovery
 import dev.betterdsget.data.ProfileStore
 import dev.betterdsget.data.TaskSummaryStore
 import dev.betterdsget.data.TaskWatchStore
@@ -19,6 +20,7 @@ class AppContainer(
     deviceName: String,
 ) {
     val profileStore = ProfileStore(context)
+    val nasDiscovery = NasDiscovery(context)
 
     val bookmarks = BookmarkStore(context)
 

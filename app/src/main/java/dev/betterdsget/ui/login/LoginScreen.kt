@@ -63,6 +63,7 @@ fun LoginScreen(onLoggedIn: () -> Unit) {
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val focusManager = LocalFocusManager.current
+    var finding by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.done) {
         if (state.done) {
@@ -112,6 +113,13 @@ fun LoginScreen(onLoggedIn: () -> Unit) {
                         onNext = { focusManager.moveFocus(FocusDirection.Next) },
                     ),
                 )
+
+                TextButton(
+                    onClick = { finding = true },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.login_find_nas))
+                }
 
                 ToggleRow(
                     title = stringResource(R.string.login_https),
@@ -226,6 +234,19 @@ fun LoginScreen(onLoggedIn: () -> Unit) {
                 }
             }
         }
+    }
+
+    if (finding) {
+        FindNasDialog(
+            discovery = app.container.nasDiscovery,
+            onDismiss = { finding = false },
+            onPick = { nas ->
+                viewModel.edit {
+                    it.copy(address = nas.address, secure = nas.secure ?: it.secure)
+                }
+                finding = false
+            },
+        )
     }
 }
 

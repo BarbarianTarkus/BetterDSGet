@@ -152,4 +152,6 @@
     <string name="settings_add_profile">Add a NAS account</string>
     <string name="settings_profile_active">connected</string>
     <string name="settings_remove">Remove</string>
+    <string name="login_find_nas">Find NAS on this network</string>
+    <string name="login_find_nas_none">Searching… no NAS answered yet. Keep this open, or type the address.</string>
 </resources>
