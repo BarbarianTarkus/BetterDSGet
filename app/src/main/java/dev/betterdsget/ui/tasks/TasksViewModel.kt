@@ -31,6 +31,7 @@ data class TasksUiState(
     val loading: Boolean = true,
     @StringRes val error: Int? = null,
     val signedOut: Boolean = false,
+    val slowMode: Boolean = false,
 ) {
     fun task(id: String): DsTask? = tasks.firstOrNull { it.id == id }
 }
@@ -51,6 +52,7 @@ class TasksViewModel(
 
     private var pollJob: Job? = null
     private var activeScreens = 0
+    private var configSynced = false
 
     /** Screens call this so the list only polls while someone is looking at it. */
     fun setActive(active: Boolean) {
@@ -94,7 +96,23 @@ class TasksViewModel(
         viewModelScope.launch {
             try {
                 val tasks = repository.tasks()
-                _state.update { it.copy(tasks = tasks, loading = false, error = null, signedOut = false) }
+                val syncedSlowMode = if (!configSynced) {
+                    configSynced = true
+                    runCatching { repository.config() }.getOrNull()?.let { cfg ->
+                        cfg.bt_max_download in 1..SLOW_MODE_LIMIT_KBPS
+                    }
+                } else {
+                    null
+                }
+                _state.update {
+                    it.copy(
+                        tasks = tasks,
+                        loading = false,
+                        error = null,
+                        signedOut = false,
+                        slowMode = syncedSlowMode ?: it.slowMode,
+                    )
+                }
             } catch (e: NotSignedInException) {
                 android.util.Log.w(TAG, "tasks: not signed in", e)
                 _state.update { it.copy(loading = false, signedOut = true) }
@@ -247,6 +265,24 @@ class TasksViewModel(
         }
     }
 
+    /** Toggles a 1024 KB/s download speed cap on the NAS; fails gracefully if rejected. */
+    fun toggleSlowMode() {
+        val enabling = !_state.value.slowMode
+        val limit = if (enabling) SLOW_MODE_LIMIT_KBPS else 0
+        viewModelScope.launch {
+            val result = runCatching {
+                SLOW_MODE_KEYS.forEach { key ->
+                    repository.setServerConfig(key, limit.toString())
+                }
+            }
+            if (result.isSuccess) {
+                _state.update { it.copy(slowMode = enabling) }
+            } else {
+                android.util.Log.w(TAG, "toggleSlowMode failed", result.exceptionOrNull())
+            }
+        }
+    }
+
     private fun Exception.toError(): Int = when (this) {
         is java.net.UnknownHostException -> R.string.login_error_network
         else -> R.string.login_error_server
@@ -254,5 +290,12 @@ class TasksViewModel(
 
     private companion object {
         const val TAG = "BetterDSGet"
+        const val SLOW_MODE_LIMIT_KBPS = 1024
+        val SLOW_MODE_KEYS = listOf(
+            "bt_max_download",
+            "http_max_download",
+            "ftp_max_download",
+            "nzb_max_download",
+        )
     }
 }

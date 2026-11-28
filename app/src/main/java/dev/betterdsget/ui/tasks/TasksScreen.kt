@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -60,9 +61,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -78,6 +83,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -190,6 +196,12 @@ fun TasksScreen(
     val visible = state.tasks
         .filter { task -> task.matches(query) && task.matchesFilter(filter) }
         .sortedFor(sort, ascending)
+    val listState = rememberLazyListState()
+    val clipboardManager = LocalClipboardManager.current
+    var dismissedClipboardLink by remember { mutableStateOf<String?>(null) }
+    val clipboardLink = clipboardManager.getText()?.text?.trim()?.takeIf { text ->
+        text != dismissedClipboardLink && isDownloadLink(text)
+    }
 
     Scaffold(
         // The app's own Scaffold already applied the system insets around this screen.
@@ -350,6 +362,29 @@ fun TasksScreen(
                                 onDismissRequest = { overflowMenu = false },
                             ) {
                                 DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.task_pause_all)) },
+                                    enabled = state.tasks.any { it.canPause() },
+                                    onClick = {
+                                        viewModel.actOnAll(
+                                            "pause",
+                                            state.tasks.filter { it.canPause() }.map { it.id },
+                                        )
+                                        overflowMenu = false
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.task_resume_all)) },
+                                    enabled = state.tasks.any { it.canResume() },
+                                    onClick = {
+                                        viewModel.actOnAll(
+                                            "resume",
+                                            state.tasks.filter { it.canResume() }.map { it.id },
+                                        )
+                                        overflowMenu = false
+                                    },
+                                )
+                                HorizontalDivider()
+                                DropdownMenuItem(
                                     text = { Text(stringResource(R.string.task_select)) },
                                     enabled = state.tasks.isNotEmpty(),
                                     onClick = {
@@ -389,6 +424,7 @@ fun TasksScreen(
             if (!selecting) {
                 ExtendedFloatingActionButton(
                     onClick = onCreateClick,
+                    expanded = listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset < 40,
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     icon = { Icon(Icons.Filled.Add, contentDescription = null) },
@@ -397,97 +433,119 @@ fun TasksScreen(
             }
         },
     ) { innerPadding ->
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            when {
-                state.tasks.isNotEmpty() -> Column(modifier = Modifier.fillMaxSize()) {
-                    FilterRow(
-                        current = filter,
-                        onFilter = { option ->
-                            filter = option
-                            viewModel.setTaskFilter(option.name)
-                        },
-                    )
-                    SummaryCard(tasks = state.tasks)
-                    if (visible.isEmpty()) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            EmptyState()
-                        }
-                    } else {
-                        LazyColumn(
+            if (clipboardLink != null) {
+                ClipboardLinkBanner(
+                    link = clipboardLink,
+                    onOpenCreate = onCreateClick,
+                    onDismiss = { dismissedClipboardLink = clipboardLink },
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+            ) {
+                when {
+                    state.tasks.isNotEmpty() -> Column(modifier = Modifier.fillMaxSize()) {
+                        FilterRow(
+                            current = filter,
+                            onFilter = { option ->
+                                filter = option
+                                viewModel.setTaskFilter(option.name)
+                            },
+                        )
+                        SummaryCard(
+                            tasks = state.tasks,
+                            slowMode = state.slowMode,
+                            onToggleSlowMode = viewModel::toggleSlowMode,
+                        )
+                        PullToRefreshBox(
+                            isRefreshing = state.loading,
+                            onRefresh = viewModel::refresh,
                             modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(
-                                start = 16.dp,
-                                end = 16.dp,
-                                top = 8.dp,
-                                bottom = 96.dp,
-                            ),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            items(visible, key = { it.id }) { task ->
-                                val expanded = task.id in expandedIds
-                                TaskCard(
-                                    task = task,
-                                    selecting = selecting,
-                                    selected = task.id in selected,
-                                    expanded = expanded,
-                                    onToggleExpand = {
-                                        expandedIds = if (expanded) expandedIds - task.id else expandedIds + task.id
-                                    },
-                                    onViewFullTitle = { fullTitleTask = task },
-                                    onClick = {
-                                        if (selecting) {
-                                            if (task.id in selected) selected.remove(task.id)
-                                            else selected.add(task.id)
-                                        } else {
-                                            onTaskClick(task.id)
-                                        }
-                                    },
-                                    onToggleSelect = {
-                                        if (!selecting) selecting = true
-                                        if (task.id in selected) selected.remove(task.id)
-                                        else selected.add(task.id)
-                                    },
-                                    onPause = { viewModel.pause(task) },
-                                    onResume = { viewModel.resume(task) },
-                                    onDelete = {
-                                        if (prefs.confirmBeforeDelete) pendingDelete = task
-                                        else viewModel.delete(task)
-                                    },
-                                )
+                            if (visible.isEmpty()) {
+                                Box(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    EmptyState()
+                                }
+                            } else {
+                                LazyColumn(
+                                    state = listState,
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentPadding = PaddingValues(
+                                        start = 16.dp,
+                                        end = 16.dp,
+                                        top = 8.dp,
+                                        bottom = 96.dp,
+                                    ),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    items(visible, key = { it.id }) { task ->
+                                        val expanded = task.id in expandedIds
+                                        SwipeableTaskCard(
+                                            task = task,
+                                            selecting = selecting,
+                                            selected = task.id in selected,
+                                            expanded = expanded,
+                                            onToggleExpand = {
+                                                expandedIds = if (expanded) expandedIds - task.id else expandedIds + task.id
+                                            },
+                                            onViewFullTitle = { fullTitleTask = task },
+                                            onClick = {
+                                                if (selecting) {
+                                                    if (task.id in selected) selected.remove(task.id)
+                                                    else selected.add(task.id)
+                                                } else {
+                                                    onTaskClick(task.id)
+                                                }
+                                            },
+                                            onToggleSelect = {
+                                                if (!selecting) selecting = true
+                                                if (task.id in selected) selected.remove(task.id)
+                                                else selected.add(task.id)
+                                            },
+                                            onPause = { viewModel.pause(task) },
+                                            onResume = { viewModel.resume(task) },
+                                            onDelete = {
+                                                if (prefs.confirmBeforeDelete) pendingDelete = task
+                                                else viewModel.delete(task)
+                                            },
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
-                }
 
-                state.loading -> CircularProgressIndicator(
-                    modifier = Modifier.align(Alignment.Center),
-                )
-
-                state.error != null -> Column(
-                    modifier = Modifier.align(Alignment.Center),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        text = stringResource(state.error!!),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyLarge,
+                    state.loading -> CircularProgressIndicator(
+                        modifier = Modifier.align(Alignment.Center),
                     )
-                    TextButton(onClick = viewModel::refresh) {
-                        Text(stringResource(R.string.task_retry))
-                    }
-                }
 
-                else -> EmptyState(modifier = Modifier.align(Alignment.Center))
+                    state.error != null -> Column(
+                        modifier = Modifier.align(Alignment.Center),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = stringResource(state.error!!),
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                        TextButton(onClick = viewModel::refresh) {
+                            Text(stringResource(R.string.task_retry))
+                        }
+                    }
+
+                    else -> EmptyState(modifier = Modifier.align(Alignment.Center))
+                }
             }
         }
     }
@@ -627,7 +685,11 @@ private fun FilterRow(current: TaskFilter, onFilter: (TaskFilter) -> Unit) {
 }
 
 @Composable
-private fun SummaryCard(tasks: List<DsTask>) {
+private fun SummaryCard(
+    tasks: List<DsTask>,
+    slowMode: Boolean,
+    onToggleSlowMode: () -> Unit,
+) {
     val download = tasks.sumOf { it.downloadSpeed }
     val upload = tasks.sumOf { it.uploadSpeed }
     val active = tasks.count { it.canPause() || it.canResume() }
@@ -644,7 +706,7 @@ private fun SummaryCard(tasks: List<DsTask>) {
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(
                 modifier = Modifier.weight(1f),
@@ -664,6 +726,17 @@ private fun SummaryCard(tasks: List<DsTask>) {
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            FilterChip(
+                selected = slowMode,
+                onClick = onToggleSlowMode,
+                label = {
+                    Text(
+                        text = stringResource(R.string.tasks_slow_mode),
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                    )
+                },
+            )
             Column(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -682,6 +755,163 @@ private fun SummaryCard(tasks: List<DsTask>) {
                 )
             }
         }
+    }
+}
+
+private fun isDownloadLink(text: String): Boolean =
+    text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.any { line ->
+        line.startsWith("magnet:", ignoreCase = true) ||
+            line.startsWith("ed2k://", ignoreCase = true) ||
+            line.startsWith("http://", ignoreCase = true) ||
+            line.startsWith("https://", ignoreCase = true) ||
+            line.substringBefore('?').endsWith(".torrent", ignoreCase = true)
+    }
+
+@Composable
+private fun ClipboardLinkBanner(
+    link: String,
+    onOpenCreate: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    Surface(
+        onClick = onOpenCreate,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Add,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.tasks_clipboard_banner_title),
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                )
+                Text(
+                    text = link.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty(),
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            TextButton(onClick = onOpenCreate) {
+                Text(stringResource(R.string.tasks_clipboard_banner_add))
+            }
+            IconButton(onClick = onDismiss) {
+                Icon(
+                    imageVector = Icons.Filled.Close,
+                    contentDescription = stringResource(R.string.tasks_clipboard_banner_dismiss),
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SwipeableTaskCard(
+    task: DsTask,
+    selecting: Boolean,
+    selected: Boolean,
+    expanded: Boolean,
+    onToggleExpand: () -> Unit,
+    onViewFullTitle: () -> Unit,
+    onClick: () -> Unit,
+    onToggleSelect: () -> Unit,
+    onPause: () -> Unit,
+    onResume: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val dismissState = rememberSwipeToDismissBoxState()
+    LaunchedEffect(dismissState.currentValue) {
+        when (dismissState.currentValue) {
+            SwipeToDismissBoxValue.StartToEnd -> {
+                if (task.canPause()) onPause()
+                else if (task.canResume()) onResume()
+                dismissState.reset()
+            }
+            SwipeToDismissBoxValue.EndToStart -> {
+                onDelete()
+                dismissState.reset()
+            }
+            SwipeToDismissBoxValue.Settled -> Unit
+        }
+    }
+    SwipeToDismissBox(
+        state = dismissState,
+        enableDismissFromStartToEnd = !selecting && (task.canPause() || task.canResume()),
+        enableDismissFromEndToStart = !selecting,
+        backgroundContent = {
+            val direction = dismissState.dismissDirection
+            val bgColor = when (direction) {
+                SwipeToDismissBoxValue.StartToEnd -> MaterialTheme.colorScheme.primaryContainer
+                SwipeToDismissBoxValue.EndToStart -> MaterialTheme.colorScheme.errorContainer
+                SwipeToDismissBoxValue.Settled -> Color.Transparent
+            }
+            val alignment = when (direction) {
+                SwipeToDismissBoxValue.StartToEnd -> Alignment.CenterStart
+                else -> Alignment.CenterEnd
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(bgColor)
+                    .padding(horizontal = 20.dp),
+                contentAlignment = alignment,
+            ) {
+                when (direction) {
+                    SwipeToDismissBoxValue.StartToEnd -> {
+                        if (task.canPause()) {
+                            androidx.compose.runtime.CompositionLocalProvider(
+                                LocalContentColor provides MaterialTheme.colorScheme.onPrimaryContainer,
+                            ) {
+                                PauseGlyph(modifier = Modifier.size(20.dp))
+                            }
+                        } else {
+                            Icon(
+                                imageVector = Icons.Filled.PlayArrow,
+                                contentDescription = stringResource(R.string.task_resume),
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            )
+                        }
+                    }
+                    SwipeToDismissBoxValue.EndToStart -> Icon(
+                        imageVector = Icons.Filled.Delete,
+                        contentDescription = stringResource(R.string.task_delete),
+                        tint = MaterialTheme.colorScheme.onErrorContainer,
+                    )
+                    SwipeToDismissBoxValue.Settled -> Unit
+                }
+            }
+        },
+    ) {
+        TaskCard(
+            task = task,
+            selecting = selecting,
+            selected = selected,
+            expanded = expanded,
+            onToggleExpand = onToggleExpand,
+            onViewFullTitle = onViewFullTitle,
+            onClick = onClick,
+            onToggleSelect = onToggleSelect,
+            onPause = onPause,
+            onResume = onResume,
+            onDelete = onDelete,
+        )
     }
 }
 
