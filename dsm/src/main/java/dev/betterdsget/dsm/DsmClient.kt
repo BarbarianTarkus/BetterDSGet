@@ -432,6 +432,40 @@ class DsmClient(
         return data?.tasks?.firstOrNull()
     }
 
+    /**
+     * Download Station 2 asks for a human code on some tasks; fetch the image,
+     * then hand the typed code back with [submitCaptcha].
+     */
+    suspend fun captchaImage(taskId: String): ByteArray {
+        val entry = apiEntry(API_DS2_CAPTCHA)
+        return postBytes(
+            entry.path,
+            listOf(
+                "api" to API_DS2_CAPTCHA,
+                "version" to "1",
+                "method" to "download",
+                "task_id" to taskId,
+            ),
+        )
+    }
+
+    suspend fun submitCaptcha(taskId: String, code: String) {
+        val entry = apiEntry(API_DS2_CAPTCHA)
+        decode(
+            post(
+                entry.path,
+                listOf(
+                    "api" to API_DS2_CAPTCHA,
+                    "version" to "1",
+                    "method" to "set",
+                    "task_id" to taskId,
+                    "code" to code.trim(),
+                ),
+            ),
+            JsonObject.serializer(),
+        )
+    }
+
     private fun apiEntry(name: String): ApiEntry =
         apis[name] ?: throw DsmException(103, "$name is not supported by this NAS")
 
@@ -484,12 +518,7 @@ class DsmClient(
 
     private suspend fun post(path: String, params: List<Pair<String, String>>): String =
         withContext(Dispatchers.IO) {
-            val body = FormBody.Builder().apply {
-                params.forEach { (name, value) -> add(name, value) }
-                // DSM also accepts the session as a form field; send it so calls never
-                // depend on the cookie surviving redirects or a cookie-less client.
-                sessionId?.let { add("_sid", it) }
-            }.build()
+            val body = formBody(params)
             val request = Request.Builder()
                 .url(address.baseUrl + "/webapi/" + path.trimStart('/'))
                 .post(body)
@@ -499,6 +528,28 @@ class DsmClient(
                 val text = response.body.bytes().toString(Charsets.UTF_8)
                 if (!response.isSuccessful) throw DsmException(-response.code, text.take(200))
                 text
+            }
+        }
+
+    private fun formBody(params: List<Pair<String, String>>): FormBody =
+        FormBody.Builder().apply {
+            params.forEach { (name, value) -> add(name, value) }
+            // DSM also accepts the session as a form field; send it so calls never
+            // depend on the cookie surviving redirects or a cookie-less client.
+            sessionId?.let { add("_sid", it) }
+        }.build()
+
+    /** Raw bytes, for endpoints that answer with an image instead of JSON. */
+    private suspend fun postBytes(path: String, params: List<Pair<String, String>>): ByteArray =
+        withContext(Dispatchers.IO) {
+            val request = Request.Builder()
+                .url(address.baseUrl + "/webapi/" + path.trimStart('/'))
+                .post(formBody(params))
+                .build()
+            http.newCall(request).execute().use { response ->
+                val bytes = response.body.bytes()
+                if (!response.isSuccessful) throw DsmException(-response.code, "Request failed")
+                bytes
             }
         }
 
@@ -522,6 +573,7 @@ class DsmClient(
         const val API_DS_BTSEARCH = "SYNO.DownloadStation.BTSearch"
         const val API_CORE_FILE = "SYNO.Core.File"
         const val API_DS2_BT_FILE = "SYNO.DownloadStation2.Task.BT.File"
+        const val API_DS2_CAPTCHA = "SYNO.DownloadStation2.Captcha"
         const val TASK_API_VERSION = 1
     }
 }

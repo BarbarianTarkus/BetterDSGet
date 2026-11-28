@@ -47,6 +47,7 @@ fun TaskDetailScreen(viewModel: TasksViewModel, taskId: String) {
     val task = state.tasks.firstOrNull { it.id == taskId }
     var pendingDelete by remember { mutableStateOf(false) }
     var pendingDestination by remember { mutableStateOf(false) }
+    var pendingCaptcha by remember { mutableStateOf(false) }
     var detail by remember(taskId) { mutableStateOf<DsTask?>(null) }
 
     LaunchedEffect(taskId, task?.status) {
@@ -107,6 +108,11 @@ fun TaskDetailScreen(viewModel: TasksViewModel, taskId: String) {
                 OutlinedButton(onClick = { pendingDestination = true }) {
                     Text(stringResource(R.string.task_change_destination))
                 }
+                if (task.status == "captcha_needed") {
+                    OutlinedButton(onClick = { pendingCaptcha = true }) {
+                        Text(stringResource(R.string.captcha_title))
+                    }
+                }
                 if (task.canPause() || task.canResume()) {
                     OutlinedButton(onClick = { viewModel.finishNow(task) }) {
                         Text(stringResource(R.string.task_finish_now))
@@ -145,6 +151,17 @@ fun TaskDetailScreen(viewModel: TasksViewModel, taskId: String) {
             onConfirm = {
                 viewModel.delete(task)
                 pendingDelete = false
+            },
+        )
+    }
+
+    if (pendingCaptcha && task != null) {
+        CaptchaDialog(
+            taskId = task.id,
+            load = { viewModel.captchaImage(it) },
+            onDismiss = { pendingCaptcha = false },
+            onSubmit = { code ->
+                viewModel.submitCaptcha(task.id, code) { pendingCaptcha = false }
             },
         )
     }

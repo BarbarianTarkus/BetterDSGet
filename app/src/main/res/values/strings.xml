@@ -157,4 +157,7 @@
     <string name="lock_biometric">Unlock with fingerprint or device PIN</string>
     <string name="lock_biometric_title">Unlock BetterDSGet</string>
     <string name="torrent_files_title">Files to download</string>
+    <string name="captcha_title">Verification code</string>
+    <string name="captcha_code">Code from the image</string>
+    <string name="captcha_submit">Send code</string>
 </resources>

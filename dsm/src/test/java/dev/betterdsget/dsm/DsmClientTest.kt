@@ -21,7 +21,16 @@ class DsmClientTest {
     @Before
     fun setUp() {
         server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-        server.createContext("/webapi/") { exchange -> exchange.respond(route(exchange)) }
+        server.createContext("/webapi/") { exchange ->
+            val body = route(exchange)
+            if (body == CAPTCHA_BYTES) {
+                val bytes = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47)
+                exchange.sendResponseHeaders(200, bytes.size.toLong())
+                exchange.responseBody.use { it.write(bytes) }
+            } else {
+                exchange.respond(body)
+            }
+        }
         server.start()
         client = DsmClient(
             address = SynoAddress(secure = false, host = "127.0.0.1", port = server.address.port, path = ""),
@@ -52,6 +61,9 @@ class DsmClientTest {
                 body.contains("api=SYNO.DownloadStation.BTSearch") && body.contains("method=start") -> BtStartJson
                 body.contains("api=SYNO.DownloadStation.BTSearch") && body.contains("method=list") -> BtListJson
                 body.contains("api=SYNO.DownloadStation.BTSearch") -> """{"success":true}"""
+                body.contains("api=SYNO.DownloadStation2.Captcha") &&
+                    body.contains("method=download") -> CAPTCHA_BYTES
+                body.contains("api=SYNO.DownloadStation2.Captcha") -> """{"success":true}"""
                 body.contains("api=SYNO.DownloadStation2.Task.BT.File") &&
                     body.contains("method=list") -> BtFilesJson
                 body.contains("api=SYNO.DownloadStation2.Task.BT.File") -> """{"success":true}"""
@@ -260,6 +272,24 @@ class DsmClientTest {
         assertTrue(set.contains("wanted=false"))
     }
 
+    @Test
+    fun `captcha image comes back as bytes and the code is posted`() = runTest {
+        client.loadApiInfo()
+        client.login("nas", "secret", null, true, null, "Pixel - BetterDSGet")
+
+        val image = client.captchaImage("dbid_5")
+        client.submitCaptcha("dbid_5", " ABCD ")
+
+        assertEquals(4, image.size)
+        assertEquals(0x89, image[0].toInt() and 0xFF)
+        val set = requestBodies.first { it.contains("Captcha") && it.contains("method=set") }
+        assertTrue(set.contains("task_id=dbid_5"))
+        assertTrue(set.contains("code=ABCD"))
+    }
+
+    /** Sentinel meaning "reply with the captcha image bytes". */
+    private val CAPTCHA_BYTES = "\u0000captcha"
+
     private fun HttpExchange.respond(text: String) {
         val bytes = text.toByteArray()
         sendResponseHeaders(200, bytes.size.toLong())
@@ -297,6 +327,7 @@ class DsmClientTest {
             "SYNO.DownloadStation.Schedule":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
             "SYNO.DownloadStation2.Task":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
             "SYNO.DownloadStation2.Task.BT.File":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
+            "SYNO.DownloadStation2.Captcha":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
                 "SYNO.DownloadStation.BTSearch":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
             "SYNO.DownloadStation.RSS.Feed":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
             "SYNO.DownloadStation.RSS.Site":{"path":"entry.cgi","minVersion":1,"maxVersion":1},

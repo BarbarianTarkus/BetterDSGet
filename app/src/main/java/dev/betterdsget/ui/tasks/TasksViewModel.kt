@@ -150,6 +150,17 @@ class TasksViewModel(private val repository: DsmRepository) : ViewModel() {
         }
     }
 
+    suspend fun captchaImage(taskId: String): ByteArray? =
+        runCatching { repository.captchaImage(taskId) }.getOrNull()
+
+    fun submitCaptcha(taskId: String, code: String, onDone: () -> Unit) {
+        viewModelScope.launch {
+            runCatching { repository.submitCaptcha(taskId, code) }
+            refresh()
+            onDone()
+        }
+    }
+
     /** Adds the URLs; [onResult] gets the failure, or null on success. */
     fun create(urls: List<String>, destination: String?, onResult: (Throwable?) -> Unit) {
         viewModelScope.launch {
