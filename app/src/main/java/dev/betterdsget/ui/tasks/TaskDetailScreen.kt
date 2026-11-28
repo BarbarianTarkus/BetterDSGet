@@ -53,6 +53,7 @@ fun TaskDetailScreen(
     var pendingDestination by remember { mutableStateOf(false) }
     var pendingCaptcha by remember { mutableStateOf(false) }
     var pendingPriority by remember { mutableStateOf(false) }
+    var priorityFile by remember { mutableStateOf<TaskFile?>(null) }
     var detail by remember(taskId) { mutableStateOf<DsTask?>(null) }
 
     LaunchedEffect(taskId, task?.status) {
@@ -162,6 +163,7 @@ fun TaskDetailScreen(
                         } else {
                             null
                         },
+                        onPriority = { priorityFile = file },
                     )
                 }
             }
@@ -190,8 +192,18 @@ fun TaskDetailScreen(
         )
     }
 
-    if (pendingCaptcha && task != null) {
-        CaptchaDialog(
+    val selectedFile = priorityFile
+    if (selectedFile != null && task != null) {
+        PriorityDialog(
+            current = selectedFile.priority.orEmpty().ifBlank { "normal" },
+            onDismiss = { priorityFile = null },
+            onPick = { priority ->
+                viewModel.setFilePriority(task.id, selectedFile.index, priority) { priorityFile = null }
+            },
+        )
+    }
+
+    if (pendingCaptcha && task != null) {        CaptchaDialog(
             taskId = task.id,
             load = { viewModel.captchaImage(it) },
             onDismiss = { pendingCaptcha = false },
@@ -244,7 +256,7 @@ private fun ChangeDestinationDialog(
 }
 
 @Composable
-private fun FileRow(file: TaskFile, onDownload: (() -> Unit)?) {
+private fun FileRow(file: TaskFile, onDownload: (() -> Unit)?, onPriority: (() -> Unit)?) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(
@@ -258,6 +270,9 @@ private fun FileRow(file: TaskFile, onDownload: (() -> Unit)?) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+        if (onPriority != null) {
+            TextButton(onClick = onPriority) { Text(priorityLabel(file.priority.orEmpty())) }
         }
         if (onDownload != null) {
             TextButton(onClick = onDownload) { Text(stringResource(R.string.task_download_file)) }

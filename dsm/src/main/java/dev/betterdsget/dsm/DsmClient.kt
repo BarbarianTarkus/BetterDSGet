@@ -301,6 +301,26 @@ class DsmClient(
         return data?.task_id.orEmpty()
     }
 
+    /** Changes the priority of the listed files of a torrent task. */
+    suspend fun setBtFilesPriority(taskId: String, indices: List<Int>, priority: String) {
+        if (indices.isEmpty()) return
+        val entry = apiEntry(API_DS2_BT_FILE)
+        decode(
+            post(
+                entry.path,
+                listOf(
+                    "api" to API_DS2_BT_FILE,
+                    "version" to "1",
+                    "method" to "set",
+                    "task_id" to taskId,
+                    "index" to indices.joinToString(",", "[", "]"),
+                    "priority" to priority,
+                ),
+            ),
+            JsonObject.serializer(),
+        )
+    }
+
     /** Downloads only the listed files when [wanted] is true; the rest keep their flag. */
     suspend fun setBtFilesWanted(taskId: String, indices: List<Int>, wanted: Boolean) {
         if (indices.isEmpty()) return

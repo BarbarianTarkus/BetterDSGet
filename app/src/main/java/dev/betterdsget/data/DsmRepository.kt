@@ -166,6 +166,9 @@ class DsmRepository(
     suspend fun downloadTaskFiles(taskId: String, indices: List<Int>, destination: String?): List<String> =
         withSession { it.downloadTaskFiles(taskId, indices, destination) }
 
+    suspend fun setBtFilesPriority(taskId: String, indices: List<Int>, priority: String) =
+        withSession { it.setBtFilesPriority(taskId, indices, priority) }
+
     suspend fun captchaImage(taskId: String): ByteArray = withSession { it.captchaImage(taskId) }
 
     suspend fun submitCaptcha(taskId: String, code: String) =

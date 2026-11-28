@@ -279,6 +279,18 @@ class DsmClientTest {
     }
 
     @Test
+    fun `a single file priority is sent through the file set method`() = runTest {
+        client.loadApiInfo()
+        client.login("nas", "secret", null, true, null, "Pixel - BetterDSGet")
+
+        client.setBtFilesPriority("dbid_upload", listOf(0), "high")
+
+        val set = requestBodies.first { it.contains("BT.File") && it.contains("method=set") }
+        assertTrue(set.contains("index=%5B0%5D"))
+        assertTrue(set.contains("priority=high"))
+    }
+
+    @Test
     fun `a protected url sends its credentials`() = runTest {
         client.loadApiInfo()
         client.login("nas", "secret", null, true, null, "Pixel - BetterDSGet")

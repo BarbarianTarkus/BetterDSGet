@@ -157,6 +157,15 @@ class TasksViewModel(private val repository: DsmRepository) : ViewModel() {
         }
     }
 
+    /** Changes one file's download priority inside a torrent task. */
+    fun setFilePriority(taskId: String, index: Int, priority: String, onDone: () -> Unit) {
+        viewModelScope.launch {
+            runCatching { repository.setBtFilesPriority(taskId, listOf(index), priority) }
+            refresh()
+            onDone()
+        }
+    }
+
     /** Asks the NAS to fetch a file of a finished task again, into the task's folder. */
     fun downloadFile(taskId: String, index: Int, destination: String?) {
         viewModelScope.launch {
