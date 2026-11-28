@@ -4,18 +4,25 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
@@ -23,15 +30,16 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
+import androidx.compose.material3.SecondaryTabRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -43,15 +51,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation3.runtime.NavKey
 import dev.betterdsget.R
 import dev.betterdsget.dsm.api.CoreFile
 import dev.betterdsget.dsm.api.RssFeed
 import dev.betterdsget.dsm.api.RssFilter
 import dev.betterdsget.ui.tasks.FolderPickerDialog
-import androidx.navigation3.runtime.NavKey
+import dev.betterdsget.ui.theme.tabular
 import kotlinx.serialization.Serializable
 import java.text.DateFormat
 import java.util.Date
@@ -82,8 +94,10 @@ fun RssScreen(
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
+                windowInsets = WindowInsets(0),
                 title = { Text(stringResource(R.string.nav_rss)) },
                 actions = {
                     if (tab == 0) {
@@ -106,16 +120,35 @@ fun RssScreen(
         },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            TabRow(selectedTabIndex = tab) {
+            SecondaryTabRow(
+                selectedTabIndex = tab,
+                modifier = Modifier.fillMaxWidth(),
+                containerColor = MaterialTheme.colorScheme.surface,
+                divider = {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                },
+            ) {
                 Tab(
                     selected = tab == 0,
                     onClick = { tab = 0 },
-                    text = { Text(stringResource(R.string.rss_tab_feeds)) },
+                    text = {
+                        Text(
+                            text = stringResource(R.string.rss_tab_feeds),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
                 )
                 Tab(
                     selected = tab == 1,
                     onClick = { tab = 1 },
-                    text = { Text(stringResource(R.string.rss_tab_filters)) },
+                    text = {
+                        Text(
+                            text = stringResource(R.string.rss_tab_filters),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
                 )
             }
             if (tab == 0) {
@@ -147,6 +180,8 @@ fun RssScreen(
                     onValueChange = { newUrl = it },
                     label = { Text(stringResource(R.string.rss_site_url)) },
                     singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
                 )
             },
             confirmButton = {
@@ -216,22 +251,48 @@ private fun FeedsTab(
     onUpdate: (RssFeed) -> Unit,
     onRemove: (RssFeed) -> Unit,
 ) {
+    val errorText = state.error?.let { message ->
+        state.errorCode?.let { stringResource(message, it) } ?: stringResource(message)
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         when {
             state.loading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
 
             state.feeds.isEmpty() -> Text(
-                text = state.error?.let { message ->
-                    state.errorCode?.let { stringResource(message, it) } ?: stringResource(message)
-                } ?: stringResource(R.string.rss_empty),
+                text = errorText ?: stringResource(R.string.rss_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (errorText != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.align(Alignment.Center).padding(24.dp),
             )
 
-            else -> LazyColumn {
+            else -> LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                if (errorText != null) {
+                    item(key = "rss_error") {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.errorContainer,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                text = errorText,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                            )
+                        }
+                    }
+                }
                 items(state.feeds, key = { it.id }) { feed ->
                     FeedRow(
                         feed = feed,
                         busy = state.busy != null,
+                        isRefreshing = state.busy == feed.id || state.busy == -1 || feed.is_updating,
+                        hasError = state.error != null,
                         onClick = { onFeedClick(feed) },
                         onUpdate = { onUpdate(feed) },
                         onRemove = { onRemove(feed) },
@@ -254,6 +315,8 @@ private fun FiltersTab(
         Box(modifier = Modifier.fillMaxSize()) {
             Text(
                 text = stringResource(R.string.rss_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.align(Alignment.Center).padding(24.dp),
             )
         }
@@ -269,6 +332,8 @@ private fun FiltersTab(
             when {
                 state.filtersUnsupported -> Text(
                     text = stringResource(R.string.rss_filters_unsupported),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.align(Alignment.Center).padding(24.dp),
                 )
 
@@ -278,10 +343,16 @@ private fun FiltersTab(
                     text = state.error?.let { message ->
                         state.errorCode?.let { stringResource(message, it) } ?: stringResource(message)
                     } ?: stringResource(R.string.rss_filters_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (state.error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.align(Alignment.Center).padding(24.dp),
                 )
 
-                else -> LazyColumn {
+                else -> LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
                     items(state.filters, key = { it.id }) { filter ->
                         FilterRow(
                             filter = filter,
@@ -306,26 +377,50 @@ private fun FeedPicker(
     var expanded by remember { mutableStateOf(false) }
     val selected = feeds.firstOrNull { it.id == selectedId }
 
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable { expanded = true },
     ) {
-        Text(
-            text = stringResource(R.string.rss_filter_feed),
-            style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier.padding(start = 8.dp),
-        )
-        Box {
-            TextButton(onClick = { expanded = true }) { Text(selected?.title.orEmpty()) }
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                feeds.forEach { feed ->
-                    DropdownMenuItem(
-                        text = { Text(feed.title) },
-                        onClick = {
-                            expanded = false
-                            onSelect(feed.id)
-                        },
-                    )
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.rss_filter_feed),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = selected?.title.orEmpty(),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Box {
+                Icon(
+                    imageVector = Icons.Filled.ArrowDropDown,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    feeds.forEach { feed ->
+                        DropdownMenuItem(
+                            text = { Text(feed.title) },
+                            onClick = {
+                                expanded = false
+                                onSelect(feed.id)
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -348,19 +443,54 @@ private fun FilterRow(
         filter.destination.takeIf { it.isNotBlank() },
     ).joinToString(" \u00B7 ")
 
-    ListItem(
-        modifier = Modifier.clickable(onClick = onClick),
-        headlineContent = { Text(filter.name) },
-        supportingContent = { if (detail.isNotEmpty()) Text(detail) },
-        trailingContent = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Switch(checked = filter.enable, onCheckedChange = onToggle, enabled = !busy)
-                IconButton(onClick = onDelete, enabled = !busy) {
-                    Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.rss_filter_delete))
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick),
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = filter.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (detail.isNotEmpty()) {
+                    Text(
+                        text = detail,
+                        style = MaterialTheme.typography.bodySmall.tabular(),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
-        },
-    )
+            Switch(
+                checked = filter.enable,
+                onCheckedChange = onToggle,
+                enabled = !busy,
+            )
+            IconButton(onClick = onDelete, enabled = !busy) {
+                Icon(
+                    imageVector = Icons.Filled.Delete,
+                    contentDescription = stringResource(R.string.rss_filter_delete),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -406,18 +536,21 @@ private fun FilterEditDialog(
                     onValueChange = { name = it },
                     label = { Text(stringResource(R.string.rss_filter_name)) },
                     singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
                     value = match,
                     onValueChange = { match = it },
                     label = { Text(stringResource(R.string.rss_filter_match)) },
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
                     value = notMatch,
                     onValueChange = { notMatch = it },
                     label = { Text(stringResource(R.string.rss_filter_not_match)) },
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
@@ -425,6 +558,7 @@ private fun FilterEditDialog(
                     onValueChange = { destination = it },
                     label = { Text(stringResource(R.string.rss_filter_destination)) },
                     singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth(),
                     trailingIcon = {
                         IconButton(onClick = { picking = true }) {
@@ -467,29 +601,111 @@ private fun FilterEditDialog(
 private fun FeedRow(
     feed: RssFeed,
     busy: Boolean,
+    isRefreshing: Boolean,
+    hasError: Boolean,
     onClick: () -> Unit,
     onUpdate: () -> Unit,
     onRemove: () -> Unit,
 ) {
+    var menuOpen by remember { mutableStateOf(false) }
     val updated = feed.last_update.takeIf { it > 0 }
         ?.let { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it * 1000)) }
         ?: stringResource(R.string.rss_never_updated)
 
-    ListItem(
-        modifier = Modifier.clickable(onClick = onClick),
-        headlineContent = { Text(feed.title) },
-        supportingContent = {
-            Text(if (feed.is_updating) stringResource(R.string.rss_updating) else updated)
-        },
-        trailingContent = {
-            Row(horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onUpdate, enabled = !busy) {
-                    Text(stringResource(R.string.rss_update))
-                }
-                IconButton(onClick = onRemove, enabled = !busy) {
-                    Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.rss_remove_site))
+    val (iconBg, iconTint) = when {
+        hasError -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+        feed.is_updating || feed.last_update > 0 ->
+            MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+        else -> MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick),
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 16.dp, end = 6.dp, top = 14.dp, bottom = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = iconBg,
+                modifier = Modifier.size(40.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    if (isRefreshing) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = iconTint,
+                        )
+                    } else {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_nav_rss),
+                            contentDescription = null,
+                            tint = iconTint,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                 }
             }
-        },
-    )
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = feed.title.ifBlank { feed.site_link },
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = if (feed.is_updating) stringResource(R.string.rss_updating) else updated,
+                    style = MaterialTheme.typography.bodySmall.tabular(),
+                    color = if (feed.is_updating) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            Box {
+                IconButton(onClick = { menuOpen = true }, enabled = !busy) {
+                    Icon(
+                        imageVector = Icons.Filled.MoreVert,
+                        contentDescription = stringResource(R.string.more_options),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.rss_update)) },
+                        leadingIcon = { Icon(Icons.Filled.Refresh, contentDescription = null) },
+                        onClick = {
+                            menuOpen = false
+                            onUpdate()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.rss_remove_site)) },
+                        leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null) },
+                        onClick = {
+                            menuOpen = false
+                            onRemove()
+                        },
+                    )
+                }
+            }
+        }
+    }
 }
