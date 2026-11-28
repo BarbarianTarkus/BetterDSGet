@@ -58,6 +58,7 @@ import dev.betterdsget.ui.settings.ServerSettingsViewModel
 import dev.betterdsget.ui.settings.SettingsScreen
 import dev.betterdsget.ui.tasks.CreateTaskKey
 import dev.betterdsget.ui.tasks.CreateTaskScreen
+import dev.betterdsget.ui.tasks.PendingUpload
 import dev.betterdsget.ui.tasks.TaskDetailKey
 import dev.betterdsget.ui.tasks.TaskDetailPlaceholder
 import dev.betterdsget.ui.tasks.TaskDetailScreen
@@ -80,7 +81,11 @@ private sealed interface ProfileState {
 }
 
 @Composable
-fun BetterDSGetRoot(initialTaskId: String? = null, initialLink: String? = null) {
+fun BetterDSGetRoot(
+    initialTaskId: String? = null,
+    initialLink: String? = null,
+    initialFile: PendingUpload? = null,
+) {
     val container = (LocalContext.current.applicationContext as BetterDSGetApplication).container
     val state by remember(container) {
         container.profileStore.profile.map { ProfileState.Ready(it) as ProfileState }
@@ -111,6 +116,7 @@ fun BetterDSGetRoot(initialTaskId: String? = null, initialLink: String? = null) 
             activeId = activeId,
             initialTaskId = initialTaskId,
             initialLink = initialLink,
+            initialFile = initialFile,
         )
     }
 }
@@ -126,6 +132,7 @@ private fun AppNav(
     activeId: String?,
     initialTaskId: String? = null,
     initialLink: String? = null,
+    initialFile: PendingUpload? = null,
 ) {
     val initialStart = remember { start }
     val backStack = rememberNavBackStack(initialStart)
@@ -145,6 +152,14 @@ private fun AppNav(
     LaunchedEffect(initialLink) {
         if (initialLink != null && backStack.lastOrNull() != CreateTaskKey(initialLink)) {
             backStack.add(CreateTaskKey(initialLink))
+        }
+    }
+    // A torrent/NZB opened from another app goes to the New task screen as an upload.
+    val pendingUpload = remember { mutableStateOf(initialFile) }
+    LaunchedEffect(initialFile) {
+        if (initialFile != null) {
+            pendingUpload.value = initialFile
+            if (backStack.lastOrNull() !is CreateTaskKey) backStack.add(CreateTaskKey())
         }
     }
     val browser = remember {
@@ -246,7 +261,11 @@ private fun AppNav(
                 CreateTaskScreen(
                     viewModel = tasksViewModel,
                     initialLink = key.link,
-                    onDone = { backStack.removeLastOrNull() },
+                    initialFile = if (key.link == null) pendingUpload.value else null,
+                    onDone = {
+                        pendingUpload.value = null
+                        backStack.removeLastOrNull()
+                    },
                 )
             }
 

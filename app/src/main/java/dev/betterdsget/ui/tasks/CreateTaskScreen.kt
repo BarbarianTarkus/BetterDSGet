@@ -44,9 +44,17 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class CreateTaskKey(val link: String? = null) : NavKey
 
+/** A torrent/NZB opened from another app, already read into memory. */
+data class PendingUpload(val name: String, val bytes: ByteArray)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CreateTaskScreen(viewModel: TasksViewModel, initialLink: String? = null, onDone: () -> Unit) {
+fun CreateTaskScreen(
+    viewModel: TasksViewModel,
+    initialLink: String? = null,
+    initialFile: PendingUpload? = null,
+    onDone: () -> Unit,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var urls by remember { mutableStateOf(initialLink.orEmpty()) }
@@ -55,8 +63,8 @@ fun CreateTaskScreen(viewModel: TasksViewModel, initialLink: String? = null, onD
     var password by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    var pickedName by remember { mutableStateOf<String?>(null) }
-    var pickedBytes by remember { mutableStateOf<ByteArray?>(null) }
+    var pickedName by remember { mutableStateOf(initialFile?.name) }
+    var pickedBytes by remember { mutableStateOf(initialFile?.bytes) }
     var showFolders by remember { mutableStateOf(false) }
     var torrentTask by remember { mutableStateOf<String?>(null) }
 
