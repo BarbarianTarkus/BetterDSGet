@@ -33,6 +33,7 @@ Compose UI built for phones, foldables and tablets.
 - Tasks waiting on a verification image show it in the app and send the typed code back.
 - Destination folder browser backed by `SYNO.Core.File`.
 - Filters for all, active, inactive and eMule tasks.
+- Shared text and opened `.torrent`/`.nzb` links land on the new-task screen.
 
 **Server**
 - Download, upload and per-category speed limits, default destination,
