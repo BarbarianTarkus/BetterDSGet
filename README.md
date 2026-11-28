@@ -8,7 +8,7 @@ Compose UI built for phones, foldables and tablets.
 
 > Status: working preview. Login (2FA + trusted device), task list and detail,
 > new tasks (links and .torrent/.nzb upload), server settings, RSS, BT search,
-> eMule filter, RSS feed items, BT search sorting, in-app browser with
+> eMule filter, verification codes, RSS feed items, BT search sorting, in-app browser with
 > tap-to-add, bookmarks, an app passcode lock, background completion notifications
 > and a home screen widget are implemented. Not yet released.
 
@@ -55,7 +55,6 @@ Compose UI built for phones, foldables and tablets.
 
 ## Not yet implemented
 
-- CAPTCHA entry for BT search on NAS setups that require it.
 - QuickConnect is a non-goal (direct connections only).
 
 ## Testing
