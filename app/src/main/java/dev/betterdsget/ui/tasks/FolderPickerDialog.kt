@@ -29,7 +29,8 @@ fun FolderPickerDialog(
     onDismiss: () -> Unit,
     onPick: (String) -> Unit,
 ) {
-    var path by remember { mutableStateOf(startPath.ifBlank { "/" }) }
+    // A relative value (some DSM settings store "downloads") must still start at the root.
+    var path by remember(startPath) { mutableStateOf(startPath.takeIf { it.startsWith("/") } ?: "/") }
     var folders by remember { mutableStateOf<List<CoreFile>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
 

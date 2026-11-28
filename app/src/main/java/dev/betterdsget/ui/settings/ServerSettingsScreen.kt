@@ -9,10 +9,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.List
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -33,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.betterdsget.R
 import dev.betterdsget.dsm.api.DsConfig
 import dev.betterdsget.dsm.api.DsSchedule
+import dev.betterdsget.ui.tasks.FolderPickerDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,6 +69,7 @@ fun ServerSettingsScreen(viewModel: ServerSettingsViewModel) {
 
         var draft by remember(config) { mutableStateOf(config) }
         var scheduleDraft by remember(state.schedule) { mutableStateOf(state.schedule ?: DsSchedule()) }
+        var picking by remember { mutableStateOf(false) }
 
         Column(
             modifier = Modifier
@@ -110,6 +116,31 @@ fun ServerSettingsScreen(viewModel: ServerSettingsViewModel) {
                 supportingText = { Text(stringResource(R.string.settings_destination_hint)) },
                 singleLine = true,
             )
+
+            OutlinedTextField(
+                value = draft.emule_default_destination.orEmpty(),
+                onValueChange = { draft = draft.copy(emule_default_destination = it) },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.settings_emule_destination)) },
+                singleLine = true,
+                trailingIcon = {
+                    IconButton(onClick = { picking = true }) {
+                        Icon(Icons.Filled.List, contentDescription = stringResource(R.string.settings_emule_destination))
+                    }
+                },
+            )
+
+            if (picking) {
+                FolderPickerDialog(
+                    startPath = draft.emule_default_destination.orEmpty().ifBlank { "/" },
+                    load = { viewModel.folders(it) },
+                    onDismiss = { picking = false },
+                    onPick = { picked ->
+                        draft = draft.copy(emule_default_destination = picked)
+                        picking = false
+                    },
+                )
+            }
 
             HorizontalDivider()
 

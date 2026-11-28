@@ -100,6 +100,7 @@
     <string name="settings_emule_down">eMule download limit</string>
     <string name="settings_emule_up">eMule upload limit</string>
     <string name="settings_destination">Default destination</string>
+    <string name="settings_emule_destination">eMule download folder</string>
     <string name="settings_destination_hint">NAS folder, e.g. /volume1/downloads</string>
     <string name="settings_schedule_enabled">Download schedule enabled</string>
     <string name="settings_emule_enabled">eMule enabled</string>

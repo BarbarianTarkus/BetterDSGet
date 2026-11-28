@@ -36,7 +36,7 @@ Compose UI built for phones, foldables and tablets.
 
 **Server**
 - Download, upload and per-category speed limits, default destination,
-  download schedule and eMule switches.
+  download schedule, eMule switches and a separate eMule download folder.
 
 **RSS and search**
 - Feed list with update-one/update-all, add a feed site by URL, browse a feed's

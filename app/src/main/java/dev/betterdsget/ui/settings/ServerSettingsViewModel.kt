@@ -33,6 +33,9 @@ class ServerSettingsViewModel(private val repository: DsmRepository) : ViewModel
         load()
     }
 
+    /** Folders for the destination picker. */
+    suspend fun folders(path: String) = repository.listFolders(path)
+
     fun load() {
         _state.update { it.copy(loading = true, error = null) }
         viewModelScope.launch {
@@ -48,8 +51,7 @@ class ServerSettingsViewModel(private val repository: DsmRepository) : ViewModel
         }
     }
 
-    /** Writes the Download Station settings; DSM takes one key per call. */
-    fun save(config: DsConfig, schedule: DsSchedule) {
+    /** Writes the Download Station settings; DSM takes one key per call. */    fun save(config: DsConfig, schedule: DsSchedule) {
         _state.update { it.copy(saving = true, saved = false, error = null) }
         viewModelScope.launch {
             runCatching {
@@ -64,6 +66,7 @@ class ServerSettingsViewModel(private val repository: DsmRepository) : ViewModel
                 )
                 keys.forEach { (key, value) -> repository.setServerConfig(key, value.toString()) }
                 repository.setServerConfig("default_destination", config.default_destination.orEmpty())
+                repository.setServerConfig("emule_default_destination", config.emule_default_destination.orEmpty())
                 repository.setSchedule("enabled", if (schedule.enabled) "yes" else "no")
                 repository.setSchedule("emule_enabled", if (schedule.emule_enabled) "yes" else "no")
             }.onSuccess {
