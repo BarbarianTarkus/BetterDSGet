@@ -7,6 +7,7 @@ import dev.betterdsget.R
 import dev.betterdsget.data.DsmRepository
 import dev.betterdsget.data.NotSignedInException
 import dev.betterdsget.dsm.DsmException
+import dev.betterdsget.dsm.api.BtFile
 import dev.betterdsget.dsm.api.DsTask
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -120,14 +121,32 @@ class TasksViewModel(private val repository: DsmRepository) : ViewModel() {
         }
     }
 
-    /** Adds one .torrent/.nzb; [onResult] gets the failure, or null on success. */
-    fun createFile(name: String, bytes: ByteArray, destination: String?, onResult: (Throwable?) -> Unit) {
+    /** Adds one .torrent/.nzb; [onResult] gets the failure, or null and the new task id. */
+    fun createFile(
+        name: String,
+        bytes: ByteArray,
+        destination: String?,
+        onResult: (Throwable?, String?) -> Unit,
+    ) {
         viewModelScope.launch {
-            val failure = runCatching {
+            val result = runCatching {
                 repository.createFileTask(name, bytes, destination)
-            }.exceptionOrNull()
-            if (failure == null) refresh()
-            onResult(failure)
+            }
+            if (result.isSuccess) refresh()
+            onResult(result.exceptionOrNull(), result.getOrNull())
+        }
+    }
+
+    /** Files of a freshly added torrent, empty when the NAS cannot list them. */
+    suspend fun torrentFiles(taskId: String): List<BtFile> =
+        runCatching { repository.listBtFiles(taskId) }.getOrDefault(emptyList())
+
+    /** Drops the files the user unchecked from the download. */
+    fun dropTorrentFiles(taskId: String, indices: List<Int>) {
+        if (indices.isEmpty()) return
+        viewModelScope.launch {
+            runCatching { repository.setBtFilesWanted(taskId, indices, wanted = false) }
+            refresh()
         }
     }
 

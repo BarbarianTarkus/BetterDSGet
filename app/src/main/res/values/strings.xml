@@ -156,4 +156,5 @@
     <string name="login_find_nas_none">Searching… no NAS answered yet. Keep this open, or type the address.</string>
     <string name="lock_biometric">Unlock with fingerprint or device PIN</string>
     <string name="lock_biometric_title">Unlock BetterDSGet</string>
+    <string name="torrent_files_title">Files to download</string>
 </resources>

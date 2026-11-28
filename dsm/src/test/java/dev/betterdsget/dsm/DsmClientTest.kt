@@ -52,6 +52,9 @@ class DsmClientTest {
                 body.contains("api=SYNO.DownloadStation.BTSearch") && body.contains("method=start") -> BtStartJson
                 body.contains("api=SYNO.DownloadStation.BTSearch") && body.contains("method=list") -> BtListJson
                 body.contains("api=SYNO.DownloadStation.BTSearch") -> """{"success":true}"""
+                body.contains("api=SYNO.DownloadStation2.Task.BT.File") &&
+                    body.contains("method=list") -> BtFilesJson
+                body.contains("api=SYNO.DownloadStation2.Task.BT.File") -> """{"success":true}"""
                 body.contains("api=SYNO.DownloadStation.Schedule") -> ScheduleJson
                 body.contains("method=getconfig") -> ConfigJson
                 body.contains("method=getinfo") -> """{"success":true,"data":{"version":3,"version_string":"3.10.1","is_manager":true}}"""
@@ -83,6 +86,7 @@ class DsmClientTest {
     private val BtStartJson = """{"success":true,"data":{"taskid":"btsearch_mock"}}"""
     private val BtListJson = """{"success":true,"data":{"taskid":"btsearch_mock","finished":true,"offset":0,"total":1,"items":[{"id":"bt_1","title":"Ubuntu 24.04","size":"5.9 GB","seeds":812,"leechs":34,"date":"2026-04-25","module_title":"Mock","download_uri":"magnet:?xt=urn:btih:1","external_link":""}]}}"""
     private val CoreFileJson = """{"success":true,"data":{"files":[{"path":"/volume1/video","name":"video","isdir":true}],"total":1}}"""
+    private val BtFilesJson = """{"success":true,"data":{"items":[{"index":0,"name":"ubuntu.iso","size":1024,"priority":"normal","wanted":true},{"index":1,"name":"README.txt","size":12,"priority":"normal","wanted":true}],"total":2}}"""
     private val RssItemsJson = """{"success":true,"data":{"feeds":[{"title":"Ubuntu 24.04","size":"5.9 GB","time":1764203600,"download_uri":"magnet:?xt=urn:btih:1","external_link":""}],"total":1}}"""
 
     @Test
@@ -239,6 +243,23 @@ class DsmClientTest {
         assertTrue(requestBodies.last().contains("_sid=sid-1"))
     }
 
+    @Test
+    fun `torrent files can be listed and unwanted ones dropped`() = runTest {
+        client.loadApiInfo()
+        client.login("nas", "secret", null, true, null, "Pixel - BetterDSGet")
+
+        val files = client.listBtFiles("dbid_upload")
+        client.setBtFilesWanted("dbid_upload", listOf(1), wanted = false)
+
+        assertEquals(listOf("ubuntu.iso", "README.txt"), files.map { it.name })
+        assertEquals(1024L, files.first().size)
+        val list = requestBodies.first { it.contains("BT.File") && it.contains("method=list") }
+        val set = requestBodies.first { it.contains("BT.File") && it.contains("method=set") }
+        assertTrue(list.contains("task_id=dbid_upload"))
+        assertTrue(set.contains("index=%5B1%5D"))
+        assertTrue(set.contains("wanted=false"))
+    }
+
     private fun HttpExchange.respond(text: String) {
         val bytes = text.toByteArray()
         sendResponseHeaders(200, bytes.size.toLong())
@@ -275,6 +296,7 @@ class DsmClientTest {
                 "SYNO.DownloadStation.Task":{"path":"DownloadStation/task.cgi","minVersion":1,"maxVersion":3},
             "SYNO.DownloadStation.Schedule":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
             "SYNO.DownloadStation2.Task":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
+            "SYNO.DownloadStation2.Task.BT.File":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
                 "SYNO.DownloadStation.BTSearch":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
             "SYNO.DownloadStation.RSS.Feed":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
             "SYNO.DownloadStation.RSS.Site":{"path":"entry.cgi","minVersion":1,"maxVersion":1},

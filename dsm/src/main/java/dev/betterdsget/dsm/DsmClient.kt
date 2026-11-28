@@ -1,6 +1,8 @@
 package dev.betterdsget.dsm
 
 import dev.betterdsget.dsm.api.ApiEntry
+import dev.betterdsget.dsm.api.BtFile
+import dev.betterdsget.dsm.api.BtFileData
 import dev.betterdsget.dsm.api.BtListData
 import dev.betterdsget.dsm.api.BtStartData
 import dev.betterdsget.dsm.api.CoreFile
@@ -26,6 +28,8 @@ import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.FormBody
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
@@ -201,7 +205,7 @@ class DsmClient(
      * Adds one .torrent or .nzb. DSM names the multipart part after the file, so the
      * name has to survive: quotes and newlines are dropped.
      */
-    suspend fun createFileTask(name: String, bytes: ByteArray, destination: String?) {
+    suspend fun createFileTask(name: String, bytes: ByteArray, destination: String?): String? {
         val entry = apiEntry(API_DS2_TASK)
         val safeName = name.filter { it != '"' && it != '\n' && it != '\r' }.ifBlank { "upload.torrent" }
         val parts = mutableListOf(
@@ -220,13 +224,51 @@ class DsmClient(
             .url(address.baseUrl + "/webapi/" + entry.path.trimStart('/'))
             .post(body)
             .build()
-        withContext(Dispatchers.IO) {
+        return withContext(Dispatchers.IO) {
             http.newCall(request).execute().use { response ->
                 val text = response.body.bytes().toString(Charsets.UTF_8)
                 if (!response.isSuccessful) throw DsmException(-response.code, text.take(200))
-                decode(text, JsonObject.serializer())
+                decode(text, JsonObject.serializer())?.get("taskid")?.jsonPrimitive?.contentOrNull
             }
         }
+    }
+
+    /** Files inside a torrent task, so the user can drop the ones they do not want. */
+    suspend fun listBtFiles(taskId: String): List<BtFile> {
+        val entry = apiEntry(API_DS2_BT_FILE)
+        val data = decode(
+            post(
+                entry.path,
+                listOf(
+                    "api" to API_DS2_BT_FILE,
+                    "version" to "1",
+                    "method" to "list",
+                    "task_id" to taskId,
+                ),
+            ),
+            BtFileData.serializer(),
+        )
+        return data?.items.orEmpty()
+    }
+
+    /** Downloads only the listed files when [wanted] is true; the rest keep their flag. */
+    suspend fun setBtFilesWanted(taskId: String, indices: List<Int>, wanted: Boolean) {
+        if (indices.isEmpty()) return
+        val entry = apiEntry(API_DS2_BT_FILE)
+        decode(
+            post(
+                entry.path,
+                listOf(
+                    "api" to API_DS2_BT_FILE,
+                    "version" to "1",
+                    "method" to "set",
+                    "task_id" to taskId,
+                    "index" to indices.joinToString(",", "[", "]"),
+                    "wanted" to wanted.toString(),
+                ),
+            ),
+            JsonObject.serializer(),
+        )
     }
 
     suspend fun info(): DsInfo? = decode(
@@ -479,6 +521,7 @@ class DsmClient(
         const val API_DS_RSS_FEED = "SYNO.DownloadStation.RSS.Feed"
         const val API_DS_BTSEARCH = "SYNO.DownloadStation.BTSearch"
         const val API_CORE_FILE = "SYNO.Core.File"
+        const val API_DS2_BT_FILE = "SYNO.DownloadStation2.Task.BT.File"
         const val TASK_API_VERSION = 1
     }
 }

@@ -4,6 +4,7 @@ import dev.betterdsget.dsm.DsmClient
 import dev.betterdsget.dsm.DsmException
 import dev.betterdsget.dsm.SynoAddress
 import dev.betterdsget.dsm.SynoAddressParser
+import dev.betterdsget.dsm.api.BtFile
 import dev.betterdsget.dsm.api.DsTask
 import dev.betterdsget.dsm.net.DsmHttp
 import kotlinx.coroutines.flow.first
@@ -147,8 +148,13 @@ class DsmRepository(
     suspend fun createTasks(urls: List<String>, destination: String?) =
         withSession { it.createUrlTasks(urls, destination) }
 
-    suspend fun createFileTask(name: String, bytes: ByteArray, destination: String?) =
+    suspend fun createFileTask(name: String, bytes: ByteArray, destination: String?): String? =
         withSession { it.createFileTask(name, bytes, destination) }
+
+    suspend fun listBtFiles(taskId: String): List<BtFile> = withSession { it.listBtFiles(taskId) }
+
+    suspend fun setBtFilesWanted(taskId: String, indices: List<Int>, wanted: Boolean) =
+        withSession { it.setBtFilesWanted(taskId, indices, wanted) }
 
     suspend fun info() = withSession { it.info() }
 

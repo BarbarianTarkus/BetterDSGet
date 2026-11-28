@@ -29,6 +29,7 @@ Compose UI built for phones, foldables and tablets.
   clear completed.
 - Task detail with transfer figures and the file list.
 - New task from links, magnets and eD2k, or by uploading a .torrent/.nzb.
+- Torrent uploads list their files so you can untick the ones you do not want.
 - Destination folder browser backed by `SYNO.Core.File`.
 - Filters for all, active and eMule tasks.
 
@@ -53,7 +54,6 @@ Compose UI built for phones, foldables and tablets.
 
 ## Not yet implemented
 
-- Torrent file selection before a task starts.
 - CAPTCHA entry for BT search on NAS setups that require it.
 - QuickConnect is a non-goal (direct connections only).
 

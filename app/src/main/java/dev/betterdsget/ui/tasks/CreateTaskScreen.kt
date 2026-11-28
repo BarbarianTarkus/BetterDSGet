@@ -56,6 +56,7 @@ fun CreateTaskScreen(viewModel: TasksViewModel, initialLink: String? = null, onD
     var pickedName by remember { mutableStateOf<String?>(null) }
     var pickedBytes by remember { mutableStateOf<ByteArray?>(null) }
     var showFolders by remember { mutableStateOf(false) }
+    var torrentTask by remember { mutableStateOf<String?>(null) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -82,21 +83,23 @@ fun CreateTaskScreen(viewModel: TasksViewModel, initialLink: String? = null, onD
         if (file == null && urls.isBlank()) return
         busy = true
         error = null
-        val done: (Throwable?) -> Unit = { failure ->
+        val uploadName = pickedName ?: "upload"
+        val done: (Throwable?, String?) -> Unit = { failure, taskId ->
             busy = false
             when {
+                failure == null && taskId != null && file != null && uploadName.endsWith(".torrent", true) ->
+                    torrentTask = taskId
                 failure == null -> onDone()
                 failure is DsmException -> error = "The NAS rejected the request (code ${failure.code})"
                 failure is NotSignedInException -> onDone()
                 else -> error = "Cannot reach the NAS"
             }
         }
-        val name = pickedName ?: "upload"
         if (file != null) {
-            viewModel.createFile(name, file, destination, done)
+            viewModel.createFile(uploadName, file, destination, done)
         } else {
             val list = urls.lines().map { it.trim() }.filter { it.isNotEmpty() }
-            viewModel.create(list, destination, done)
+            viewModel.create(list, destination) { failure -> done(failure, null) }
         }
     }
 
@@ -146,6 +149,18 @@ fun CreateTaskScreen(viewModel: TasksViewModel, initialLink: String? = null, onD
             }
             error?.let {
                 Text(it, color = MaterialTheme.colorScheme.error)
+            }
+            torrentTask?.let { id ->
+                TorrentFilesDialog(
+                    taskId = id,
+                    load = { viewModel.torrentFiles(it) },
+                    onDismiss = { torrentTask = null; onDone() },
+                    onConfirm = { unchecked ->
+                        viewModel.dropTorrentFiles(id, unchecked)
+                        torrentTask = null
+                        onDone()
+                    },
+                )
             }
             if (showFolders) {
                 FolderPickerDialog(
