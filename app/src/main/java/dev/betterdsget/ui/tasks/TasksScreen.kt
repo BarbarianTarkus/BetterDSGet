@@ -20,9 +20,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
@@ -103,6 +106,9 @@ fun TasksScreen(
     var pendingDelete by remember { mutableStateOf<DsTask?>(null) }
     var pendingClear by remember { mutableStateOf(false) }
     var filter by rememberSaveable { mutableStateOf(TaskFilter.ALL) }
+    var sort by rememberSaveable { mutableStateOf(TaskSort.DEFAULT) }
+    var ascending by rememberSaveable { mutableStateOf(true) }
+    var sortMenu by remember { mutableStateOf(false) }
     val notifications = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { }
@@ -129,6 +135,25 @@ fun TasksScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.nav_tasks)) },
                 actions = {
+                    IconButton(onClick = { sortMenu = true }) {
+                        Icon(
+                            imageVector = Icons.Filled.List,
+                            contentDescription = stringResource(R.string.task_sort),
+                        )
+                        DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                            TaskSort.entries.forEach { option ->
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(option.label)) },
+                                    onClick = { sort = option; sortMenu = false },
+                                )
+                            }
+                        }
+                    }
+                    if (sort != TaskSort.DEFAULT) {
+                        IconButton(onClick = { ascending = !ascending }) {
+                            Text(if (ascending) "\u2191" else "\u2193")
+                        }
+                    }
                     IconButton(
                         onClick = { pendingClear = true },
                         enabled = state.tasks.any { it.status == "finished" },
@@ -171,7 +196,7 @@ fun TasksScreen(
                             TaskFilter.INACTIVE -> !task.canPause() && !task.canResume()
                             TaskFilter.EMULE -> task.type == "emule"
                         }
-                    }
+                    }.sortedFor(sort, ascending)
                     if (visible.isEmpty()) {
                         Text(
                             text = stringResource(R.string.tasks_empty),
@@ -260,8 +285,23 @@ fun TasksScreen(
     }
 }
 
-internal enum class TaskFilter(@StringRes val label: Int) {
-    ALL(R.string.filter_all),
+internal enum class TaskSort(@StringRes val label: Int) {
+    DEFAULT(R.string.task_sort_default),
+    NAME(R.string.task_sort_name),
+    SIZE(R.string.task_sort_size),
+    PROGRESS(R.string.task_sort_progress),
+}
+
+/** Sorts the task list for the given option; [TaskSort.DEFAULT] keeps the server order. */
+internal fun List<DsTask>.sortedFor(sort: TaskSort, ascending: Boolean): List<DsTask> =
+    when (sort) {
+        TaskSort.DEFAULT -> this
+        TaskSort.NAME -> sortedBy { it.title.lowercase() }
+        TaskSort.SIZE -> sortedBy { it.size }
+        TaskSort.PROGRESS -> sortedBy { it.progress ?: 0f }
+    }.let { sorted -> if (ascending || sort == TaskSort.DEFAULT) sorted else sorted.reversed() }
+
+internal enum class TaskFilter(@StringRes val label: Int) {    ALL(R.string.filter_all),
     ACTIVE(R.string.filter_active),
     INACTIVE(R.string.filter_inactive),
     EMULE(R.string.filter_emule),

@@ -118,6 +118,11 @@
     <string name="notification_finished">Download complete: %1$s</string>
     <string name="notification_failed">Download failed: %1$s</string>
     <string name="filter_all">All</string>
+    <string name="task_sort">Sort tasks</string>
+    <string name="task_sort_default">Server order</string>
+    <string name="task_sort_name">Name</string>
+    <string name="task_sort_size">Size</string>
+    <string name="task_sort_progress">Progress</string>
     <string name="filter_active">Active</string>
     <string name="filter_inactive">Inactive</string>
     <string name="filter_emule">eMule</string>
