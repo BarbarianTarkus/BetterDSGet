@@ -38,6 +38,7 @@ data class AppPreferences(
     val notifyFailed: Boolean = true,
     val hideFinishedInBadge: Boolean = false,
     val defaultFilter: String = "ALL",
+    val showEmuleTasks: Boolean = false,
     val defaultSort: String = "DEFAULT",
     val sortAscending: Boolean = true,
     val confirmBeforeDelete: Boolean = true,
@@ -63,6 +64,7 @@ class PreferencesStore(private val context: Context) {
             notifyFailed = prefs[NOTIFY_FAILED] ?: true,
             hideFinishedInBadge = prefs[HIDE_FINISHED_IN_BADGE] ?: false,
             defaultFilter = prefs[DEFAULT_FILTER] ?: "ALL",
+            showEmuleTasks = prefs[SHOW_EMULE_TASKS] ?: false,
             defaultSort = prefs[DEFAULT_SORT] ?: "DEFAULT",
             sortAscending = prefs[SORT_ASCENDING] ?: true,
             confirmBeforeDelete = prefs[CONFIRM_BEFORE_DELETE] ?: true,
@@ -91,6 +93,10 @@ class PreferencesStore(private val context: Context) {
 
     suspend fun setTaskFilter(filter: String) {
         context.appPreferencesDataStore.edit { it[DEFAULT_FILTER] = filter }
+    }
+
+    suspend fun setShowEmuleTasks(show: Boolean) {
+        context.appPreferencesDataStore.edit { it[SHOW_EMULE_TASKS] = show }
     }
 
     suspend fun setTaskSort(sort: String, ascending: Boolean) {
@@ -147,6 +153,7 @@ class PreferencesStore(private val context: Context) {
         val NOTIFY_FAILED = booleanPreferencesKey("notify_failed")
         val HIDE_FINISHED_IN_BADGE = booleanPreferencesKey("hide_finished_in_badge")
         val DEFAULT_FILTER = stringPreferencesKey("default_filter")
+        val SHOW_EMULE_TASKS = booleanPreferencesKey("show_emule_tasks")
         val DEFAULT_SORT = stringPreferencesKey("default_sort")
         val SORT_ASCENDING = booleanPreferencesKey("sort_ascending")
         val CONFIRM_BEFORE_DELETE = booleanPreferencesKey("confirm_before_delete")

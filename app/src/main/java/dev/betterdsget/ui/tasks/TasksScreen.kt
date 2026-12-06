@@ -165,7 +165,7 @@ fun TasksScreen(
     var sort by rememberSaveable { mutableStateOf(TaskSort.DEFAULT) }
     var ascending by rememberSaveable { mutableStateOf(true) }
     LaunchedEffect(prefs.defaultFilter, prefs.defaultSort, prefs.sortAscending) {
-        TaskFilter.entries.firstOrNull { it.name == prefs.defaultFilter && it != TaskFilter.EMULE }?.let { filter = it }
+        TaskFilter.entries.firstOrNull { it.name == prefs.defaultFilter }?.let { filter = it }
         TaskSort.entries.firstOrNull { it.name == prefs.defaultSort }?.let { sort = it }
         ascending = prefs.sortAscending
     }
@@ -206,6 +206,7 @@ fun TasksScreen(
     }
 
     val visible = state.tasks
+        .withoutHiddenEmule(filter, prefs.showEmuleTasks)
         .filter { task -> task.matches(query) && task.matchesFilter(filter) }
         .sortedFor(sort, ascending)
     val listState = rememberLazyListState()
@@ -413,6 +414,14 @@ fun TasksScreen(
                                         overflowMenu = false
                                     },
                                 )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.tasks_show_emule)) },
+                                    trailingIcon = { CheckMark(prefs.showEmuleTasks) },
+                                    onClick = {
+                                        viewModel.setShowEmuleTasks(!prefs.showEmuleTasks)
+                                        overflowMenu = false
+                                    },
+                                )
                                 HorizontalDivider()
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.task_select)) },
@@ -482,6 +491,7 @@ fun TasksScreen(
                                 FilterRow(
                                     tasks = state.tasks,
                                     current = filter,
+                                    showEmule = prefs.showEmuleTasks,
                                     onFilter = { option ->
                                         filter = option
                                         viewModel.setTaskFilter(option.name)
@@ -674,6 +684,10 @@ private fun DsTask.matchesFilter(filter: TaskFilter): Boolean = when (filter) {
     TaskFilter.EMULE -> type == "emule"
 }
 
+/** Hides eMule tasks unless the user asked for them or selected the eMule filter. */
+internal fun List<DsTask>.withoutHiddenEmule(filter: TaskFilter, showEmule: Boolean): List<DsTask> =
+    if (showEmule || filter == TaskFilter.EMULE) this else filter { it.type != "emule" }
+
 @Composable
 private fun CheckMark(checked: Boolean) {
     if (checked) Icon(Icons.Filled.Check, contentDescription = null)
@@ -683,6 +697,7 @@ private fun CheckMark(checked: Boolean) {
 private fun FilterRow(
     tasks: List<DsTask>,
     current: TaskFilter,
+    showEmule: Boolean,
     onFilter: (TaskFilter) -> Unit,
 ) {
     Row(
@@ -692,10 +707,10 @@ private fun FilterRow(
             .padding(horizontal = 16.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        TaskFilter.entries.filterNot { it == TaskFilter.EMULE }.forEach { option ->
+        TaskFilter.entries.forEach { option ->
             CountFilterChip(
                 label = stringResource(option.label),
-                count = tasks.count { it.matchesFilter(option) },
+                count = tasks.withoutHiddenEmule(option, showEmule).count { it.matchesFilter(option) },
                 selected = option == current,
                 onClick = { onFilter(option) },
             )

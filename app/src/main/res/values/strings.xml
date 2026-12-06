@@ -260,6 +260,7 @@
     <string name="task_pause_all">Pause all</string>
     <string name="task_resume_all">Resume all</string>
     <string name="tasks_slow_mode">Slow mode</string>
+    <string name="tasks_show_emule">Show eMule tasks</string>
     <string name="tasks_clipboard_banner_title">Link in clipboard</string>
     <string name="tasks_clipboard_banner_add">Add</string>
     <string name="tasks_clipboard_banner_dismiss">Dismiss</string>

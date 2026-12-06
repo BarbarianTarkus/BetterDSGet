@@ -86,6 +86,12 @@ class TasksViewModel(
         }
     }
 
+    fun setShowEmuleTasks(show: Boolean) {
+        viewModelScope.launch {
+            preferences?.setShowEmuleTasks(show)
+        }
+    }
+
     fun setTaskSort(sortName: String, ascending: Boolean) {
         viewModelScope.launch {
             preferences?.setTaskSort(sortName, ascending)
