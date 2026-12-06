@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -105,6 +106,11 @@ fun SettingsScreen(
     onThemeModeChange: (ThemeMode) -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
+    val darkTheme = when (preferences.themeMode) {
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+    }
     var settingPin by remember { mutableStateOf(false) }
     var pin by remember { mutableStateOf("") }
     var pickingPollInterval by remember { mutableStateOf(false) }
@@ -258,13 +264,15 @@ fun SettingsScreen(
                         }
                         SectionDivider()
 
-                        SettingsSwitchRow(
-                            icon = Icons.Filled.Settings,
-                            title = stringResource(R.string.settings_oled_mode),
-                            subtitle = stringResource(R.string.settings_oled_desc),
-                            checked = preferences.oledMode,
-                            onCheckedChange = onOledModeChange,
-                        )
+                        if (darkTheme) {
+                            SettingsSwitchRow(
+                                icon = Icons.Filled.Settings,
+                                title = stringResource(R.string.settings_oled_mode),
+                                subtitle = stringResource(R.string.settings_oled_desc),
+                                checked = preferences.oledMode,
+                                onCheckedChange = onOledModeChange,
+                            )
+                        }
                     }
                 }
 
