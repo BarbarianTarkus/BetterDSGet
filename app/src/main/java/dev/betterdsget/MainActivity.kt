@@ -47,7 +47,6 @@ class MainActivity : FragmentActivity() {
             BetterDSGetTheme(
                 darkTheme = darkTheme,
                 oledMode = prefs.oledMode,
-                accent = prefs.themeAccent,
             ) {
                 BetterDSGetRoot(
                     initialTaskId = taskToOpen.value,

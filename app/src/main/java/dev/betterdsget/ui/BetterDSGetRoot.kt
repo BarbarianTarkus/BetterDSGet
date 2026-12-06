@@ -375,9 +375,6 @@ private fun AppNav(
                     onOledModeChange = { enabled ->
                         scope.launch { container.preferences.setOledMode(enabled) }
                     },
-                    onThemeAccentChange = { accent ->
-                        scope.launch { container.preferences.setThemeAccent(accent) }
-                    },
                     onBrowserHomeUrlChange = { url ->
                         scope.launch { container.preferences.setBrowserHomeUrl(url) }
                     },

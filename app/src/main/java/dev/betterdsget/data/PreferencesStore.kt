@@ -30,17 +30,6 @@ enum class ThemeMode {
 }
 
 /**
- * Accent palette options for the app theme.
- */
-enum class ThemeAccent {
-    DYNAMIC,
-    SAGE,
-    LAVENDER,
-    BLUE,
-    AMBER,
-}
-
-/**
  * User-configurable app behavior, notification, and task list preferences.
  */
 data class AppPreferences(
@@ -54,7 +43,6 @@ data class AppPreferences(
     val confirmBeforeDelete: Boolean = true,
     val oledMode: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val themeAccent: ThemeAccent = ThemeAccent.SAGE,
     val browserHomeUrl: String = "",
     val recentFolders: List<String> = emptyList(),
 )
@@ -67,8 +55,6 @@ class PreferencesStore(private val context: Context) {
     val preferences: Flow<AppPreferences> = context.appPreferencesDataStore.data.map { prefs ->
         val intervalName = prefs[POLL_INTERVAL]
         val interval = PollInterval.entries.firstOrNull { it.name == intervalName } ?: PollInterval.FAST_3S
-        val accentName = prefs[THEME_ACCENT]
-        val accent = ThemeAccent.entries.firstOrNull { it.name == accentName } ?: ThemeAccent.SAGE
         val modeName = prefs[THEME_MODE]
         val themeMode = ThemeMode.entries.firstOrNull { it.name == modeName } ?: ThemeMode.SYSTEM
         AppPreferences(
@@ -82,7 +68,6 @@ class PreferencesStore(private val context: Context) {
             confirmBeforeDelete = prefs[CONFIRM_BEFORE_DELETE] ?: true,
             oledMode = prefs[OLED_MODE] ?: false,
             themeMode = themeMode,
-            themeAccent = accent,
             browserHomeUrl = prefs[BROWSER_HOME_URL] ?: "",
             recentFolders = parseRecentFolders(prefs[RECENT_FOLDERS]),
         )
@@ -127,10 +112,6 @@ class PreferencesStore(private val context: Context) {
         context.appPreferencesDataStore.edit { it[THEME_MODE] = mode.name }
     }
 
-    suspend fun setThemeAccent(accent: ThemeAccent) {
-        context.appPreferencesDataStore.edit { it[THEME_ACCENT] = accent.name }
-    }
-
     suspend fun setBrowserHomeUrl(url: String) {
         context.appPreferencesDataStore.edit { it[BROWSER_HOME_URL] = url }
     }
@@ -170,7 +151,6 @@ class PreferencesStore(private val context: Context) {
         val SORT_ASCENDING = booleanPreferencesKey("sort_ascending")
         val CONFIRM_BEFORE_DELETE = booleanPreferencesKey("confirm_before_delete")
         val OLED_MODE = booleanPreferencesKey("oled_mode")
-        val THEME_ACCENT = stringPreferencesKey("theme_accent")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val BROWSER_HOME_URL = stringPreferencesKey("browser_home_url")
         val RECENT_FOLDERS = stringPreferencesKey("recent_folders")

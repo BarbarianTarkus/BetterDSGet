@@ -60,7 +60,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -76,7 +75,6 @@ import dev.betterdsget.data.AppPreferences
 import dev.betterdsget.data.PollInterval
 import dev.betterdsget.data.Profile
 import dev.betterdsget.ui.components.ScreenHeader
-import dev.betterdsget.data.ThemeAccent
 import dev.betterdsget.data.ThemeMode
 import kotlinx.coroutines.launch
 
@@ -100,7 +98,6 @@ fun SettingsScreen(
     onHideFinishedInBadgeChange: (Boolean) -> Unit = {},
     onConfirmBeforeDeleteChange: (Boolean) -> Unit = {},
     onOledModeChange: (Boolean) -> Unit = {},
-    onThemeAccentChange: (ThemeAccent) -> Unit = {},
     onBrowserHomeUrlChange: (String) -> Unit = {},
     onThemeModeChange: (ThemeMode) -> Unit = {},
 ) {
@@ -108,7 +105,6 @@ fun SettingsScreen(
     var settingPin by remember { mutableStateOf(false) }
     var pin by remember { mutableStateOf("") }
     var pickingPollInterval by remember { mutableStateOf(false) }
-    var pickingThemeAccent by remember { mutableStateOf(false) }
     var editingBrowserHome by remember { mutableStateOf(false) }
     var browserHomeDraft by remember { mutableStateOf("") }
 
@@ -254,50 +250,6 @@ fun SettingsScreen(
                                     onClick = { onThemeModeChange(mode) },
                                     label = { Text(stringResource(themeModeLabelRes(mode))) },
                                 )
-                            }
-                        }
-                        SectionDivider()
-                        Text(
-                            text = stringResource(R.string.settings_theme_color),
-                            style = MaterialTheme.typography.titleSmall,
-                            modifier = Modifier.padding(start = 16.dp, top = 14.dp),
-                        )
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            ThemeAccent.entries.forEach { accent ->
-                                val selected = preferences.themeAccent == accent
-                                Column(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .clickable { onThemeAccentChange(accent) }
-                                        .padding(6.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(32.dp)
-                                            .clip(CircleShape)
-                                            .background(accentPreviewColor(accent))
-                                            .then(
-                                                if (selected) {
-                                                    Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
-                                                } else {
-                                                    Modifier
-                                                },
-                                            ),
-                                    )
-                                    Text(
-                                        text = stringResource(themeAccentLabelRes(accent)),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = if (selected) MaterialTheme.colorScheme.primary
-                                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
                             }
                         }
                         SectionDivider()
@@ -515,47 +467,6 @@ fun SettingsScreen(
         )
     }
 
-    if (pickingThemeAccent) {
-        AlertDialog(
-            onDismissRequest = { pickingThemeAccent = false },
-            title = { Text(stringResource(R.string.settings_theme_color)) },
-            text = {
-                Column {
-                    ThemeAccent.entries.forEach { accent ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    onThemeAccentChange(accent)
-                                    pickingThemeAccent = false
-                                }
-                                .padding(vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            RadioButton(
-                                selected = accent == preferences.themeAccent,
-                                onClick = {
-                                    onThemeAccentChange(accent)
-                                    pickingThemeAccent = false
-                                },
-                            )
-                            Text(
-                                text = stringResource(themeAccentLabelRes(accent)),
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { pickingThemeAccent = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            },
-        )
-    }
-
     if (editingBrowserHome) {
         AlertDialog(
             onDismissRequest = { editingBrowserHome = false },
@@ -716,28 +627,10 @@ private fun pollIntervalLabelRes(interval: PollInterval): Int = when (interval) 
 }
 
 @StringRes
-private fun accentPreviewColor(accent: ThemeAccent): Color = when (accent) {
-    ThemeAccent.DYNAMIC -> Color(0xFF2B6A54)
-    ThemeAccent.SAGE -> Color(0xFF2B6A54)
-    ThemeAccent.LAVENDER -> Color(0xFF6750A4)
-    ThemeAccent.BLUE -> Color(0xFF0061A4)
-    ThemeAccent.AMBER -> Color(0xFF855300)
-}
-
-@StringRes
 private fun themeModeLabelRes(mode: ThemeMode): Int = when (mode) {
     ThemeMode.SYSTEM -> R.string.settings_theme_system
     ThemeMode.LIGHT -> R.string.settings_theme_light
     ThemeMode.DARK -> R.string.settings_theme_dark
-}
-
-@StringRes
-private fun themeAccentLabelRes(accent: ThemeAccent): Int = when (accent) {
-    ThemeAccent.DYNAMIC -> R.string.settings_theme_dynamic
-    ThemeAccent.SAGE -> R.string.settings_theme_sage
-    ThemeAccent.LAVENDER -> R.string.settings_theme_lavender
-    ThemeAccent.BLUE -> R.string.settings_theme_blue
-    ThemeAccent.AMBER -> R.string.settings_theme_amber
 }
 
 @Composable

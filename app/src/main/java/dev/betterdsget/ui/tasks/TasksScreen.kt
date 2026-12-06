@@ -108,7 +108,7 @@ import dev.betterdsget.ui.components.StatusPill
 import dev.betterdsget.ui.formatBytes
 import dev.betterdsget.ui.formatSpeed
 import dev.betterdsget.ui.theme.LocalExtendedColors
-import dev.betterdsget.ui.theme.RobotoMono
+import androidx.compose.ui.text.font.FontFamily
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -774,7 +774,7 @@ private fun SummaryCard(
                             Text(
                                 text = download.formatSpeed(),
                                 style = MaterialTheme.typography.headlineMedium.copy(
-                                    fontFamily = RobotoMono,
+                                    fontFamily = FontFamily.Monospace,
                                     fontWeight = FontWeight.SemiBold,
                                 ),
                                 color = MaterialTheme.colorScheme.primary,
@@ -790,7 +790,7 @@ private fun SummaryCard(
                             Text(
                                 text = upload.formatSpeed(),
                                 style = MaterialTheme.typography.headlineMedium.copy(
-                                    fontFamily = RobotoMono,
+                                    fontFamily = FontFamily.Monospace,
                                     fontWeight = FontWeight.SemiBold,
                                 ),
                                 color = MaterialTheme.colorScheme.tertiary,
