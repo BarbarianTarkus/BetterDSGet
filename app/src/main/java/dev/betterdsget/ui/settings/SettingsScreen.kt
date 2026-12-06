@@ -34,12 +34,15 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -238,18 +241,19 @@ fun SettingsScreen(
                             style = MaterialTheme.typography.titleSmall,
                             modifier = Modifier.padding(start = 16.dp, top = 14.dp),
                         )
-                        Row(
+                        SingleChoiceSegmentedButtonRow(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            ThemeMode.entries.forEach { mode ->
-                                FilterChip(
+                            ThemeMode.entries.forEachIndexed { index, mode ->
+                                SegmentedButton(
                                     selected = preferences.themeMode == mode,
                                     onClick = { onThemeModeChange(mode) },
-                                    label = { Text(stringResource(themeModeLabelRes(mode))) },
-                                )
+                                    shape = SegmentedButtonDefaults.itemShape(index, ThemeMode.entries.size),
+                                ) {
+                                    Text(stringResource(themeModeLabelRes(mode)))
+                                }
                             }
                         }
                         SectionDivider()

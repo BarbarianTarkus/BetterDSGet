@@ -57,9 +57,10 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -103,6 +104,7 @@ import dev.betterdsget.R
 import dev.betterdsget.data.PollInterval
 import dev.betterdsget.dsm.api.DsTask
 import dev.betterdsget.ui.components.CountFilterChip
+import dev.betterdsget.ui.components.ExpressiveCard
 import dev.betterdsget.ui.components.ExpressiveTextField
 import dev.betterdsget.ui.components.StatusPill
 import dev.betterdsget.ui.formatBytes
@@ -729,13 +731,8 @@ private fun SummaryCard(
     val canPause = tasks.any { it.canPause() }
     val canResume = tasks.any { it.canResume() }
     var expanded by rememberSaveable { mutableStateOf(false) }
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+    ExpressiveCard(
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
         onClick = { expanded = !expanded },
     ) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
@@ -1061,15 +1058,22 @@ private fun SelectionActions(
     onResume: (List<DsTask>) -> Unit,
     onDelete: () -> Unit,
 ) {
-    Surface(tonalElevation = 3.dp, shadowElevation = 3.dp) {
+    HorizontalFloatingToolbar(
+        expanded = true,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+    ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 4.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Spacer(Modifier.weight(1f))
+            Text(
+                text = stringResource(R.string.task_selected, count),
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.weight(1f),
+            )
             PauseIconButton(
                 onClick = { onPause(chosen) },
                 enabled = chosen.any { it.canPause() },
@@ -1292,15 +1296,11 @@ private fun TaskCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    LinearProgressIndicator(
+                    LinearWavyProgressIndicator(
                         progress = { task.progress!! },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(6.dp)
-                            .clip(RoundedCornerShape(3.dp)),
+                        modifier = Modifier.weight(1f),
                         color = stateColor,
                         trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        strokeCap = StrokeCap.Round,
                     )
                     if (!selecting) {
                         TaskActionIconButton(
