@@ -315,9 +315,16 @@
     <string name="rss_items_count">%1$d items</string>
     <string name="rss_item_search_hint">Filter items…</string>
     <string name="rss_filter_ready">Ready</string>
-    <string name="browser_intercepted">Magnet link intercepted</string>
+    <string name="browser_intercept_magnet">Magnet link intercepted</string>
+    <string name="browser_intercept_direct">Direct link intercepted</string>
+    <string name="browser_meta_magnet">Magnet URI</string>
+    <string name="browser_meta_direct">Direct download</string>
     <string name="browser_add_task">Add task</string>
     <string name="browser_dismiss">Dismiss</string>
+    <string name="browser_home">Home</string>
+    <string name="browser_remove_bookmark">Remove bookmark</string>
+    <string name="browser_set_home">Set as home</string>
+    <string name="browser_home_saved">Home saved</string>
     <string name="action_expand">Expand</string>
     <string name="action_collapse">Collapse</string>
 </resources>

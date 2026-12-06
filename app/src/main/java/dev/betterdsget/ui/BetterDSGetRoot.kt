@@ -186,7 +186,7 @@ private fun AppNav(
         }
     }
     val browser = remember {
-        BrowserState(context) { link -> backStack.add(CreateTaskKey(link)) }
+        BrowserState(context)
     }
     val snackbarHostState = remember { SnackbarHostState() }
     val quickAdd: (String) -> Unit = { link ->
@@ -449,6 +449,8 @@ private fun AppNav(
                 BrowserScreen(
                     browser = browser,
                     bookmarks = container.bookmarks,
+                    homeUrl = prefs.browserHomeUrl,
+                    onSetHome = { url -> scope.launch { container.preferences.setBrowserHomeUrl(url) } },
                     onAdd = { link -> backStack.add(CreateTaskKey(link)) },
                     onSettingsClick = { backStack.add(SettingsKey) },
                 )

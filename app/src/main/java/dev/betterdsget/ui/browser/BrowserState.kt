@@ -45,7 +45,7 @@ internal fun isDownloadLink(url: String): Boolean {
  * tabs or coming back from the new-task screen keeps the page and its history.
  */
 @SuppressLint("SetJavaScriptEnabled")
-class BrowserState(context: Context, private val onDownload: (String) -> Unit) {
+class BrowserState(context: Context) {
 
     var address by mutableStateOf("")
     var url by mutableStateOf<String?>(null)
@@ -63,7 +63,6 @@ class BrowserState(context: Context, private val onDownload: (String) -> Unit) {
                 val target = request.url.toString()
                 if (isDownloadLink(target)) {
                     interceptedUrl = target
-                    onDownload(target)
                     return true
                 }
                 return false

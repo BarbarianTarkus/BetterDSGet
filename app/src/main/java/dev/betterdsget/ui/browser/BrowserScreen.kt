@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.webkit.WebView
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,9 +17,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -26,29 +29,28 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.rounded.Bookmarks
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Public
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -58,9 +60,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -72,7 +76,6 @@ import androidx.navigation3.runtime.NavKey
 import dev.betterdsget.R
 import dev.betterdsget.data.Bookmark
 import dev.betterdsget.data.BookmarkStore
-import dev.betterdsget.ui.theme.tabular
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
@@ -84,16 +87,18 @@ data object BrowserKey : NavKey
 fun BrowserScreen(
     browser: BrowserState,
     bookmarks: BookmarkStore,
+    homeUrl: String = "",
+    onSetHome: (String) -> Unit = {},
     onAdd: ((String) -> Unit)? = null,
     onSettingsClick: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
     val savedBookmarks by bookmarks.bookmarks.collectAsStateWithLifecycle(emptyList())
     val webView = browser.webView
     var showBookmarks by remember { mutableStateOf(false) }
     var longPressedUrl by remember { mutableStateOf<String?>(null) }
     val isBookmarked = browser.url != null && savedBookmarks.any { it.url == browser.url }
+    val urlStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
 
     BackHandler(enabled = browser.canGoBack) { webView.goBack() }
 
@@ -124,46 +129,46 @@ fun BrowserScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surface)
-                    .padding(top = 8.dp),
+                    .padding(top = 12.dp),
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                        .padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    IconButton(onClick = { webView.goBack() }, enabled = browser.canGoBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.back),
-                        )
-                    }
-                    IconButton(onClick = { webView.goForward() }, enabled = browser.canGoForward) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = null,
-                        )
-                    }
+                    BrowserCircleButton(
+                        icon = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.back),
+                        enabled = browser.canGoBack,
+                        onClick = { webView.goBack() },
+                    )
+                    BrowserCircleButton(
+                        icon = Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = null,
+                        enabled = browser.canGoForward,
+                        onClick = { webView.goForward() },
+                    )
                     Surface(
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 44.dp),
-                        shape = RoundedCornerShape(22.dp),
+                            .heightIn(min = 40.dp),
+                        shape = CircleShape,
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(start = 12.dp, end = 4.dp),
+                                .padding(start = 12.dp, end = 2.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             if (browser.url?.startsWith("https") == true) {
                                 Icon(
                                     imageVector = Icons.Rounded.Lock,
                                     contentDescription = null,
-                                    modifier = Modifier.size(14.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(16.dp),
+                                    tint = MaterialTheme.colorScheme.primary,
                                 )
                             }
                             Box(
@@ -175,7 +180,7 @@ fun BrowserScreen(
                                 if (browser.address.isEmpty()) {
                                     Text(
                                         text = stringResource(R.string.browser_address_hint),
-                                        style = MaterialTheme.typography.bodySmall,
+                                        style = urlStyle,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
@@ -186,9 +191,7 @@ fun BrowserScreen(
                                     onValueChange = { browser.address = it },
                                     modifier = Modifier.fillMaxWidth(),
                                     singleLine = true,
-                                    textStyle = MaterialTheme.typography.bodySmall.copy(
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                    ),
+                                    textStyle = urlStyle.copy(color = MaterialTheme.colorScheme.onSurface),
                                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                                     keyboardOptions = KeyboardOptions(
                                         keyboardType = KeyboardType.Uri,
@@ -201,7 +204,7 @@ fun BrowserScreen(
                                 )
                             }
                             if (browser.url != null) {
-                                IconButton(onClick = { webView.reload() }, modifier = Modifier.size(30.dp)) {
+                                IconButton(onClick = { webView.reload() }, modifier = Modifier.size(32.dp)) {
                                     Icon(
                                         imageVector = Icons.Filled.Refresh,
                                         contentDescription = stringResource(R.string.refresh),
@@ -210,74 +213,125 @@ fun BrowserScreen(
                                     )
                                 }
                             }
-                            IconButton(
-                                onClick = {
-                                    val current = browser.url ?: return@IconButton
-                                    scope.launch {
-                                        bookmarks.add(Bookmark(browser.title.ifBlank { current }, current))
+                        }
+                    }
+                    BrowserCircleButton(
+                        icon = if (isBookmarked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                        contentDescription = stringResource(
+                            if (isBookmarked) R.string.browser_remove_bookmark else R.string.browser_add_bookmark,
+                        ),
+                        enabled = browser.url != null,
+                        containerColor = if (isBookmarked) {
+                            MaterialTheme.colorScheme.secondaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainer
+                        },
+                        contentColor = if (isBookmarked) {
+                            MaterialTheme.colorScheme.onSecondaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                        onClick = {
+                            browser.url?.let { current ->
+                                scope.launch {
+                                    if (isBookmarked) {
+                                        bookmarks.remove(current)
+                                    } else {
+                                        bookmarks.add(
+                                            Bookmark(browser.title.ifBlank { current }, current),
+                                        )
                                     }
-                                },
-                                enabled = browser.url != null,
-                                modifier = Modifier.size(30.dp),
-                            ) {
+                                }
+                            }
+                        },
+                    )
+                    BrowserCircleButton(
+                        icon = Icons.Rounded.Home,
+                        contentDescription = stringResource(R.string.browser_home),
+                        onClick = {
+                            if (homeUrl.isBlank()) onSettingsClick() else browser.go(homeUrl)
+                        },
+                    )
+                }
+                if (savedBookmarks.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Surface(
+                            onClick = { showBookmarks = true },
+                            modifier = Modifier
+                                .padding(start = 16.dp)
+                                .size(32.dp),
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    imageVector = if (isBookmarked) Icons.Filled.Star else Icons.Filled.Star,
-                                    contentDescription = stringResource(R.string.browser_add_bookmark),
-                                    modifier = Modifier.size(16.dp),
-                                    tint = if (isBookmarked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    imageVector = Icons.Rounded.Bookmarks,
+                                    contentDescription = stringResource(R.string.browser_bookmarks),
+                                    modifier = Modifier.size(18.dp),
                                 )
                             }
                         }
-                    }
-                    IconButton(onClick = { showBookmarks = true }) {
-                        BadgedBox(
-                            badge = {
-                                Badge(
-                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                ) {
-                                    Text(
-                                        text = "${savedBookmarks.size}",
-                                        style = MaterialTheme.typography.labelSmall.tabular(),
-                                    )
-                                }
-                            },
+                        LazyRow(
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(start = 8.dp, end = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Icon(
-                                imageVector = Icons.Filled.Star,
-                                contentDescription = stringResource(R.string.browser_bookmarks),
-                                modifier = Modifier.size(18.dp),
-                            )
+                            items(savedBookmarks, key = { it.url }) { bookmark ->
+                                val active = bookmark.url == browser.url
+                                Surface(
+                                    onClick = { browser.go(bookmark.url) },
+                                    shape = CircleShape,
+                                    color = if (active) {
+                                        MaterialTheme.colorScheme.secondaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceContainerLowest
+                                    },
+                                    contentColor = if (active) {
+                                        MaterialTheme.colorScheme.onSecondaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                    border = if (active) {
+                                        null
+                                    } else {
+                                        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                                    },
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        if (active) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Bookmarks,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(14.dp),
+                                            )
+                                        }
+                                        Text(
+                                            text = bookmark.title,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.widthIn(max = 200.dp),
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
-                    IconButton(onClick = onSettingsClick) {
-                        Icon(
-                            imageVector = Icons.Rounded.AccountCircle,
-                            contentDescription = stringResource(R.string.nav_settings),
-                            modifier = Modifier.size(26.dp),
-                        )
-                    }
                 }
-                if (savedBookmarks.isNotEmpty()) {
-                    LazyRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        items(savedBookmarks.take(8), key = { it.url }) { bookmark ->
-                            AssistChip(
-                                onClick = { browser.go(bookmark.url) },
-                                label = {
-                                    Text(
-                                        text = bookmark.title,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                },
-                            )
-                        }
-                    }
-                }
+                HorizontalDivider(
+                    modifier = Modifier.padding(top = 10.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                )
             }
         },
     ) { inner ->
@@ -309,40 +363,107 @@ fun BrowserScreen(
                 }
             }
             browser.interceptedUrl?.let { link ->
+                var homeSaved by remember(link) { mutableStateOf(false) }
                 Surface(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .padding(12.dp),
-                    shape = RoundedCornerShape(24.dp),
+                        .padding(16.dp),
+                    shape = RoundedCornerShape(20.dp),
                     color = MaterialTheme.colorScheme.primaryContainer,
-                    tonalElevation = 3.dp,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    shadowElevation = 6.dp,
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Text(
-                            text = stringResource(R.string.browser_intercepted),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                        Text(
-                            text = link,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.Top,
+                        ) {
+                            Surface(
+                                modifier = Modifier.size(36.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                                contentColor = MaterialTheme.colorScheme.primary,
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Download,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
+                            }
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(
+                                        if (link.startsWith("magnet:", ignoreCase = true)) {
+                                            R.string.browser_intercept_magnet
+                                        } else {
+                                            R.string.browser_intercept_direct
+                                        },
+                                    ),
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                                Text(
+                                    text = link,
+                                    style = urlStyle,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = stringResource(
+                                        if (link.startsWith("magnet:", ignoreCase = true)) {
+                                            R.string.browser_meta_magnet
+                                        } else {
+                                            R.string.browser_meta_direct
+                                        },
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                            IconButton(
+                                onClick = { browser.interceptedUrl = null },
+                                modifier = Modifier.size(32.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Close,
+                                    contentDescription = stringResource(R.string.browser_dismiss),
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (onAdd != null) {
-                                FilledTonalButton(onClick = {
+                                Button(onClick = {
                                     browser.interceptedUrl = null
                                     onAdd(link)
                                 }) { Text(stringResource(R.string.browser_add_task)) }
                             }
-                            TextButton(onClick = { browser.interceptedUrl = null }) {
-                                Text(stringResource(R.string.browser_dismiss))
+                            FilledTonalButton(
+                                onClick = {
+                                    onSetHome(browser.address)
+                                    homeSaved = true
+                                },
+                                enabled = browser.address.isNotBlank(),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Home,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Text(
+                                    text = stringResource(
+                                        if (homeSaved) R.string.browser_home_saved else R.string.browser_set_home,
+                                    ),
+                                    modifier = Modifier.padding(start = 8.dp),
+                                )
                             }
                         }
                     }
@@ -437,5 +558,35 @@ fun BrowserScreen(
                 }
             },
         )
+    }
+}
+
+@Composable
+private fun BrowserCircleButton(
+    icon: ImageVector,
+    contentDescription: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    contentColor: Color = MaterialTheme.colorScheme.onSurface,
+    size: Int = 36,
+    iconSize: Int = 18,
+) {
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.size(size.dp),
+        shape = CircleShape,
+        color = containerColor,
+        contentColor = contentColor,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                modifier = Modifier.size(iconSize.dp),
+            )
+        }
     }
 }
