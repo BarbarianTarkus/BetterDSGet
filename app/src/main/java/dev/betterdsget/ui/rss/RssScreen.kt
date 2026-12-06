@@ -43,7 +43,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -177,7 +176,6 @@ fun RssScreen(
                     onFeedChange = viewModel::selectFilterFeed,
                     onEdit = { editing = it },
                     onDelete = { pendingFilterRemove = it },
-                    onToggle = viewModel::setFilterEnabled,
                 )
             }
         }
@@ -333,7 +331,6 @@ private fun FiltersTab(
     onFeedChange: (Int) -> Unit,
     onEdit: (RssFilter) -> Unit,
     onDelete: (RssFilter) -> Unit,
-    onToggle: (RssFilter, Boolean) -> Unit,
 ) {
     if (state.feeds.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -383,7 +380,6 @@ private fun FiltersTab(
                             busy = state.filterBusy,
                             onClick = { onEdit(filter) },
                             onDelete = { onDelete(filter) },
-                            onToggle = { enabled -> onToggle(filter, enabled) },
                         )
                     }
                 }
@@ -457,7 +453,6 @@ private fun FilterRow(
     busy: Boolean,
     onClick: () -> Unit,
     onDelete: () -> Unit,
-    onToggle: (Boolean) -> Unit,
 ) {
     val matchLabel = stringResource(R.string.rss_filter_match)
     val notMatchLabel = stringResource(R.string.rss_filter_not_match)
@@ -502,11 +497,6 @@ private fun FilterRow(
                     )
                 }
             }
-            Switch(
-                checked = filter.enable,
-                onCheckedChange = onToggle,
-                enabled = !busy,
-            )
             IconButton(onClick = onDelete, enabled = !busy) {
                 Icon(
                     imageVector = Icons.Filled.Delete,

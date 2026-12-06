@@ -25,7 +25,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -188,7 +187,6 @@ fun RssFeedConfigScreen(
                         busy = busy,
                         onEdit = { editing = filter },
                         onDelete = { pendingRemove = filter },
-                        onToggle = { viewModel.setFilterEnabled(filter, it) },
                     )
                 }
             }
@@ -250,7 +248,6 @@ private fun FilterConfigCard(
     busy: Boolean,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
-    onToggle: (Boolean) -> Unit,
 ) {
     ExpressiveCard(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -264,7 +261,6 @@ private fun FilterConfigCard(
                     )
                     if (!filter.enable) StatusPill(stringResource(R.string.rss_filter_disabled))
                 }
-                Switch(checked = filter.enable, onCheckedChange = onToggle, enabled = !busy)
             }
             if (filter.match.isNotBlank()) {
                 Text(
