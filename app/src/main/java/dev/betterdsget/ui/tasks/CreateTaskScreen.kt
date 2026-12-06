@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -63,6 +64,7 @@ import androidx.navigation3.runtime.NavKey
 import dev.betterdsget.R
 import dev.betterdsget.data.NotSignedInException
 import dev.betterdsget.dsm.DsmException
+import dev.betterdsget.ui.components.NasChip
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -83,6 +85,7 @@ fun CreateTaskScreen(
     initialLink: String? = null,
     initialFile: PendingUpload? = null,
     onDone: () -> Unit,
+    nasName: String = "",
 ) {
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
@@ -148,17 +151,25 @@ fun CreateTaskScreen(
     Scaffold(
         contentWindowInsets = WindowInsets(0),
         topBar = {
-            TopAppBar(
-                windowInsets = WindowInsets(0),
-                title = { Text(stringResource(R.string.task_new)) },
-                navigationIcon = {
-                    IconButton(onClick = onDone) {
-                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cancel))
-                    }
-                },
-            )
-        },
-        bottomBar = {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(start = 8.dp, end = 16.dp, top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                IconButton(onClick = onDone) {
+                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cancel))
+                }
+                Text(
+                    text = stringResource(R.string.task_new),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.headlineSmall,
+                )
+                NasChip(name = nasName.ifBlank { stringResource(R.string.nas_fallback) })
+            }
+        },        bottomBar = {
             Surface(color = MaterialTheme.colorScheme.surface) {
                 Column {
                     HorizontalDivider(
@@ -288,8 +299,8 @@ fun CreateTaskScreen(
                 }
             } else {
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(
@@ -315,8 +326,8 @@ fun CreateTaskScreen(
             }
 
             Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(

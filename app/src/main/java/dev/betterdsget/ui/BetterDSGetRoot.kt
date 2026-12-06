@@ -56,6 +56,8 @@ import dev.betterdsget.ui.browser.BrowserState
 import dev.betterdsget.ui.lock.LockScreen
 import dev.betterdsget.ui.login.LoginKey
 import dev.betterdsget.ui.login.LoginScreen
+import dev.betterdsget.ui.rss.RssFeedConfigKey
+import dev.betterdsget.ui.rss.RssFeedConfigScreen
 import dev.betterdsget.ui.rss.RssItemsKey
 import dev.betterdsget.ui.rss.RssItemsScreen
 import dev.betterdsget.ui.rss.RssItemsViewModel
@@ -200,6 +202,13 @@ private fun AppNav(
 
     val tab = backStack.lastOrNull()
     val isTab = tabs.any { it.key == tab }
+    val isDetailChrome = tab is TaskDetailKey || tab is RssItemsKey || tab is RssFeedConfigKey
+    val showChrome = isTab || isDetailChrome
+    val selectedTab: NavKey? = when (tab) {
+        is TaskDetailKey -> TasksKey
+        is RssItemsKey, is RssFeedConfigKey -> RssKey
+        else -> tab
+    }
 
     LaunchedEffect(tab, prefs.browserHomeUrl) {
         if (tab == BrowserKey && browser.url == null && prefs.browserHomeUrl.isNotBlank()) {
@@ -208,13 +217,13 @@ private fun AppNav(
     }
 
     BoxWithConstraints {
-        val useRail = maxWidth >= 600.dp && (isTab || tab is TaskDetailKey)
+        val useRail = maxWidth >= 600.dp && showChrome
         Row(Modifier.fillMaxSize()) {
             if (useRail) {
                 NavigationRail {
                     tabs.forEach { item ->
                         NavigationRailItem(
-                            selected = tab == item.key,
+                            selected = selectedTab == item.key,
                             onClick = { backStack.jumpTo(item.key) },
                             icon = { NavItemIcon(item = item, downloadsBadgeCount = downloadsBadgeCount) },
                             label = {
@@ -233,11 +242,11 @@ private fun AppNav(
                 modifier = Modifier.weight(1f),
                 snackbarHost = { SnackbarHost(snackbarHostState) },
                 bottomBar = {
-                    if (!useRail && isTab) {
+                    if (!useRail && showChrome) {
                         NavigationBar {
                             tabs.forEach { item ->
                                 NavigationBarItem(
-                                    selected = tab == item.key,
+                                    selected = selectedTab == item.key,
                                     onClick = { backStack.jumpTo(item.key) },
                                     icon = { NavItemIcon(item = item, downloadsBadgeCount = downloadsBadgeCount) },
                                     label = {
@@ -279,6 +288,7 @@ private fun AppNav(
                     onTaskClick = { taskId -> backStack.add(TaskDetailKey(taskId)) },
                     onSettingsClick = { backStack.add(SettingsKey) },
                     onCreateClick = { backStack.add(CreateTaskKey()) },
+                    nasName = profile?.address.orEmpty(),
                     onSignedOut = {
                         backStack.clear()
                         backStack.add(LoginKey)
@@ -311,6 +321,7 @@ private fun AppNav(
                     viewModel = tasksViewModel,
                     initialLink = key.link,
                     initialFile = if (key.link == null) pendingUpload.value else null,
+                    nasName = profile?.address.orEmpty(),
                     onDone = {
                         pendingUpload.value = null
                         backStack.removeLastOrNull()
@@ -372,6 +383,10 @@ private fun AppNav(
                     onBrowserHomeUrlChange = { url ->
                         scope.launch { container.preferences.setBrowserHomeUrl(url) }
                     },
+                    onThemeModeChange = { mode ->
+                        scope.launch { container.preferences.setThemeMode(mode) }
+                    },
+                    onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
                 )
             }
 
@@ -379,10 +394,22 @@ private fun AppNav(
                 RssScreen(
                     viewModel = rssViewModel,
                     onFeedClick = { feed -> backStack.add(RssItemsKey(feed.id.toString(), feed.title)) },
+                    onFeedConfigClick = { feed -> backStack.add(RssFeedConfigKey(feed.id.toString(), feed.title)) },
+                    nasName = profile?.address.orEmpty(),
+                    onSettingsClick = { backStack.add(SettingsKey) },
                     onSignedOut = {
                         backStack.clear()
                         backStack.add(LoginKey)
                     },
+                )
+            }
+
+            entry<RssFeedConfigKey> { key ->
+                RssFeedConfigScreen(
+                    viewModel = rssViewModel,
+                    feedId = key.feedId,
+                    title = key.title,
+                    onBack = { backStack.removeLastOrNull() },
                 )
             }
 
@@ -400,6 +427,7 @@ private fun AppNav(
                         backStack.add(LoginKey)
                     },
                     onQuickAdd = quickAdd,
+                    onConfigClick = { backStack.add(RssFeedConfigKey(key.feedId, key.title)) },
                 )
             }
 
@@ -407,11 +435,13 @@ private fun AppNav(
                 BtSearchScreen(
                     viewModel = btViewModel,
                     onAdd = { link -> backStack.add(CreateTaskKey(link)) },
+                    onSettingsClick = { backStack.add(SettingsKey) },
                     onSignedOut = {
                         backStack.clear()
                         backStack.add(LoginKey)
                     },
                     onQuickAdd = quickAdd,
+                    nasName = profile?.address.orEmpty(),
                 )
             }
 
@@ -420,6 +450,7 @@ private fun AppNav(
                     browser = browser,
                     bookmarks = container.bookmarks,
                     onAdd = { link -> backStack.add(CreateTaskKey(link)) },
+                    onSettingsClick = { backStack.add(SettingsKey) },
                 )
             }
         },
@@ -469,7 +500,6 @@ private val tabs = listOf(
     TabDestination(BtSearchKey, R.drawable.ic_nav_search, R.string.nav_bt),
     TabDestination(RssKey, R.drawable.ic_nav_rss, R.string.nav_rss),
     TabDestination(BrowserKey, R.drawable.ic_nav_browser, R.string.nav_browser),
-    TabDestination(SettingsKey, R.drawable.ic_nav_settings, R.string.nav_settings),
 )
 
 /** Shows one tab, dropping the previous tab's detail screens. */

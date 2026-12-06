@@ -6,11 +6,14 @@ import android.os.Bundle
 import android.provider.OpenableColumns
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.betterdsget.data.AppPreferences
+import dev.betterdsget.data.ThemeMode
 import dev.betterdsget.ui.BetterDSGetRoot
 import dev.betterdsget.ui.tasks.PendingUpload
 import dev.betterdsget.ui.theme.BetterDSGetTheme
@@ -36,7 +39,13 @@ class MainActivity : FragmentActivity() {
         setContent {
             val prefs by (application as BetterDSGetApplication).container.preferences.preferences
                 .collectAsStateWithLifecycle(initialValue = AppPreferences())
+            val darkTheme = when (prefs.themeMode) {
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+            }
             BetterDSGetTheme(
+                darkTheme = darkTheme,
                 oledMode = prefs.oledMode,
                 accent = prefs.themeAccent,
             ) {

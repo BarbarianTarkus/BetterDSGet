@@ -82,6 +82,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.betterdsget.R
+import dev.betterdsget.ui.components.ScreenHeader
 import dev.betterdsget.dsm.api.DsTask
 import dev.betterdsget.dsm.api.TaskFile
 import dev.betterdsget.dsm.api.TaskPeer
@@ -139,17 +140,9 @@ fun TaskDetailScreen(
         contentWindowInsets = WindowInsets(0),
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
-            TopAppBar(
-                windowInsets = WindowInsets(0),
-                title = { Text(stringResource(R.string.task_detail_title)) },
-                navigationIcon = {
-                    IconButton(onClick = { backDispatcher?.onBackPressed() }) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.back),
-                        )
-                    }
-                },
+            ScreenHeader(
+                title = stringResource(R.string.task_detail_title),
+                onBack = { backDispatcher?.onBackPressed() },
                 actions = {
                     IconButton(
                         onClick = {
@@ -157,69 +150,54 @@ fun TaskDetailScreen(
                             viewModel.loadDetail(taskId) { detail = it }
                         },
                     ) {
+                        Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.refresh))
+                    }
+                    IconButton(onClick = { task?.let(requestDelete) }, enabled = task != null) {
                         Icon(
-                            imageVector = Icons.Filled.Refresh,
-                            contentDescription = stringResource(R.string.refresh),
+                            imageVector = Icons.Filled.Delete,
+                            contentDescription = stringResource(R.string.task_delete),
+                            tint = MaterialTheme.colorScheme.error,
                         )
                     }
                     IconButton(onClick = { menuOpen = true }) {
-                        Icon(
-                            imageVector = Icons.Filled.MoreVert,
-                            contentDescription = stringResource(R.string.more_options),
-                        )
+                        Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more_options))
                     }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         if (task != null && (task.canPause() || task.canResume())) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.task_finish_now)) },
-                                onClick = {
-                                    menuOpen = false
-                                    viewModel.finishNow(task)
-                                },
+                                onClick = { menuOpen = false; viewModel.finishNow(task) },
                             )
                         }
                         if (task != null && task.status == "captcha_needed") {
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.captcha_title)) },
-                                onClick = {
-                                    menuOpen = false
-                                    pendingCaptcha = true
-                                },
+                                onClick = { menuOpen = false; pendingCaptcha = true },
                             )
                         }
                         val source = task?.additional?.detail?.uri.orEmpty()
                         if (source.startsWith("http://") || source.startsWith("https://")) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.task_open_link)) },
-                                onClick = {
-                                    menuOpen = false
-                                    onOpenLink(source)
-                                },
+                                onClick = { menuOpen = false; onOpenLink(source) },
                             )
                         }
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.task_change_destination)) },
                             enabled = task != null,
-                            onClick = {
-                                menuOpen = false
-                                pendingDestination = true
-                            },
+                            onClick = { menuOpen = false; pendingDestination = true },
                         )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.task_delete)) },
                             leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null) },
                             enabled = task != null,
-                            onClick = {
-                                menuOpen = false
-                                task?.let(requestDelete)
-                            },
+                            onClick = { menuOpen = false; task?.let(requestDelete) },
                         )
                     }
                 },
             )
         },
-    ) { innerPadding ->
-        if (task == null) {
+    ) { innerPadding ->        if (task == null) {
             Box(Modifier.fillMaxSize().padding(innerPadding)) {
                 TaskDetailPlaceholder()
             }
@@ -485,6 +463,13 @@ private fun HeroHeader(task: DsTask) {
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            if (task.downloaded > 0) {
+                Text(
+                    text = "Ratio %.2f".format(task.uploaded.toDouble() / task.downloaded),
+                    style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
@@ -506,8 +491,8 @@ private fun ProgressBlock(task: DsTask) {
     }
 
     Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(

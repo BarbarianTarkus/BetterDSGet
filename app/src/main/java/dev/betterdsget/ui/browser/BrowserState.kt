@@ -50,6 +50,7 @@ class BrowserState(context: Context, private val onDownload: (String) -> Unit) {
     var address by mutableStateOf("")
     var url by mutableStateOf<String?>(null)
     var title by mutableStateOf("")
+    var interceptedUrl by mutableStateOf<String?>(null)
     var canGoBack by mutableStateOf(false)
     var canGoForward by mutableStateOf(false)
 
@@ -60,6 +61,7 @@ class BrowserState(context: Context, private val onDownload: (String) -> Unit) {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val target = request.url.toString()
                 if (isDownloadLink(target)) {
+                    interceptedUrl = target
                     onDownload(target)
                     return true
                 }

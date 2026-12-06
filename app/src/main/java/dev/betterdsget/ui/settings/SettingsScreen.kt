@@ -1,6 +1,7 @@
 package dev.betterdsget.ui.settings
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,6 +39,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -48,7 +51,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,6 +60,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -72,7 +75,9 @@ import dev.betterdsget.data.AppLockStore
 import dev.betterdsget.data.AppPreferences
 import dev.betterdsget.data.PollInterval
 import dev.betterdsget.data.Profile
+import dev.betterdsget.ui.components.ScreenHeader
 import dev.betterdsget.data.ThemeAccent
+import dev.betterdsget.data.ThemeMode
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -97,6 +102,8 @@ fun SettingsScreen(
     onOledModeChange: (Boolean) -> Unit = {},
     onThemeAccentChange: (ThemeAccent) -> Unit = {},
     onBrowserHomeUrlChange: (String) -> Unit = {},
+    onThemeModeChange: (ThemeMode) -> Unit = {},
+    onBack: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     var settingPin by remember { mutableStateOf(false) }
@@ -107,7 +114,21 @@ fun SettingsScreen(
     var browserHomeDraft by remember { mutableStateOf("") }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.nav_settings)) }) },
+        topBar = {
+            ScreenHeader(
+                title = stringResource(R.string.nav_settings),
+                onBack = onBack,
+                actions = {
+                    if (profile != null) {
+                        TextButton(onClick = onAddProfile) {
+                            Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(stringResource(R.string.settings_add_profile))
+                        }
+                    }
+                },
+            )
+        },
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -229,13 +250,69 @@ fun SettingsScreen(
                 // 3. Appearance
                 SettingsSection(title = stringResource(R.string.settings_appearance).uppercase()) {
                     SettingsCard {
-                        SettingsNavRow(
-                            icon = Icons.Filled.Star,
-                            title = stringResource(R.string.settings_theme_color),
-                            subtitle = stringResource(themeAccentLabelRes(preferences.themeAccent)),
-                            onClick = { pickingThemeAccent = true },
+                        Text(
+                            text = stringResource(R.string.settings_theme_mode),
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.padding(start = 16.dp, top = 14.dp),
                         )
-
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            ThemeMode.entries.forEach { mode ->
+                                FilterChip(
+                                    selected = preferences.themeMode == mode,
+                                    onClick = { onThemeModeChange(mode) },
+                                    label = { Text(stringResource(themeModeLabelRes(mode))) },
+                                )
+                            }
+                        }
+                        SectionDivider()
+                        Text(
+                            text = stringResource(R.string.settings_theme_color),
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.padding(start = 16.dp, top = 14.dp),
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            ThemeAccent.entries.forEach { accent ->
+                                val selected = preferences.themeAccent == accent
+                                Column(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .clickable { onThemeAccentChange(accent) }
+                                        .padding(6.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(32.dp)
+                                            .clip(CircleShape)
+                                            .background(accentPreviewColor(accent))
+                                            .then(
+                                                if (selected) {
+                                                    Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+                                                } else {
+                                                    Modifier
+                                                },
+                                            ),
+                                    )
+                                    Text(
+                                        text = stringResource(themeAccentLabelRes(accent)),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (selected) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
                         SectionDivider()
 
                         SettingsSwitchRow(
@@ -649,6 +726,22 @@ private fun pollIntervalLabelRes(interval: PollInterval): Int = when (interval) 
     PollInterval.NORMAL_5S -> R.string.settings_poll_5s
     PollInterval.SLOW_15S -> R.string.settings_poll_15s
     PollInterval.MANUAL -> R.string.settings_poll_manual
+}
+
+@StringRes
+private fun accentPreviewColor(accent: ThemeAccent): Color = when (accent) {
+    ThemeAccent.DYNAMIC -> Color(0xFF2B6A54)
+    ThemeAccent.SAGE -> Color(0xFF2B6A54)
+    ThemeAccent.LAVENDER -> Color(0xFF6750A4)
+    ThemeAccent.BLUE -> Color(0xFF0061A4)
+    ThemeAccent.AMBER -> Color(0xFF855300)
+}
+
+@StringRes
+private fun themeModeLabelRes(mode: ThemeMode): Int = when (mode) {
+    ThemeMode.SYSTEM -> R.string.settings_theme_system
+    ThemeMode.LIGHT -> R.string.settings_theme_light
+    ThemeMode.DARK -> R.string.settings_theme_dark
 }
 
 @StringRes

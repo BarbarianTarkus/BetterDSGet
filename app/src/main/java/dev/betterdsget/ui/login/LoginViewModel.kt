@@ -72,6 +72,39 @@ class LoginViewModel(
 
     fun edit(block: (LoginUiState) -> LoginUiState) = _state.update(block)
 
+    fun selectProfile(profile: Profile) {
+        saved = profile
+        _state.update {
+            it.copy(
+                address = profile.address,
+                secure = profile.secure,
+                account = profile.account,
+                password = profile.password.orEmpty(),
+                rememberPassword = profile.password != null,
+                otp = "",
+                otpRequired = false,
+                error = null,
+                errorCode = null,
+                done = false,
+            )
+        }
+    }
+
+    fun startNewProfile() {
+        saved = null
+        _state.update {
+            it.copy(
+                address = "",
+                account = "",
+                password = "",
+                otp = "",
+                otpRequired = false,
+                error = null,
+                errorCode = null,
+            )
+        }
+    }
+
     fun submit() {
         val current = _state.value
         if (!current.canSubmit) return

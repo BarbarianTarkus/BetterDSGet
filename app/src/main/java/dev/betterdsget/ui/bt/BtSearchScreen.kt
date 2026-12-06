@@ -1,5 +1,6 @@
 package dev.betterdsget.ui.bt
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,8 +27,10 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -59,6 +62,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import dev.betterdsget.R
+import dev.betterdsget.ui.components.NasChip
+import dev.betterdsget.ui.components.StatusPill
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -69,8 +74,10 @@ data object BtSearchKey : NavKey
 fun BtSearchScreen(
     viewModel: BtSearchViewModel,
     onAdd: (String) -> Unit,
+    onSettingsClick: () -> Unit,
     onSignedOut: () -> Unit,
     onQuickAdd: ((String) -> Unit)? = null,
+    nasName: String = "",
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var keyword by rememberSaveable { mutableStateOf("") }
@@ -97,10 +104,32 @@ fun BtSearchScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .padding(start = 20.dp, end = 8.dp, top = 16.dp),
             ) {
-                Surface(
+                Row(
                     modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.nav_bt),
+                            style = MaterialTheme.typography.headlineLarge,
+                        )
+                    }
+                    NasChip(
+                        name = nasName.ifBlank { stringResource(R.string.nas_fallback) },
+                    )
+                    IconButton(onClick = onSettingsClick) {
+                        Icon(
+                            imageVector = Icons.Rounded.Settings,
+                            contentDescription = stringResource(R.string.nav_settings),
+                        )
+                    }
+                }
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp, end = 8.dp),
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 ) {
@@ -334,8 +363,8 @@ fun BtSearchScreen(
                 items(state.results, key = { it.id.ifBlank { it.title } }) { result ->
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
                     ) {
                         Row(
                             modifier = Modifier
@@ -437,7 +466,7 @@ fun BtSearchScreen(
                                     )
                                 }
                             }
-                            FilledTonalIconButton(
+                            FilledTonalButton(
                                 onClick = {
                                     if (onQuickAdd != null) {
                                         onQuickAdd(result.download_uri)
@@ -445,15 +474,14 @@ fun BtSearchScreen(
                                         onAdd(result.download_uri)
                                     }
                                 },
-                                colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                ),
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.Add,
-                                    contentDescription = stringResource(R.string.bt_add),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
                                 )
+                                Spacer(modifier = Modifier.size(6.dp))
+                                Text(stringResource(R.string.bt_add), maxLines = 1)
                             }
                         }
                     }

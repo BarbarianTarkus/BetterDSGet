@@ -62,6 +62,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import dev.betterdsget.R
+import dev.betterdsget.ui.components.CountFilterChip
+import dev.betterdsget.ui.components.ExpressiveTextField
 import dev.betterdsget.dsm.api.RssItem
 import dev.betterdsget.ui.theme.tabular
 import kotlinx.serialization.Serializable
@@ -81,10 +83,11 @@ fun RssItemsScreen(
     onAdd: (String) -> Unit,
     onSignedOut: () -> Unit,
     onQuickAdd: ((String) -> Unit)? = null,
+    onConfigClick: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-    var searching by rememberSaveable { mutableStateOf(false) }
+    var onlyReady by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var sort by rememberSaveable { mutableStateOf(ItemSort.DATE) }
     var sortMenuOpen by remember { mutableStateOf(false) }
@@ -102,13 +105,14 @@ fun RssItemsScreen(
         }
     }
 
-    val visibleItems = remember(state.items, query, sort) {
+    val visibleItems = remember(state.items, query, sort, onlyReady) {
         val needle = query.trim()
-        val filtered = if (needle.isEmpty()) {
+        var filtered = if (needle.isEmpty()) {
             state.items
         } else {
             state.items.filter { it.title.contains(needle, ignoreCase = true) }
         }
+        if (onlyReady) filtered = filtered.filter { it.download_uri.isNotBlank() }
         when (sort) {
             ItemSort.DATE -> filtered
             ItemSort.TITLE -> filtered.sortedBy { it.title.lowercase() }
@@ -118,156 +122,101 @@ fun RssItemsScreen(
     Scaffold(
         contentWindowInsets = WindowInsets(0),
         topBar = {
-            TopAppBar(
-                windowInsets = WindowInsets(0),
-                navigationIcon = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 4.dp, end = 8.dp, top = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     IconButton(onClick = { backDispatcher?.onBackPressed() }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.back),
                         )
                     }
-                },
-                title = {
-                    if (searching) {
-                        OutlinedTextField(
-                            value = query,
-                            onValueChange = { query = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            placeholder = { Text(stringResource(R.string.task_search_hint)) },
-                            singleLine = true,
-                            shape = RoundedCornerShape(16.dp),
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
-                    } else {
-                        Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            text = stringResource(R.string.rss_items_count, state.items.size),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
-                },
-                actions = {
-                    if (searching) {
-                        IconButton(
-                            onClick = {
-                                searching = false
-                                query = ""
-                            },
-                        ) {
+                    if (onConfigClick != null) {
+                        IconButton(onClick = onConfigClick) {
                             Icon(
-                                imageVector = Icons.Filled.Close,
-                                contentDescription = stringResource(R.string.task_search_close),
+                                imageVector = Icons.Filled.Edit,
+                                contentDescription = stringResource(R.string.rss_feed_config_title),
                             )
-                        }
-                    } else {
-                        IconButton(onClick = { searching = true }) {
-                            Icon(
-                                imageVector = Icons.Filled.Search,
-                                contentDescription = stringResource(R.string.bt_search),
-                            )
-                        }
-                        IconButton(onClick = { viewModel.refresh() }) {
-                            Icon(
-                                imageVector = Icons.Filled.Refresh,
-                                contentDescription = stringResource(R.string.refresh),
-                            )
-                        }
-                        Box {
-                            IconButton(onClick = { sortMenuOpen = true }) {
-                                Icon(
-                                    imageVector = Icons.Filled.MoreVert,
-                                    contentDescription = stringResource(R.string.more_options),
-                                )
-                            }
-                            DropdownMenu(
-                                expanded = sortMenuOpen,
-                                onDismissRequest = { sortMenuOpen = false },
-                            ) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.bt_sort_date)) },
-                                    trailingIcon = if (sort == ItemSort.DATE) {
-                                        { Icon(Icons.Filled.Check, contentDescription = null) }
-                                    } else {
-                                        null
-                                    },
-                                    onClick = {
-                                        sort = ItemSort.DATE
-                                        sortMenuOpen = false
-                                    },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.bt_sort_title)) },
-                                    trailingIcon = if (sort == ItemSort.TITLE) {
-                                        { Icon(Icons.Filled.Check, contentDescription = null) }
-                                    } else {
-                                        null
-                                    },
-                                    onClick = {
-                                        sort = ItemSort.TITLE
-                                        sortMenuOpen = false
-                                    },
-                                )
-                            }
                         }
                     }
-                },
-            )
-        },
-    ) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            if (state.items.isNotEmpty()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    OutlinedTextField(
-                        value = query,
-                        onValueChange = { query = it },
-                        modifier = Modifier.weight(1f),
-                        placeholder = {
-                            Text(
-                                text = stringResource(R.string.task_search_hint),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        },
-                        leadingIcon = {
+                    IconButton(onClick = { viewModel.refresh() }) {
+                        Icon(
+                            imageVector = Icons.Filled.Refresh,
+                            contentDescription = stringResource(R.string.refresh),
+                        )
+                    }
+                    Box {
+                        IconButton(onClick = { sortMenuOpen = true }) {
                             Icon(
-                                imageVector = Icons.Filled.Search,
-                                contentDescription = stringResource(R.string.bt_search),
+                                imageVector = Icons.Filled.MoreVert,
+                                contentDescription = stringResource(R.string.more_options),
                             )
-                        },
-                        trailingIcon = if (query.isNotEmpty()) {
-                            {
-                                IconButton(onClick = { query = "" }) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Close,
-                                        contentDescription = stringResource(R.string.task_search_close),
-                                    )
-                                }
-                            }
-                        } else {
-                            null
-                        },
-                        singleLine = true,
-                        shape = RoundedCornerShape(16.dp),
-                    )
-                    val downloadTargets = visibleItems.filter { it.download_uri.isNotBlank() }
-                    if (downloadTargets.isNotEmpty()) {
-                        FilledTonalButton(
-                            onClick = {
-                                if (onQuickAdd != null) {
-                                    downloadTargets.forEach { onQuickAdd(it.download_uri) }
-                                } else {
-                                    onAdd(downloadTargets.first().download_uri)
-                                }
-                            },
-                        ) {
-                            Text("Download new", maxLines = 1)
+                        }
+                        DropdownMenu(expanded = sortMenuOpen, onDismissRequest = { sortMenuOpen = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.bt_sort_date)) },
+                                trailingIcon = if (sort == ItemSort.DATE) {
+                                    { Icon(Icons.Filled.Check, contentDescription = null) }
+                                } else null,
+                                onClick = { sort = ItemSort.DATE; sortMenuOpen = false },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.bt_sort_title)) },
+                                trailingIcon = if (sort == ItemSort.TITLE) {
+                                    { Icon(Icons.Filled.Check, contentDescription = null) }
+                                } else null,
+                                onClick = { sort = ItemSort.TITLE; sortMenuOpen = false },
+                            )
                         }
                     }
                 }
+                ExpressiveTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    placeholder = stringResource(R.string.rss_item_search_hint),
+                    leadingIcon = Icons.Filled.Search,
+                )
             }
-
+        },
+    ) { padding ->
+        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                CountFilterChip(
+                    label = stringResource(R.string.filter_all),
+                    count = state.items.size,
+                    selected = !onlyReady,
+                    onClick = { onlyReady = false },
+                )
+                CountFilterChip(
+                    label = stringResource(R.string.rss_filter_ready),
+                    count = state.items.count { it.download_uri.isNotBlank() },
+                    selected = onlyReady,
+                    onClick = { onlyReady = true },
+                )
+            }
             PullToRefreshBox(
                 isRefreshing = isRefreshing,
                 onRefresh = {
@@ -342,8 +291,8 @@ private fun ItemRow(
 
     Surface(
         onClick = onViewFullTitle,
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(

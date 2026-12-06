@@ -152,7 +152,8 @@
     <string name="task_bulk_delete_body">Delete %1$d selected tasks? This cannot be undone.</string>
     <string name="filter_active">Active</string>
     <string name="filter_emule">eMule</string>
-    <string name="nav_bt">BT Search</string>    <string name="bt_search">Search</string>
+    <string name="nav_bt">BT Search</string>
+    <string name="bt_search">Search</string>
     <string name="bt_search_hint">Search torrents on the NAS</string>
     <string name="bt_add">Add</string>
     <string name="bt_empty">No results yet</string>
@@ -272,4 +273,45 @@
     <string name="settings_about">About</string>
     <string name="settings_github_repo">GitHub repository</string>
     <string name="settings_github_desc">BarbarianTarkus/BetterDSGet</string>
+    <string name="rss_feed_config_title">Feed config &amp; filters</string>
+    <string name="rss_sync_now">Sync now</string>
+    <string name="rss_feed_updated">Updated %1$s</string>
+    <string name="rss_filters_section">Auto-download filters (%1$d)</string>
+    <string name="rss_filters_sync_hint">Evaluated on sync</string>
+    <string name="rss_filter_add_rule">Add filter rule</string>
+    <string name="rss_filter_match_line">Match: %1$s</string>
+    <string name="rss_filter_exclude_line">Exclude: %1$s</string>
+    <string name="rss_filter_disabled">Disabled</string>
+
+    <string name="nas_fallback">NAS</string>
+    <string name="filter_seeding">Seeding</string>
+    <string name="filter_paused">Paused</string>
+    <string name="tasks_slow_mode_on">Slow</string>
+    <string name="tasks_slow_mode_off">Full speed</string>
+    <string name="tasks_live_transfers">Live transfers</string>
+    <string name="tasks_download_rate">Download</string>
+    <string name="tasks_upload_rate">Upload</string>
+    <string name="tasks_status_counts">%1$d down · %2$d seeding · %3$d paused</string>
+
+    <string name="settings_theme_mode">Theme mode</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+
+    <string name="login_saved_profiles">Saved NAS profiles</string>
+    <string name="login_saved_profiles_count">%1$d servers</string>
+    <string name="login_add_nas">+ Add NAS</string>
+    <string name="login_profile_trusted">Trusted</string>
+    <string name="login_profile_selected">Selected</string>
+
+    <string name="rss_feed_count">%1$d feeds</string>
+    <string name="rss_add_feed">Add RSS feed</string>
+    <string name="rss_search_hint">Filter feeds…</string>
+
+    <string name="rss_items_count">%1$d items</string>
+    <string name="rss_item_search_hint">Filter items…</string>
+    <string name="rss_filter_ready">Ready</string>
+    <string name="browser_intercepted">Magnet link intercepted</string>
+    <string name="browser_add_task">Add task</string>
+    <string name="browser_dismiss">Dismiss</string>
 </resources>
