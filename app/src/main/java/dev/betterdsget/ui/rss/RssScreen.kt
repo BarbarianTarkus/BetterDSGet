@@ -71,7 +71,6 @@ import dev.betterdsget.dsm.api.RssFilter
 import dev.betterdsget.ui.tasks.FolderPickerDialog
 import dev.betterdsget.ui.components.ExpressiveTextField
 import dev.betterdsget.ui.components.ScreenHeader
-import dev.betterdsget.ui.components.StatusPill
 import dev.betterdsget.ui.theme.tabular
 import kotlinx.serialization.Serializable
 import java.text.DateFormat
@@ -108,18 +107,6 @@ fun RssScreen(
         contentWindowInsets = WindowInsets(0),
         topBar = {
             Column(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 20.dp, end = 8.dp, top = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    StatusPill(
-                        text = if (state.busy == -1) stringResource(R.string.rss_updating)
-                        else stringResource(R.string.rss_sync_now),
-                        modifier = Modifier.clickable { viewModel.update(null) },
-                    )
-                }
                 ExpressiveTextField(
                     value = query,
                     onValueChange = { query = it },
