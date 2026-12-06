@@ -116,19 +116,6 @@ fun RssScreen(
                         .padding(start = 20.dp, end = 8.dp, top = 20.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.nav_rss),
-                            style = MaterialTheme.typography.headlineLarge,
-                        )
-                        if (state.feeds.isNotEmpty()) {
-                            Text(
-                                text = stringResource(R.string.rss_feed_count, state.feeds.size),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
                     NasChip(
                         name = nasName.ifBlank { stringResource(R.string.nas_fallback) },
                     )

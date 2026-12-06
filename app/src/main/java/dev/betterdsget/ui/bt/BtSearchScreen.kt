@@ -110,12 +110,6 @@ fun BtSearchScreen(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.nav_bt),
-                            style = MaterialTheme.typography.headlineLarge,
-                        )
-                    }
                     NasChip(
                         name = nasName.ifBlank { stringResource(R.string.nas_fallback) },
                     )

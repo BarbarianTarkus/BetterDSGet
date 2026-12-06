@@ -300,41 +300,30 @@ fun TasksScreen(
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.nav_tasks),
-                                style = MaterialTheme.typography.headlineLarge,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            Spacer(Modifier.height(6.dp))
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                NasChip(
-                                    name = nasName.ifBlank { stringResource(R.string.nas_fallback) },
-                                    onClick = onSettingsClick,
-                                )
-                                StatusPill(
-                                    text = stringResource(
-                                        if (state.slowMode) R.string.tasks_slow_mode_on
-                                        else R.string.tasks_slow_mode_off,
-                                    ),
-                                    modifier = Modifier.clickable { viewModel.toggleSlowMode() },
-                                    containerColor = if (state.slowMode) {
-                                        LocalExtendedColors.current.warningContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.surfaceContainerHigh
-                                    },
-                                    contentColor = if (state.slowMode) {
-                                        LocalExtendedColors.current.onWarningContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    },
-                                )
-                            }
-                        }
+                        NasChip(
+                            name = nasName.ifBlank { stringResource(R.string.nas_fallback) },
+                            onClick = onSettingsClick,
+                        )
+                        StatusPill(
+                            text = stringResource(
+                                if (state.slowMode) R.string.tasks_slow_mode_on
+                                else R.string.tasks_slow_mode_off,
+                            ),
+                            modifier = Modifier.clickable { viewModel.toggleSlowMode() },
+                            containerColor = if (state.slowMode) {
+                                LocalExtendedColors.current.warningContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerHigh
+                            },
+                            contentColor = if (state.slowMode) {
+                                LocalExtendedColors.current.onWarningContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                        Spacer(Modifier.weight(1f))
                         IconButton(onClick = onSettingsClick) {
                             Icon(
                                 imageVector = Icons.Rounded.Settings,
@@ -756,18 +745,17 @@ private fun SummaryCard(
     val paused = tasks.count { it.status == "paused" }
     val canPause = tasks.any { it.canPause() }
     val canResume = tasks.any { it.canResume() }
+    var expanded by rememberSaveable { mutableStateOf(false) }
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp, vertical = 4.dp),
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+        onClick = { expanded = !expanded },
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = stringResource(R.string.tasks_live_transfers),
@@ -780,52 +768,66 @@ private fun SummaryCard(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
+                Icon(
+                    imageVector = if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                    contentDescription = stringResource(
+                        if (expanded) R.string.action_collapse else R.string.action_expand,
+                    ),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.tasks_download_rate),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        text = download.formatSpeed(),
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            fontFamily = RobotoMono,
-                            fontWeight = FontWeight.SemiBold,
-                        ),
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                    )
+            if (expanded) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.padding(top = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.tasks_download_rate),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = download.formatSpeed(),
+                                style = MaterialTheme.typography.headlineMedium.copy(
+                                    fontFamily = RobotoMono,
+                                    fontWeight = FontWeight.SemiBold,
+                                ),
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.tasks_upload_rate),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = upload.formatSpeed(),
+                                style = MaterialTheme.typography.headlineMedium.copy(
+                                    fontFamily = RobotoMono,
+                                    fontWeight = FontWeight.SemiBold,
+                                ),
+                                color = MaterialTheme.colorScheme.tertiary,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilledTonalButton(
+                            onClick = onPauseAll,
+                            enabled = canPause,
+                            shape = CircleShape,
+                        ) { Text(stringResource(R.string.task_pause_all)) }
+                        FilledTonalButton(
+                            onClick = onResumeAll,
+                            enabled = canResume,
+                            shape = CircleShape,
+                        ) { Text(stringResource(R.string.task_resume_all)) }
+                    }
                 }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.tasks_upload_rate),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        text = upload.formatSpeed(),
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            fontFamily = RobotoMono,
-                            fontWeight = FontWeight.SemiBold,
-                        ),
-                        color = MaterialTheme.colorScheme.tertiary,
-                        maxLines = 1,
-                    )
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilledTonalButton(
-                    onClick = onPauseAll,
-                    enabled = canPause,
-                    shape = CircleShape,
-                ) { Text(stringResource(R.string.task_pause_all)) }
-                FilledTonalButton(
-                    onClick = onResumeAll,
-                    enabled = canResume,
-                    shape = CircleShape,
-                ) { Text(stringResource(R.string.task_resume_all)) }
             }
         }
     }

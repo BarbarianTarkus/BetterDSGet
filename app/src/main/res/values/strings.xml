@@ -314,4 +314,6 @@
     <string name="browser_intercepted">Magnet link intercepted</string>
     <string name="browser_add_task">Add task</string>
     <string name="browser_dismiss">Dismiss</string>
+    <string name="action_expand">Expand</string>
+    <string name="action_collapse">Collapse</string>
 </resources>
