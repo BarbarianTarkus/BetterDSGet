@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -134,7 +135,7 @@ fun ServerSettingsScreen(
                 verticalArrangement = Arrangement.Center,
             ) {
                 if (state.loading) {
-                    CircularProgressIndicator()
+                    CircularWavyProgressIndicator()
                 } else {
                     Text(
                         text = stringResource(state.error ?: R.string.login_error_server),

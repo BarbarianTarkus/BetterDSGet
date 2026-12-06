@@ -48,7 +48,7 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -561,7 +561,7 @@ fun TasksScreen(
                         }
                     }
 
-                    state.loading -> CircularProgressIndicator(
+                    state.loading -> CircularWavyProgressIndicator(
                         modifier = Modifier.align(Alignment.Center),
                     )
 

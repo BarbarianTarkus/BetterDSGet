@@ -10,7 +10,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -53,7 +53,7 @@ fun TorrentFilesDialog(
         title = { Text(stringResource(R.string.torrent_files_title)) },
         text = {
             when {
-                loaded == null -> CircularProgressIndicator()
+                loaded == null -> CircularWavyProgressIndicator()
                 else -> LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
                     items(loaded, key = { it.index }) { file ->
                         val checked = file.index !in unchecked

@@ -18,7 +18,7 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RssFeed
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -170,7 +170,7 @@ fun RssFeedConfigScreen(
                 }
 
                 state.filtersLoading -> item(key = "loading") {
-                    CircularProgressIndicator(modifier = Modifier.padding(24.dp).size(28.dp))
+                    CircularWavyProgressIndicator(modifier = Modifier.padding(24.dp).size(28.dp))
                 }
 
                 state.filters.isEmpty() -> item(key = "empty") {

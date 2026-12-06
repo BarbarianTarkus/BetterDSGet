@@ -28,7 +28,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -226,7 +226,7 @@ fun RssItemsScreen(
                 modifier = Modifier.fillMaxSize(),
             ) {
                 when {
-                    state.loading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                    state.loading -> CircularWavyProgressIndicator(modifier = Modifier.align(Alignment.Center))
 
                     visibleItems.isEmpty() -> Text(
                         text = state.error?.let { stringResource(it) } ?: stringResource(R.string.rss_empty),
