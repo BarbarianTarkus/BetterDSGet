@@ -55,6 +55,7 @@ class BrowserState(context: Context, private val onDownload: (String) -> Unit) {
     var canGoForward by mutableStateOf(false)
 
     val webView: WebView = WebView(context).apply {
+        setBackgroundColor(android.graphics.Color.TRANSPARENT)
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true
         webViewClient = object : WebViewClient() {

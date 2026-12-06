@@ -358,7 +358,8 @@ private fun ItemRow(
 private fun itemMetaText(item: RssItem): String {
     val date = item.time.takeIf { it > 0 }
         ?.let { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it * 1000)) }
-    return listOfNotNull(date, item.size.ifBlank { null }).joinToString(" \u00B7 ")
+    val size = item.size.trim().takeIf { it.isNotEmpty() && it != "0" && it != "0 B" }
+    return listOfNotNull(date, size).joinToString(" \u00B7 ")
 }
 
 @Composable

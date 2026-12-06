@@ -118,15 +118,6 @@ fun SettingsScreen(
             ScreenHeader(
                 title = stringResource(R.string.nav_settings),
                 onBack = onBack,
-                actions = {
-                    if (profile != null) {
-                        TextButton(onClick = onAddProfile) {
-                            Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(stringResource(R.string.settings_add_profile))
-                        }
-                    }
-                },
             )
         },
     ) { innerPadding ->

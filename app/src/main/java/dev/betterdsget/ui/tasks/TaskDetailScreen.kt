@@ -83,6 +83,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.betterdsget.R
 import dev.betterdsget.ui.components.ScreenHeader
+import dev.betterdsget.ui.theme.LocalExtendedColors
 import dev.betterdsget.dsm.api.DsTask
 import dev.betterdsget.dsm.api.TaskFile
 import dev.betterdsget.dsm.api.TaskPeer
@@ -701,7 +702,11 @@ private fun ActionRow(
                 modifier = Modifier.weight(1f),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
             ) {
-                Text(stringResource(R.string.task_priority), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    text = "${stringResource(R.string.task_priority)} · ${priorityLabel(task.priority())}",
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         } else {
             OutlinedButton(
@@ -709,7 +714,11 @@ private fun ActionRow(
                 modifier = Modifier.weight(1f),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
             ) {
-                Text(stringResource(R.string.task_priority), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    text = "${stringResource(R.string.task_priority)} · ${priorityLabel(task.priority())}",
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
             if (task.canPause() || task.canResume()) {
                 OutlinedButton(
@@ -1047,7 +1056,7 @@ private fun statusColors(status: String): Pair<Color, Color> = when (status) {
         MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurfaceVariant
 
     "finished", "seeding" ->
-        MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
+        LocalExtendedColors.current.successContainer to LocalExtendedColors.current.onSuccessContainer
 
     "hash_checking", "extracting", "finishing" ->
         MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
