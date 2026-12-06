@@ -26,7 +26,6 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -61,7 +60,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import dev.betterdsget.R
-import dev.betterdsget.ui.components.NasChip
 import dev.betterdsget.ui.components.StatusPill
 import kotlinx.serialization.Serializable
 
@@ -73,10 +71,8 @@ data object BtSearchKey : NavKey
 fun BtSearchScreen(
     viewModel: BtSearchViewModel,
     onAdd: (String) -> Unit,
-    onSettingsClick: () -> Unit,
     onSignedOut: () -> Unit,
     onQuickAdd: ((String) -> Unit)? = null,
-    nasName: String = "",
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var keyword by rememberSaveable { mutableStateOf("") }
@@ -104,21 +100,6 @@ fun BtSearchScreen(
                     .fillMaxWidth()
                     .padding(start = 20.dp, end = 8.dp, top = 8.dp),
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    NasChip(
-                        name = nasName.ifBlank { stringResource(R.string.nas_fallback) },
-                    )
-                    Spacer(Modifier.weight(1f))
-                    IconButton(onClick = onSettingsClick) {
-                        Icon(
-                            imageVector = Icons.Rounded.Settings,
-                            contentDescription = stringResource(R.string.nav_settings),
-                        )
-                    }
-                }
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()

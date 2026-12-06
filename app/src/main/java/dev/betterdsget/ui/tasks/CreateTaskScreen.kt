@@ -63,7 +63,6 @@ import androidx.navigation3.runtime.NavKey
 import dev.betterdsget.R
 import dev.betterdsget.data.NotSignedInException
 import dev.betterdsget.dsm.DsmException
-import dev.betterdsget.ui.components.NasChip
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -84,7 +83,6 @@ fun CreateTaskScreen(
     initialLink: String? = null,
     initialFile: PendingUpload? = null,
     onDone: () -> Unit,
-    nasName: String = "",
 ) {
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
@@ -165,7 +163,6 @@ fun CreateTaskScreen(
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.headlineSmall,
                 )
-                NasChip(name = nasName.ifBlank { stringResource(R.string.nas_fallback) })
             }
         },        bottomBar = {
             Surface(color = MaterialTheme.colorScheme.surface) {

@@ -46,7 +46,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -151,7 +150,6 @@ private val WAITING_STATUSES = setOf("waiting", "filehosting_waiting", "captcha_
 fun TasksScreen(
     viewModel: TasksViewModel,
     onTaskClick: (String) -> Unit,
-    onSettingsClick: () -> Unit,
     onCreateClick: () -> Unit,
     onSignedOut: () -> Unit,
     nasName: String = "",
@@ -490,7 +488,6 @@ fun TasksScreen(
                                 filter = option
                                 viewModel.setTaskFilter(option.name)
                             },
-                            onSettingsClick = onSettingsClick,
                         )
                         SummaryCard(
                             tasks = state.tasks,
@@ -699,34 +696,20 @@ private fun FilterRow(
     tasks: List<DsTask>,
     current: TaskFilter,
     onFilter: (TaskFilter) -> Unit,
-    onSettingsClick: () -> Unit,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(end = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(
-            modifier = Modifier
-                .weight(1f)
-                .horizontalScroll(rememberScrollState())
-                .padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            TaskFilter.entries.forEach { option ->
-                CountFilterChip(
-                    label = stringResource(option.label),
-                    count = tasks.count { it.matchesFilter(option) },
-                    selected = option == current,
-                    onClick = { onFilter(option) },
-                )
-            }
-        }
-        IconButton(onClick = onSettingsClick) {
-            Icon(
-                imageVector = Icons.Rounded.Settings,
-                contentDescription = stringResource(R.string.nav_settings),
+        TaskFilter.entries.forEach { option ->
+            CountFilterChip(
+                label = stringResource(option.label),
+                count = tasks.count { it.matchesFilter(option) },
+                selected = option == current,
+                onClick = { onFilter(option) },
             )
         }
     }

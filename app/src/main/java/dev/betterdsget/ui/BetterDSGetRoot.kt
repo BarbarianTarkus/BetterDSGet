@@ -286,7 +286,6 @@ private fun AppNav(
                 TasksScreen(
                     viewModel = tasksViewModel,
                     onTaskClick = { taskId -> backStack.add(TaskDetailKey(taskId)) },
-                    onSettingsClick = { backStack.add(SettingsKey) },
                     onCreateClick = { backStack.add(CreateTaskKey()) },
                     nasName = profile?.address.orEmpty(),
                     onSignedOut = {
@@ -321,7 +320,6 @@ private fun AppNav(
                     viewModel = tasksViewModel,
                     initialLink = key.link,
                     initialFile = if (key.link == null) pendingUpload.value else null,
-                    nasName = profile?.address.orEmpty(),
                     onDone = {
                         pendingUpload.value = null
                         backStack.removeLastOrNull()
@@ -386,7 +384,6 @@ private fun AppNav(
                     onThemeModeChange = { mode ->
                         scope.launch { container.preferences.setThemeMode(mode) }
                     },
-                    onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
                 )
             }
 
@@ -395,8 +392,6 @@ private fun AppNav(
                     viewModel = rssViewModel,
                     onFeedClick = { feed -> backStack.add(RssItemsKey(feed.id.toString(), feed.title)) },
                     onFeedConfigClick = { feed -> backStack.add(RssFeedConfigKey(feed.id.toString(), feed.title)) },
-                    nasName = profile?.address.orEmpty(),
-                    onSettingsClick = { backStack.add(SettingsKey) },
                     onSignedOut = {
                         backStack.clear()
                         backStack.add(LoginKey)
@@ -435,13 +430,11 @@ private fun AppNav(
                 BtSearchScreen(
                     viewModel = btViewModel,
                     onAdd = { link -> backStack.add(CreateTaskKey(link)) },
-                    onSettingsClick = { backStack.add(SettingsKey) },
                     onSignedOut = {
                         backStack.clear()
                         backStack.add(LoginKey)
                     },
                     onQuickAdd = quickAdd,
-                    nasName = profile?.address.orEmpty(),
                 )
             }
 
@@ -502,6 +495,7 @@ private val tabs = listOf(
     TabDestination(BtSearchKey, R.drawable.ic_nav_search, R.string.nav_bt),
     TabDestination(RssKey, R.drawable.ic_nav_rss, R.string.nav_rss),
     TabDestination(BrowserKey, R.drawable.ic_nav_browser, R.string.nav_browser),
+    TabDestination(SettingsKey, R.drawable.ic_nav_settings, R.string.nav_settings),
 )
 
 /** Shows one tab, dropping the previous tab's detail screens. */

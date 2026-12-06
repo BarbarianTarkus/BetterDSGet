@@ -103,7 +103,6 @@ fun SettingsScreen(
     onThemeAccentChange: (ThemeAccent) -> Unit = {},
     onBrowserHomeUrlChange: (String) -> Unit = {},
     onThemeModeChange: (ThemeMode) -> Unit = {},
-    onBack: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     var settingPin by remember { mutableStateOf(false) }
@@ -115,10 +114,7 @@ fun SettingsScreen(
 
     Scaffold(
         topBar = {
-            ScreenHeader(
-                title = stringResource(R.string.nav_settings),
-                onBack = onBack,
-            )
+            ScreenHeader(title = stringResource(R.string.nav_settings))
         },
     ) { innerPadding ->
         Column(

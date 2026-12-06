@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -70,7 +69,6 @@ import dev.betterdsget.dsm.api.RssFeed
 import dev.betterdsget.dsm.api.RssFilter
 import dev.betterdsget.ui.tasks.FolderPickerDialog
 import dev.betterdsget.ui.components.ExpressiveTextField
-import dev.betterdsget.ui.components.NasChip
 import dev.betterdsget.ui.components.ScreenHeader
 import dev.betterdsget.ui.components.StatusPill
 import dev.betterdsget.ui.theme.tabular
@@ -87,9 +85,7 @@ fun RssScreen(
     viewModel: RssViewModel,
     onFeedClick: (RssFeed) -> Unit,
     onFeedConfigClick: (RssFeed) -> Unit,
-    onSettingsClick: () -> Unit,
     onSignedOut: () -> Unit,
-    nasName: String = "",
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var tab by remember { mutableStateOf(0) }
@@ -117,21 +113,11 @@ fun RssScreen(
                         .padding(start = 20.dp, end = 8.dp, top = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    NasChip(
-                        name = nasName.ifBlank { stringResource(R.string.nas_fallback) },
-                    )
                     StatusPill(
                         text = if (state.busy == -1) stringResource(R.string.rss_updating)
                         else stringResource(R.string.rss_sync_now),
                         modifier = Modifier.clickable { viewModel.update(null) },
                     )
-                    Spacer(Modifier.weight(1f))
-                    IconButton(onClick = onSettingsClick) {
-                        Icon(
-                            imageVector = Icons.Rounded.Settings,
-                            contentDescription = stringResource(R.string.nav_settings),
-                        )
-                    }
                 }
                 ExpressiveTextField(
                     value = query,
