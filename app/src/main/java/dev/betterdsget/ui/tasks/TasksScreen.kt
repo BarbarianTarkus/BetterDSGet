@@ -165,7 +165,7 @@ fun TasksScreen(
     var sort by rememberSaveable { mutableStateOf(TaskSort.DEFAULT) }
     var ascending by rememberSaveable { mutableStateOf(true) }
     LaunchedEffect(prefs.defaultFilter, prefs.defaultSort, prefs.sortAscending) {
-        TaskFilter.entries.firstOrNull { it.name == prefs.defaultFilter }?.let { filter = it }
+        TaskFilter.entries.firstOrNull { it.name == prefs.defaultFilter && it != TaskFilter.EMULE }?.let { filter = it }
         TaskSort.entries.firstOrNull { it.name == prefs.defaultSort }?.let { sort = it }
         ascending = prefs.sortAscending
     }
@@ -692,7 +692,7 @@ private fun FilterRow(
             .padding(horizontal = 16.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        TaskFilter.entries.forEach { option ->
+        TaskFilter.entries.filterNot { it == TaskFilter.EMULE }.forEach { option ->
             CountFilterChip(
                 label = stringResource(option.label),
                 count = tasks.count { it.matchesFilter(option) },
