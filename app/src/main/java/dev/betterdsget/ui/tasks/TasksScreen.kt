@@ -57,7 +57,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -435,20 +434,6 @@ fun TasksScreen(
                         }
                     }
                 }
-            }
-        },
-        bottomBar = {
-            if (selecting) {
-                SelectionActions(
-                    count = selected.size,
-                    chosen = state.tasks.filter { it.id in selected },
-                    onPause = { tasks -> viewModel.actOnAll("pause", tasks.filter { it.canPause() }.map { it.id }) },
-                    onResume = { tasks -> viewModel.actOnAll("resume", tasks.filter { it.canResume() }.map { it.id }) },
-                    onDelete = {
-                        if (prefs.confirmBeforeDelete) pendingBulkDelete = true
-                        else performBulkDelete()
-                    },
-                )
             }
         },
         floatingActionButton = {
@@ -1048,53 +1033,6 @@ private fun EmptyState(modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-    }
-}
-
-@Composable
-private fun SelectionActions(
-    count: Int,
-    chosen: List<DsTask>,
-    onPause: (List<DsTask>) -> Unit,
-    onResume: (List<DsTask>) -> Unit,
-    onDelete: () -> Unit,
-) {
-    HorizontalFloatingToolbar(
-        expanded = true,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.task_selected, count),
-                style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.weight(1f),
-            )
-            PauseIconButton(
-                onClick = { onPause(chosen) },
-                enabled = chosen.any { it.canPause() },
-            )
-            IconButton(
-                onClick = { onResume(chosen) },
-                enabled = chosen.any { it.canResume() },
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.PlayArrow,
-                    contentDescription = stringResource(R.string.task_resume),
-                )
-            }
-            IconButton(onClick = onDelete, enabled = count > 0) {
-                Icon(
-                    imageVector = Icons.Filled.Delete,
-                    contentDescription = stringResource(R.string.task_delete),
-                )
-            }
-        }
     }
 }
 
