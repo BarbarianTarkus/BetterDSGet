@@ -105,7 +105,6 @@ import dev.betterdsget.data.PollInterval
 import dev.betterdsget.dsm.api.DsTask
 import dev.betterdsget.ui.components.CountFilterChip
 import dev.betterdsget.ui.components.ExpressiveTextField
-import dev.betterdsget.ui.components.NasChip
 import dev.betterdsget.ui.components.StatusPill
 import dev.betterdsget.ui.formatBytes
 import dev.betterdsget.ui.formatSpeed
@@ -302,40 +301,6 @@ fun TasksScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        NasChip(
-                            name = nasName.ifBlank { stringResource(R.string.nas_fallback) },
-                            onClick = onSettingsClick,
-                        )
-                        StatusPill(
-                            text = stringResource(
-                                if (state.slowMode) R.string.tasks_slow_mode_on
-                                else R.string.tasks_slow_mode_off,
-                            ),
-                            modifier = Modifier.clickable { viewModel.toggleSlowMode() },
-                            containerColor = if (state.slowMode) {
-                                LocalExtendedColors.current.warningContainer
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerHigh
-                            },
-                            contentColor = if (state.slowMode) {
-                                LocalExtendedColors.current.onWarningContainer
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                        )
-                        Spacer(Modifier.weight(1f))
-                        IconButton(onClick = onSettingsClick) {
-                            Icon(
-                                imageVector = Icons.Rounded.Settings,
-                                contentDescription = stringResource(R.string.nav_settings),
-                            )
-                        }
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
                         ExpressiveTextField(
                             value = query,
                             onValueChange = { query = it },
@@ -408,6 +373,18 @@ fun TasksScreen(
                                 onDismissRequest = { overflowMenu = false },
                             ) {
                                 DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = nasName.ifBlank { stringResource(R.string.nas_fallback) },
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    },
+                                    enabled = false,
+                                    onClick = {},
+                                )
+                                HorizontalDivider()
+                                DropdownMenuItem(
                                     text = { Text(stringResource(R.string.task_pause_all)) },
                                     enabled = state.tasks.any { it.canPause() },
                                     onClick = {
@@ -426,6 +403,14 @@ fun TasksScreen(
                                             "resume",
                                             state.tasks.filter { it.canResume() }.map { it.id },
                                         )
+                                        overflowMenu = false
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.tasks_slow_mode)) },
+                                    trailingIcon = { CheckMark(state.slowMode) },
+                                    onClick = {
+                                        viewModel.toggleSlowMode()
                                         overflowMenu = false
                                     },
                                 )
@@ -505,6 +490,7 @@ fun TasksScreen(
                                 filter = option
                                 viewModel.setTaskFilter(option.name)
                             },
+                            onSettingsClick = onSettingsClick,
                         )
                         SummaryCard(
                             tasks = state.tasks,
@@ -713,20 +699,34 @@ private fun FilterRow(
     tasks: List<DsTask>,
     current: TaskFilter,
     onFilter: (TaskFilter) -> Unit,
+    onSettingsClick: () -> Unit,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        TaskFilter.entries.forEach { option ->
-            CountFilterChip(
-                label = stringResource(option.label),
-                count = tasks.count { it.matchesFilter(option) },
-                selected = option == current,
-                onClick = { onFilter(option) },
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .horizontalScroll(rememberScrollState())
+                .padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            TaskFilter.entries.forEach { option ->
+                CountFilterChip(
+                    label = stringResource(option.label),
+                    count = tasks.count { it.matchesFilter(option) },
+                    selected = option == current,
+                    onClick = { onFilter(option) },
+                )
+            }
+        }
+        IconButton(onClick = onSettingsClick) {
+            Icon(
+                imageVector = Icons.Rounded.Settings,
+                contentDescription = stringResource(R.string.nav_settings),
             )
         }
     }
