@@ -305,7 +305,7 @@ fun TasksScreen(
                             value = query,
                             onValueChange = { query = it },
                             modifier = Modifier.weight(1f),
-                            placeholder = stringResource(R.string.task_search_hint),
+                            placeholder = stringResource(R.string.task_search),
                             singleLine = true,
                             leadingIcon = Icons.Rounded.Search,
                             trailingIcon = if (query.isNotEmpty()) {
@@ -482,50 +482,51 @@ fun TasksScreen(
                     .weight(1f),
             ) {
                 when {
-                    state.tasks.isNotEmpty() -> Column(modifier = Modifier.fillMaxSize()) {
-                        FilterRow(
-                            tasks = state.tasks,
-                            current = filter,
-                            onFilter = { option ->
-                                filter = option
-                                viewModel.setTaskFilter(option.name)
-                            },
-                        )
-                        SummaryCard(
-                            tasks = state.tasks,
-                            onPauseAll = {
-                                viewModel.actOnAll("pause", state.tasks.filter { it.canPause() }.map { it.id })
-                            },
-                            onResumeAll = {
-                                viewModel.actOnAll("resume", state.tasks.filter { it.canResume() }.map { it.id })
-                            },
-                        )
-                        PullToRefreshBox(
-                            isRefreshing = state.loading,
-                            onRefresh = viewModel::refresh,
-                            modifier = Modifier.weight(1f),
+                    state.tasks.isNotEmpty() -> PullToRefreshBox(
+                        isRefreshing = state.loading,
+                        onRefresh = viewModel::refresh,
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(top = 8.dp, bottom = 96.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
+                            item {
+                                FilterRow(
+                                    tasks = state.tasks,
+                                    current = filter,
+                                    onFilter = { option ->
+                                        filter = option
+                                        viewModel.setTaskFilter(option.name)
+                                    },
+                                )
+                            }
+                            item {
+                                SummaryCard(
+                                    tasks = state.tasks,
+                                    onPauseAll = {
+                                        viewModel.actOnAll("pause", state.tasks.filter { it.canPause() }.map { it.id })
+                                    },
+                                    onResumeAll = {
+                                        viewModel.actOnAll("resume", state.tasks.filter { it.canResume() }.map { it.id })
+                                    },
+                                )
+                            }
                             if (visible.isEmpty()) {
-                                Box(
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    EmptyState()
+                                item {
+                                    Box(
+                                        modifier = Modifier.fillParentMaxWidth().padding(top = 24.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        EmptyState()
+                                    }
                                 }
                             } else {
-                                LazyColumn(
-                                    state = listState,
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentPadding = PaddingValues(
-                                        start = 16.dp,
-                                        end = 16.dp,
-                                        top = 8.dp,
-                                        bottom = 96.dp,
-                                    ),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                                ) {
-                                    items(visible, key = { it.id }) { task ->
-                                        val expanded = task.id in expandedIds
+                                items(visible, key = { it.id }) { task ->
+                                    val expanded = task.id in expandedIds
+                                    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
                                         SwipeableTaskCard(
                                             task = task,
                                             selecting = selecting,
