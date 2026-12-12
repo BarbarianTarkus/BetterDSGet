@@ -36,6 +36,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
@@ -46,6 +47,7 @@ import dev.betterdsget.BetterDSGetApplication
 import dev.betterdsget.R
 import dev.betterdsget.data.AppPreferences
 import dev.betterdsget.data.Profile
+import dev.betterdsget.data.toRecentDownloads
 import dev.betterdsget.di.AppContainer
 import dev.betterdsget.ui.browser.BrowserKey
 import dev.betterdsget.ui.bt.BtSearchKey
@@ -76,6 +78,7 @@ import dev.betterdsget.ui.tasks.TaskDetailScreen
 import dev.betterdsget.ui.tasks.TasksKey
 import dev.betterdsget.ui.tasks.TasksScreen
 import dev.betterdsget.ui.tasks.TasksViewModel
+import dev.betterdsget.widget.RecentDownloadsWidget
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -165,6 +168,14 @@ private fun AppNav(
     val rssViewModel: RssViewModel = viewModel { RssViewModel(container.dsmRepository) }
     val btViewModel: BtSearchViewModel = viewModel { BtSearchViewModel(container.dsmRepository) }
     val context = LocalContext.current
+    // In-app polling feeds the widget too, so a finished download shows up now
+    // instead of waiting for the background worker.
+    LaunchedEffect(tasksState.loading, tasksState.tasks) {
+        if (tasksState.loading || tasksState.signedOut) return@LaunchedEffect
+        if (container.recentDownloads.save(tasksState.tasks.toRecentDownloads())) {
+            RecentDownloadsWidget().updateAll(context)
+        }
+    }
     // A notification tap opens that task once the profile is ready.
     LaunchedEffect(initialTaskId) {
         if (initialTaskId != null && backStack.lastOrNull() != TaskDetailKey(initialTaskId)) {
@@ -339,6 +350,8 @@ private fun AppNav(
                         scope.launch {
                             container.profileStore.setActive(target.id)
                             container.dsmRepository.dropSession()
+                            container.recentDownloads.clear()
+                            RecentDownloadsWidget().updateAll(context)
                         }
                         backStack.jumpTo(TasksKey)
                     },
@@ -346,12 +359,18 @@ private fun AppNav(
                     onRemoveProfile = { target ->
                         scope.launch {
                             container.profileStore.remove(target.id)
-                            if (target.id == activeId) container.dsmRepository.dropSession()
+                            if (target.id == activeId) {
+                                container.dsmRepository.dropSession()
+                                container.recentDownloads.clear()
+                                RecentDownloadsWidget().updateAll(context)
+                            }
                         }
                     },
                     onSignOut = {
                         scope.launch {
                             container.dsmRepository.signOut()
+                            container.recentDownloads.clear()
+                            RecentDownloadsWidget().updateAll(context)
                             backStack.clear()
                             backStack.add(LoginKey)
                         }

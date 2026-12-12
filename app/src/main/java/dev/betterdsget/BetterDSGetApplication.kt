@@ -13,7 +13,6 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class BetterDSGetApplication : Application() {
@@ -30,8 +29,9 @@ class BetterDSGetApplication : Application() {
         )
         TaskNotifications.ensureChannel(this)
 
+        // Enqueued even before a profile exists: the worker itself no-ops until one is saved,
+        // and a login during this first process must still get background updates.
         container.appScope.launch {
-            if (container.profileStore.profile.first() == null) return@launch
             val request = PeriodicWorkRequestBuilder<TaskWatchWorker>(15, TimeUnit.MINUTES)
                 .setConstraints(
                     Constraints.Builder()

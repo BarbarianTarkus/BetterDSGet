@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dev.betterdsget.dsm.api.DsTask
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -35,10 +36,24 @@ fun List<DsTask>.toRecentDownloads(limit: Int = 10): List<RecentDownloadItem> =
                 id = task.id,
                 title = task.title,
                 size = task.size,
-                createTime = task.additional?.detail?.create_time ?: 0L,
+                createTime = task.createTime,
                 status = task.status,
             )
         }
+
+/**
+ * Cached entries for tasks the NAS still lists, then older entries it no longer does
+ * (cleared or deleted finished tasks), so the widget keeps a recent history.
+ */
+internal fun mergeRecentDownloads(
+    previous: List<RecentDownloadItem>,
+    incoming: List<RecentDownloadItem>,
+    limit: Int = 10,
+): List<RecentDownloadItem> =
+    (incoming + previous)
+        .distinctBy { it.id }
+        .sortedByDescending { it.createTime }
+        .take(limit)
 
 /** Most recent completed or seeding downloads cached for the home-screen widget. */
 class RecentDownloadsStore(private val context: Context) {
@@ -51,8 +66,17 @@ class RecentDownloadsStore(private val context: Context) {
         }.orEmpty()
     }
 
-    suspend fun save(items: List<RecentDownloadItem>) {
-        context.recentDownloadsDataStore.edit { it[KEY] = json.encodeToString(items) }
+    /** Merges [incoming] into the cache; returns true when the widget should be refreshed. */
+    suspend fun save(incoming: List<RecentDownloadItem>): Boolean {
+        val previous = runCatching { items.first() }.getOrDefault(emptyList())
+        val merged = mergeRecentDownloads(previous, incoming)
+        if (merged == previous) return false
+        context.recentDownloadsDataStore.edit { it[KEY] = json.encodeToString(merged) }
+        return true
+    }
+
+    suspend fun clear() {
+        context.recentDownloadsDataStore.edit { it.remove(KEY) }
     }
 
     private companion object {
