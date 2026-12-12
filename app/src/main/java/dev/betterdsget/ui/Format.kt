@@ -1,5 +1,7 @@
 package dev.betterdsget.ui
 
+import java.text.DateFormat
+import java.util.Date
 import java.util.Locale
 
 private val UNITS = arrayOf("B", "KB", "MB", "GB", "TB")
@@ -18,3 +20,8 @@ fun Long.formatBytes(): String {
 }
 
 fun Long.formatSpeed(): String = formatBytes() + "/s"
+
+/** Localized short date and time (12/12/26 13:56); this is epoch seconds. */
+fun Long.formatTaskTime(): String =
+    DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, Locale.getDefault())
+        .format(Date(this * 1000L))

@@ -18,6 +18,7 @@ data class DsTask(
     val downloadSpeed: Long get() = additional?.transfer?.speed_download ?: 0
     val uploadSpeed: Long get() = additional?.transfer?.speed_upload ?: 0
     val destination: String? get() = additional?.detail?.destination
+    val createTime: Long get() = additional?.detail?.create_time ?: 0L
 
     /** 0f..1f, or null when the total size is unknown. */
     val progress: Float?

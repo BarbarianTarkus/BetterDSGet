@@ -90,6 +90,7 @@ import dev.betterdsget.dsm.api.TaskPeer
 import dev.betterdsget.dsm.api.TaskTracker
 import dev.betterdsget.ui.formatBytes
 import dev.betterdsget.ui.formatSpeed
+import dev.betterdsget.ui.formatTaskTime
 import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.launch
@@ -336,6 +337,9 @@ fun TaskDetailScreen(
                         add(stringResource(R.string.task_info_size) to task.size.formatBytes())
                         add(stringResource(R.string.task_info_downloaded) to task.downloaded.formatBytes())
                         add(stringResource(R.string.task_info_uploaded) to task.uploaded.formatBytes())
+                        if (task.createTime > 0L) {
+                            add(stringResource(R.string.task_info_added) to task.createTime.formatTaskTime())
+                        }
                         add(stringResource(R.string.task_info_down_speed) to task.downloadSpeed.formatSpeed())
                         add(stringResource(R.string.task_info_up_speed) to task.uploadSpeed.formatSpeed())
                         task.destination?.let {

@@ -108,6 +108,7 @@ import dev.betterdsget.ui.components.ExpressiveTextField
 import dev.betterdsget.ui.components.StatusPill
 import dev.betterdsget.ui.formatBytes
 import dev.betterdsget.ui.formatSpeed
+import dev.betterdsget.ui.formatTaskTime
 import dev.betterdsget.ui.theme.LocalExtendedColors
 import androidx.compose.ui.text.font.FontFamily
 import kotlinx.serialization.Serializable
@@ -162,8 +163,8 @@ fun TasksScreen(
     var expandedIds by remember { mutableStateOf(emptySet<String>()) }
     var pendingClear by remember { mutableStateOf(false) }
     var filter by rememberSaveable { mutableStateOf(TaskFilter.ALL) }
-    var sort by rememberSaveable { mutableStateOf(TaskSort.DEFAULT) }
-    var ascending by rememberSaveable { mutableStateOf(true) }
+    var sort by rememberSaveable { mutableStateOf(TaskSort.DATE) }
+    var ascending by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(prefs.defaultFilter, prefs.defaultSort, prefs.sortAscending) {
         TaskFilter.entries.firstOrNull { it.name == prefs.defaultFilter }?.let { filter = it }
         TaskSort.entries.firstOrNull { it.name == prefs.defaultSort }?.let { sort = it }
@@ -335,6 +336,8 @@ fun TasksScreen(
                                         trailingIcon = { CheckMark(option == sort) },
                                         onClick = {
                                             sort = option
+                                            // Newest first is what "recent" means; keep other sorts as chosen.
+                                            if (option == TaskSort.DATE) ascending = false
                                             sortMenu = false
                                             viewModel.setTaskSort(option.name, ascending)
                                         },
@@ -646,6 +649,7 @@ fun TasksScreen(
 
 internal enum class TaskSort(@StringRes val label: Int) {
     DEFAULT(R.string.task_sort_default),
+    DATE(R.string.task_sort_date),
     NAME(R.string.task_sort_name),
     SIZE(R.string.task_sort_size),
     PROGRESS(R.string.task_sort_progress),
@@ -659,6 +663,7 @@ internal fun DsTask.matches(query: String): Boolean =
 internal fun List<DsTask>.sortedFor(sort: TaskSort, ascending: Boolean): List<DsTask> =
     when (sort) {
         TaskSort.DEFAULT -> this
+        TaskSort.DATE -> sortedBy { it.createTime }
         TaskSort.NAME -> sortedBy { it.title.lowercase() }
         TaskSort.SIZE -> sortedBy { it.size }
         TaskSort.PROGRESS -> sortedBy { it.progress ?: 0f }
@@ -1339,6 +1344,15 @@ private fun TaskCard(
                         }
                     }
                 }
+            }
+
+            task.createTime.takeIf { it > 0L }?.let { seconds ->
+                Text(
+                    text = stringResource(R.string.task_added_at, seconds.formatTaskTime()),
+                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
             }
         }
     }

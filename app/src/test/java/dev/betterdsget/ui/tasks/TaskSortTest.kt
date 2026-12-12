@@ -2,13 +2,20 @@ package dev.betterdsget.ui.tasks
 
 import dev.betterdsget.dsm.api.DsTask
 import dev.betterdsget.dsm.api.TaskAdditional
+import dev.betterdsget.dsm.api.TaskDetail
 import dev.betterdsget.dsm.api.TaskTransfer
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class TaskSortTest {
 
-    private fun task(id: String, title: String, size: Long, downloaded: Long) = DsTask(
+    private fun task(
+        id: String,
+        title: String,
+        size: Long,
+        downloaded: Long,
+        createTime: Long = 0L,
+    ) = DsTask(
         id = id,
         title = title,
         type = "bt",
@@ -16,7 +23,7 @@ class TaskSortTest {
         size = size,
         username = "nas",
         additional = TaskAdditional(
-            detail = null,
+            detail = TaskDetail(create_time = createTime),
             transfer = TaskTransfer(
                 size_downloaded = downloaded,
                 size_uploaded = 0,
@@ -49,6 +56,17 @@ class TaskSortTest {
         assertEquals(listOf("b", "a", "c"), tasks.sortedFor(TaskSort.SIZE, true).map { it.id })
         assertEquals(listOf("c", "a", "b"), tasks.sortedFor(TaskSort.PROGRESS, true).map { it.id })
         assertEquals(listOf("b", "a", "c"), tasks.sortedFor(TaskSort.PROGRESS, false).map { it.id })
+    }
+
+    @Test
+    fun `date sorts by added time both ways`() {
+        val dated = listOf(
+            task("old", "Old", 10, 0, createTime = 1_000),
+            task("new", "New", 10, 0, createTime = 3_000),
+            task("mid", "Mid", 10, 0, createTime = 2_000),
+        )
+        assertEquals(listOf("old", "mid", "new"), dated.sortedFor(TaskSort.DATE, true).map { it.id })
+        assertEquals(listOf("new", "mid", "old"), dated.sortedFor(TaskSort.DATE, false).map { it.id })
     }
 
     @Test
