@@ -19,10 +19,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -33,29 +31,25 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -75,6 +69,7 @@ import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -87,7 +82,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -150,7 +145,6 @@ internal fun DsTask.canResume(): Boolean = status == "paused" || status == "erro
 /** Statuses the Waiting filter groups; they are neither running nor done. */
 private val WAITING_STATUSES = setOf("waiting", "filehosting_waiting", "captcha_needed")
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TasksScreen(
     viewModel: TasksViewModel,
@@ -175,7 +169,6 @@ fun TasksScreen(
     }
     var sortMenu by remember { mutableStateOf(false) }
     var overflowMenu by remember { mutableStateOf(false) }
-    var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var selecting by rememberSaveable { mutableStateOf(false) }
     val selected = remember { mutableStateListOf<String>() }
@@ -214,10 +207,18 @@ fun TasksScreen(
         .filter { task -> task.matches(query) && task.matchesFilter(filter) }
         .sortedFor(sort, ascending)
     val listState = rememberLazyListState()
-    val clipboardManager = LocalClipboardManager.current
+    val fabExpanded by remember {
+        derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset < 40 }
+    }
+    val clipboard = LocalClipboard.current
     var dismissedClipboardLink by remember { mutableStateOf<String?>(null) }
-    val clipboardLink = clipboardManager.getText()?.text?.trim()?.takeIf { text ->
-        text != dismissedClipboardLink && isDownloadLink(text)
+    var clipboardText by remember { mutableStateOf<String?>(null) }
+    // Re-read on every refresh so a newly copied link can replace a dismissed one.
+    LaunchedEffect(clipboard, state.tasks) {
+        clipboardText = clipboard.getClipEntry()?.clipData?.getItemAt(0)?.text?.toString()?.trim()
+    }
+    val clipboardLink = clipboardText?.takeIf { text ->
+        text.isNotEmpty() && text != dismissedClipboardLink && isDownloadLink(text)
     }
 
     Scaffold(
@@ -328,7 +329,7 @@ fun TasksScreen(
                         Box {
                             IconButton(onClick = { sortMenu = true }) {
                                 Icon(
-                                    imageVector = Icons.Rounded.Sort,
+                                    imageVector = Icons.AutoMirrored.Rounded.Sort,
                                     contentDescription = stringResource(R.string.task_sort),
                                 )
                             }
@@ -455,7 +456,7 @@ fun TasksScreen(
             if (!selecting) {
                 ExtendedFloatingActionButton(
                     onClick = onCreateClick,
-                    expanded = listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset < 40,
+                    expanded = fabExpanded,
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     icon = { Icon(Icons.Filled.Add, contentDescription = null) },
@@ -650,7 +651,7 @@ fun TasksScreen(
     }
 }
 
-internal enum class TaskSort(@StringRes val label: Int) {
+internal enum class TaskSort(@param:StringRes val label: Int) {
     DEFAULT(R.string.task_sort_default),
     DATE(R.string.task_sort_date),
     NAME(R.string.task_sort_name),
@@ -672,7 +673,7 @@ internal fun List<DsTask>.sortedFor(sort: TaskSort, ascending: Boolean): List<Ds
         TaskSort.PROGRESS -> sortedBy { it.progress ?: 0f }
     }.let { sorted -> if (ascending || sort == TaskSort.DEFAULT) sorted else sorted.reversed() }
 
-internal enum class TaskFilter(@StringRes val label: Int) {
+internal enum class TaskFilter(@param:StringRes val label: Int) {
     ALL(R.string.filter_all),
     ACTIVE(R.string.filter_active),
     WAITING(R.string.filter_waiting),
@@ -817,65 +818,6 @@ private fun SummaryCard(
                         ) { Text(stringResource(R.string.task_resume_all)) }
                     }
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SummaryCard(tasks: List<DsTask>) {
-    val download = tasks.sumOf { it.downloadSpeed }
-    val upload = tasks.sumOf { it.uploadSpeed }
-    val active = tasks.count { it.canPause() || it.canResume() }
-    val waiting = tasks.count { it.status in WAITING_STATUSES }
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .background(MaterialTheme.colorScheme.primary, CircleShape),
-                )
-                Text(
-                    text = stringResource(R.string.tasks_summary, active, waiting),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Column(
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = "↓ ${download.formatSpeed()}",
-                    style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                )
-                Text(
-                    text = "↑ ${upload.formatSpeed()}",
-                    style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-                    color = MaterialTheme.colorScheme.tertiary,
-                    maxLines = 1,
-                )
             }
         }
     }
@@ -1046,7 +988,7 @@ private fun EmptyState(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Icon(
-            imageVector = Icons.Filled.List,
+            imageVector = Icons.AutoMirrored.Filled.List,
             contentDescription = null,
             modifier = Modifier.size(48.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1083,9 +1025,9 @@ private fun PauseGlyph(modifier: Modifier = Modifier) {
 @Composable
 private fun PauseIconButton(
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     enabled: Boolean = true,
     tint: Color = LocalContentColor.current,
-    modifier: Modifier = Modifier,
 ) {
     val description = stringResource(R.string.task_pause)
     IconButton(onClick = onClick, enabled = enabled, modifier = modifier) {
@@ -1101,21 +1043,20 @@ private fun PauseIconButton(
 
 @Composable
 private fun statusColor(status: String): Color = with(MaterialTheme.colorScheme) {
-    when {
-        status == "error" || status == "captcha_needed" -> error
-        status == "seeding" -> tertiary
-        status in setOf("downloading", "finishing", "extracting", "hash_checking") -> primary
+    when (status) {
+        "error", "captcha_needed" -> error
+        "seeding" -> tertiary
+        "downloading", "finishing", "extracting", "hash_checking" -> primary
         else -> onSurfaceVariant
     }
 }
 
 @Composable
 private fun statusTonalColors(status: String): Pair<Color, Color> = with(MaterialTheme.colorScheme) {
-    when {
-        status == "error" || status == "captcha_needed" -> errorContainer to onErrorContainer
-        status == "seeding" -> tertiaryContainer to onTertiaryContainer
-        status in setOf("downloading", "finishing", "extracting", "hash_checking") ->
-            primaryContainer to onPrimaryContainer
+    when (status) {
+        "error", "captcha_needed" -> errorContainer to onErrorContainer
+        "seeding" -> tertiaryContainer to onTertiaryContainer
+        "downloading", "finishing", "extracting", "hash_checking" -> primaryContainer to onPrimaryContainer
         else -> surfaceContainerHighest to onSurfaceVariant
     }
 }
@@ -1323,12 +1264,10 @@ private fun TaskCard(
                                 Text(
                                     text = etaOrPercent,
                                     style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                                    color = if (task.status == "error" || task.status == "captcha_needed") {
-                                        MaterialTheme.colorScheme.error
-                                    } else if (task.status == "seeding") {
-                                        MaterialTheme.colorScheme.tertiary
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = when (task.status) {
+                                        "error", "captcha_needed" -> MaterialTheme.colorScheme.error
+                                        "seeding" -> MaterialTheme.colorScheme.tertiary
+                                        else -> MaterialTheme.colorScheme.onSurfaceVariant
                                     },
                                     maxLines = 1,
                                 )
