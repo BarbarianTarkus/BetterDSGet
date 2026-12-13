@@ -1,25 +1,27 @@
 package dev.betterdsget.ui.browser
 
-import android.content.Intent
-import android.net.Uri
 import android.webkit.WebView
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -48,11 +50,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -64,6 +63,7 @@ import androidx.navigation3.runtime.NavKey
 import dev.betterdsget.R
 import dev.betterdsget.data.Bookmark
 import dev.betterdsget.data.BookmarkStore
+import dev.betterdsget.ui.components.IconActionButton
 import dev.betterdsget.ui.icons.AppIcons
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -71,7 +71,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object BrowserKey : NavKey
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun BrowserScreen(
     browser: BrowserState,
@@ -87,7 +87,7 @@ fun BrowserScreen(
     var showBookmarks by remember { mutableStateOf(false) }
     var longPressedUrl by remember { mutableStateOf<String?>(null) }
     val isBookmarked = browser.url != null && savedBookmarks.any { it.url == browser.url }
-    val urlStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
+    val urlStyle = MaterialTheme.typography.bodyMedium
 
     BackHandler(enabled = browser.canGoBack) { webView.goBack() }
 
@@ -120,207 +120,212 @@ fun BrowserScreen(
                     .background(MaterialTheme.colorScheme.surface)
                     .padding(top = 12.dp),
             ) {
-                Row(
+                Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        .padding(horizontal = 16.dp)
+                        .heightIn(min = 48.dp),
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 ) {
-                    BrowserCircleButton(
-                        icon = AppIcons.ArrowBack,
-                        contentDescription = stringResource(R.string.back),
-                        enabled = browser.canGoBack,
-                        onClick = { webView.goBack() },
-                    )
-                    BrowserCircleButton(
-                        icon = AppIcons.ArrowForward,
-                        contentDescription = null,
-                        enabled = browser.canGoForward,
-                        onClick = { webView.goForward() },
-                    )
-                    Surface(
+                    Row(
                         modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 40.dp),
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            .fillMaxWidth()
+                            .padding(start = 14.dp, end = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Row(
+                        if (browser.url?.startsWith("https") == true) {
+                            Icon(
+                                imageVector = AppIcons.Lock,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        } else {
+                            Icon(
+                                imageVector = AppIcons.Public,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Box(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(start = 12.dp, end = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                                .weight(1f)
+                                .padding(horizontal = 8.dp, vertical = 12.dp),
+                            contentAlignment = Alignment.CenterStart,
                         ) {
-                            if (browser.url?.startsWith("https") == true) {
-                                Icon(
-                                    imageVector = AppIcons.Lock,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                    tint = MaterialTheme.colorScheme.primary,
+                            if (browser.address.isEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.browser_address_hint),
+                                    style = urlStyle,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .padding(horizontal = 8.dp, vertical = 10.dp),
-                                contentAlignment = Alignment.CenterStart,
-                            ) {
-                                if (browser.address.isEmpty()) {
-                                    Text(
-                                        text = stringResource(R.string.browser_address_hint),
-                                        style = urlStyle,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                                BasicTextField(
-                                    value = browser.address,
-                                    onValueChange = { browser.address = it },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    singleLine = true,
-                                    textStyle = urlStyle.copy(color = MaterialTheme.colorScheme.onSurface),
-                                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                                    keyboardOptions = KeyboardOptions(
-                                        keyboardType = KeyboardType.Uri,
-                                        imeAction = ImeAction.Go,
-                                    ),
-                                    keyboardActions = KeyboardActions(
-                                        onGo = { browser.go(browser.address) },
-                                        onDone = { browser.go(browser.address) },
-                                    ),
-                                )
-                            }
-                            if (browser.url != null) {
-                                IconButton(onClick = { webView.reload() }, modifier = Modifier.size(32.dp)) {
-                                    Icon(
-                                        imageVector = AppIcons.Refresh,
-                                        contentDescription = stringResource(R.string.refresh),
-                                        modifier = Modifier.size(16.dp),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
+                            BasicTextField(
+                                value = browser.address,
+                                onValueChange = { browser.address = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                                textStyle = urlStyle.copy(color = MaterialTheme.colorScheme.onSurface),
+                                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Uri,
+                                    imeAction = ImeAction.Go,
+                                ),
+                                keyboardActions = KeyboardActions(
+                                    onGo = { browser.go(browser.address) },
+                                    onDone = { browser.go(browser.address) },
+                                ),
+                            )
+                        }
+                        IconButton(onClick = { webView.reload() }, modifier = Modifier.size(40.dp)) {
+                            Icon(
+                                imageVector = AppIcons.Refresh,
+                                contentDescription = stringResource(R.string.refresh),
+                                modifier = Modifier.size(18.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
-                    BrowserCircleButton(
-                        icon = if (isBookmarked) AppIcons.Bookmark else AppIcons.BookmarkBorder,
-                        contentDescription = stringResource(
-                            if (isBookmarked) R.string.browser_remove_bookmark else R.string.browser_add_bookmark,
-                        ),
-                        enabled = browser.url != null,
-                        containerColor = if (isBookmarked) {
-                            MaterialTheme.colorScheme.secondaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainer
-                        },
-                        contentColor = if (isBookmarked) {
-                            MaterialTheme.colorScheme.onSecondaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        },
-                        onClick = {
-                            browser.url?.let { current ->
-                                scope.launch {
-                                    if (isBookmarked) {
-                                        bookmarks.remove(current)
-                                    } else {
-                                        bookmarks.add(
-                                            Bookmark(browser.title.ifBlank { current }, current),
-                                        )
-                                    }
-                                }
-                            }
-                        },
-                    )
-                    BrowserCircleButton(
-                        icon = AppIcons.Home,
-                        contentDescription = stringResource(R.string.browser_home),
-                        onClick = {
-                            if (homeUrl.isBlank()) onSettingsClick() else browser.go(homeUrl)
-                        },
-                    )
                 }
                 if (savedBookmarks.isNotEmpty()) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
                             .padding(top = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Surface(
-                            onClick = { showBookmarks = true },
-                            modifier = Modifier
-                                .padding(start = 16.dp)
-                                .size(32.dp),
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = AppIcons.Bookmarks,
-                                    contentDescription = stringResource(R.string.browser_bookmarks),
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        }
-                        LazyRow(
-                            modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(start = 8.dp, end = 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            items(savedBookmarks, key = { it.url }) { bookmark ->
-                                val active = bookmark.url == browser.url
-                                Surface(
+                        Spacer(Modifier.width(16.dp))
+                        savedBookmarks.forEach { bookmark ->
+                            val active = bookmark.url == browser.url
+                            Surface(
+                                modifier = Modifier.combinedClickable(
                                     onClick = { browser.go(bookmark.url) },
-                                    shape = CircleShape,
-                                    color = if (active) {
-                                        MaterialTheme.colorScheme.secondaryContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.surfaceContainerLowest
-                                    },
-                                    contentColor = if (active) {
-                                        MaterialTheme.colorScheme.onSecondaryContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    },
-                                    border = if (active) {
-                                        null
-                                    } else {
-                                        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                                    },
+                                    onLongClick = { showBookmarks = true },
+                                ),
+                                shape = CircleShape,
+                                color = if (active) {
+                                    MaterialTheme.colorScheme.secondaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainerLowest
+                                },
+                                contentColor = if (active) {
+                                    MaterialTheme.colorScheme.onSecondaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                border = if (active) {
+                                    null
+                                } else {
+                                    BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                                },
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    ) {
-                                        if (active) {
-                                            Icon(
-                                                imageVector = AppIcons.Bookmarks,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(14.dp),
-                                            )
-                                        }
-                                        Text(
-                                            text = bookmark.title,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.widthIn(max = 200.dp),
+                                    if (active) {
+                                        Icon(
+                                            imageVector = AppIcons.Bookmarks,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp),
                                         )
                                     }
+                                    Text(
+                                        text = bookmark.title,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.widthIn(max = 200.dp),
+                                    )
                                 }
                             }
                         }
+                        Spacer(Modifier.width(16.dp))
                     }
                 }
                 HorizontalDivider(
                     modifier = Modifier.padding(top = 10.dp),
                     color = MaterialTheme.colorScheme.outlineVariant,
                 )
+            }
+        },
+        bottomBar = {
+            Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                Column {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            IconActionButton(
+                                icon = AppIcons.Home,
+                                contentDescription = stringResource(R.string.browser_home),
+                                onClick = {
+                                    if (homeUrl.isBlank()) onSettingsClick() else browser.go(homeUrl)
+                                },
+                            )
+                            IconActionButton(
+                                icon = if (isBookmarked) AppIcons.Bookmark else AppIcons.BookmarkBorder,
+                                contentDescription = stringResource(
+                                    if (isBookmarked) {
+                                        R.string.browser_remove_bookmark
+                                    } else {
+                                        R.string.browser_add_bookmark
+                                    },
+                                ),
+                                enabled = browser.url != null,
+                                containerColor = if (isBookmarked) {
+                                    MaterialTheme.colorScheme.secondaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainer
+                                },
+                                contentColor = if (isBookmarked) {
+                                    MaterialTheme.colorScheme.onSecondaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
+                                onClick = {
+                                    browser.url?.let { current ->
+                                        scope.launch {
+                                            if (isBookmarked) {
+                                                bookmarks.remove(current)
+                                            } else {
+                                                bookmarks.add(
+                                                    Bookmark(browser.title.ifBlank { current }, current),
+                                                )
+                                            }
+                                        }
+                                    }
+                                },
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            IconActionButton(
+                                icon = AppIcons.ArrowBack,
+                                contentDescription = stringResource(R.string.back),
+                                enabled = browser.canGoBack,
+                                onClick = { webView.goBack() },
+                            )
+                            IconActionButton(
+                                icon = AppIcons.ArrowForward,
+                                contentDescription = null,
+                                enabled = browser.canGoForward,
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                onClick = { webView.goForward() },
+                            )
+                        }
+                    }
+                }
             }
         },
     ) { inner ->
@@ -358,7 +363,7 @@ fun BrowserScreen(
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
                         .padding(16.dp),
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(24.dp),
                     color = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -402,7 +407,7 @@ fun BrowserScreen(
                                 )
                                 Text(
                                     text = link,
-                                    style = urlStyle,
+                                    style = urlStyle.copy(color = MaterialTheme.colorScheme.onPrimaryContainer),
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -414,7 +419,7 @@ fun BrowserScreen(
                                             R.string.browser_meta_direct
                                         },
                                     ),
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = MaterialTheme.typography.bodyMedium,
                                 )
                             }
                             IconButton(
@@ -433,7 +438,17 @@ fun BrowserScreen(
                                 Button(onClick = {
                                     browser.interceptedUrl = null
                                     onAdd(link)
-                                }) { Text(stringResource(R.string.browser_add_task)) }
+                                }) {
+                                    Icon(
+                                        imageVector = AppIcons.Download,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.browser_add_task),
+                                        modifier = Modifier.padding(start = 8.dp),
+                                    )
+                                }
                             }
                             FilledTonalButton(
                                 onClick = {
@@ -547,35 +562,5 @@ fun BrowserScreen(
                 }
             },
         )
-    }
-}
-
-@Composable
-private fun BrowserCircleButton(
-    icon: ImageVector,
-    contentDescription: String?,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
-    contentColor: Color = MaterialTheme.colorScheme.onSurface,
-    size: Int = 36,
-    iconSize: Int = 18,
-) {
-    Surface(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier.size(size.dp),
-        shape = CircleShape,
-        color = containerColor,
-        contentColor = contentColor,
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                modifier = Modifier.size(iconSize.dp),
-            )
-        }
     }
 }
