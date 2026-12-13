@@ -35,11 +35,10 @@ import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.FormBody
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -225,10 +224,10 @@ class DsmClient(
         val entry = apiEntry(API_DS_TASK)
         val params = mutableListOf(
             "api" to API_DS_TASK,
-            "version" to "1",
+            "version" to entry.maxVersion.coerceAtMost(3).coerceAtLeast(1).toString(),
             "method" to "create",
-            "type" to "url",
-            "url" to urls.joinToString("\n"),
+            // The v1 create method reads links from "uri"; "type"/"url" are DS2 fields.
+            "uri" to urls.joinToString(","),
         )
         destination?.asTaskPath()?.takeIf { it.isNotEmpty() }?.let { params += "destination" to it }
         username?.trim()?.takeIf { it.isNotEmpty() }?.let { params += "username" to it }
@@ -237,33 +236,43 @@ class DsmClient(
     }
 
     /**
-     * Adds one .torrent or .nzb. DSM names the multipart part after the file, so the
-     * name has to survive: quotes and newlines are dropped.
+     * Adds one .torrent or .nzb.
+     *
+     * DSM 7 only uploads on DownloadStation2.Task, where the string parameters are
+     * JSON literals and the session has to ride in the query string (a "_sid" in a
+     * multipart body answers 119). The part is declared by name in "file", so it has
+     * to be last, and DSM refuses the upload without a destination.
      */
     suspend fun createFileTask(name: String, bytes: ByteArray, destination: String?): String? {
         val entry = apiEntry(API_DS2_TASK)
         val safeName = name.filter { it != '"' && it != '\n' && it != '\r' }.ifBlank { "upload.torrent" }
+        val target = destination?.asTaskPath()?.takeIf { it.isNotEmpty() }
+            ?: config()?.default_destination?.trim()?.trimStart('/')?.takeIf { it.isNotEmpty() }
         val parts = mutableListOf(
             "api" to API_DS2_TASK,
-            "version" to entry.maxVersion.coerceAtMost(1).coerceAtLeast(1).toString(),
+            "version" to entry.maxVersion.coerceAtMost(FILE_TASK_API_VERSION)
+                .coerceAtLeast(1).toString(),
             "method" to "create",
-            "type" to "file",
+            "type" to "\"file\"",
+            "file" to "[\"$UPLOAD_PART\"]",
+            "create_list" to "false",
         )
-        destination?.asTaskPath()?.takeIf { it.isNotEmpty() }?.let { parts += "destination" to it }
-        sessionId?.let { parts += "_sid" to it }
+        target?.let { parts += "destination" to "\"$it\"" }
         val body = MultipartBody.Builder().setType(MultipartBody.FORM).apply {
             parts.forEach { (key, value) -> addFormDataPart(key, value) }
-            addFormDataPart(safeName, safeName, bytes.toRequestBody("application/octet-stream".toMediaType()))
+            addFormDataPart(UPLOAD_PART, safeName, bytes.toRequestBody("application/octet-stream".toMediaType()))
         }.build()
-        val request = Request.Builder()
-            .url(address.baseUrl + "/webapi/" + entry.path.trimStart('/'))
-            .post(body)
-            .build()
+        val url = (address.baseUrl + "/webapi/" + entry.path.trimStart('/')).toHttpUrlOrNull()
+            ?.newBuilder()
+            ?.apply { sessionId?.let { addQueryParameter("_sid", it) } }
+            ?.build()
+            ?: throw DsmException(0, "Bad NAS address")
+        val request = Request.Builder().url(url).post(body).build()
         return withContext(Dispatchers.IO) {
             http.newCall(request).execute().use { response ->
                 val text = response.body.bytes().toString(Charsets.UTF_8)
                 if (!response.isSuccessful) throw DsmException(-response.code, text.take(200))
-                decode(text, JsonObject.serializer())?.get("taskid")?.jsonPrimitive?.contentOrNull
+                decode(text, TaskListDownloadData.serializer())?.task_id?.firstOrNull()
             }
         }
     }
@@ -425,6 +434,7 @@ class DsmClient(
                 title = site.title,
                 is_updating = site.is_updating,
                 last_update = site.last_update,
+                site_link = site.url,
             )
         }
 
@@ -469,49 +479,34 @@ class DsmClient(
         )?.files.orEmpty()
     }
 
-    /** Adds an RSS site; Download Station creates a feed per site. */
+    /**
+     * Adds an RSS feed by its site URL; Download Station follows one feed per site.
+     *
+     * DSM 7 has no add on RSS.Site (answers 103); the site is a DownloadStation2 feed.
+     */
     suspend fun addRssSite(url: String) {
-        val entry = apiEntry(API_DS_RSS_SITE)
-        decode(
-            post(
-                entry.path,
-                listOf(
-                    "api" to API_DS_RSS_SITE,
-                    "version" to "1",
-                    "method" to "add",
-                    "url" to url,
-                ),
-            ),
-            JsonObject.serializer(),
-        )
-    }
-    /** Removes an RSS site, which drops its feed with it. */
-    suspend fun removeRssSite(id: Int) {
-        val entry = apiEntry(API_DS_RSS_SITE)
-        decode(
-            post(
-                entry.path,
-                listOf(
-                    "api" to API_DS_RSS_SITE,
-                    "version" to "1",
-                    "method" to "remove",
-                    "id" to id.toString(),
-                ),
-            ),
-            JsonObject.serializer(),
-        )
+        rssFeedAction("add", "url" to url)
     }
 
-    /** Refreshes one feed, or every feed when [id] is null. */
-    suspend fun updateRssFeed(id: String?) {
-        val entry = apiEntry(API_DS_RSS_FEED)
-        val params = mutableListOf(
-            "api" to API_DS_RSS_FEED,
-            "version" to "1",
-            "method" to "update",
+    /** Removes a feed, which drops its filters with it. */
+    suspend fun removeRssSite(id: Int) {
+        rssFeedAction("delete", "id" to id.toString())
+    }
+
+    /** Refreshes one feed; DSM 7 takes no "refresh every feed" call. */
+    suspend fun updateRssFeed(id: String) {
+        rssFeedAction("update", "id" to id)
+    }
+
+    private suspend fun rssFeedAction(method: String, vararg params: Pair<String, String>) {
+        val entry = apiEntry(API_DS2_RSS_FEED)
+        decode(
+            post(
+                entry.path,
+                listOf("api" to API_DS2_RSS_FEED, "version" to "1", "method" to method) + params,
+            ),
+            JsonObject.serializer(),
         )
-        id?.let { params += "id" to it }
-        decode(post(entry.path, params), JsonObject.serializer())
     }
 
     /** Download filters of one feed; they create tasks for entries they match. */
@@ -786,6 +781,7 @@ class DsmClient(
         const val API_DS_TASK = "SYNO.DownloadStation.Task"
         const val API_DS_RSS_SITE = "SYNO.DownloadStation.RSS.Site"
         const val API_DS_RSS_FEED = "SYNO.DownloadStation.RSS.Feed"
+        const val API_DS2_RSS_FEED = "SYNO.DownloadStation2.RSS.Feed"
         const val API_DS2_RSS_FILTER = "SYNO.DownloadStation2.RSS.Filter"
         const val API_DS_RSS_FILTER = "SYNO.DownloadStation.RSS.Filter"
         const val API_DS_BTSEARCH = "SYNO.DownloadStation.BTSearch"
@@ -794,5 +790,7 @@ class DsmClient(
         const val API_DS2_CAPTCHA = "SYNO.DownloadStation2.Captcha"
         const val API_DS2_TASK_LIST = "SYNO.DownloadStation2.Task.List"
         const val TASK_API_VERSION = 1
+        const val FILE_TASK_API_VERSION = 2
+        const val UPLOAD_PART = "fileData"
     }
 }

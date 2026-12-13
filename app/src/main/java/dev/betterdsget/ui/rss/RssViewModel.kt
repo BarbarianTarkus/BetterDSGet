@@ -28,6 +28,8 @@ data class RssUiState(
     val filterBusy: Boolean = false,
     /** The NAS has no RSS filter API, so the feature is hidden. */
     val filtersUnsupported: Boolean = false,
+    /** Download Station default destination, pre-filled into a new filter. */
+    val defaultDestination: String = "",
     @StringRes val error: Int? = null,
     /** DSM error code when it has no message of its own. */
     val errorCode: Int? = null,
@@ -43,19 +45,31 @@ class RssViewModel(private val repository: DsmRepository) : ViewModel() {
         viewModelScope.launch {
             try {
                 val feeds = repository.rssFeeds()
-                _state.update { it.copy(feeds = feeds, loading = false, error = null, signedOut = false) }
+                _state.update {
+                    it.copy(
+                        feeds = feeds,
+                        defaultDestination = defaultDestination(),
+                        loading = false,
+                        error = null,
+                        signedOut = false,
+                    )
+                }
             } catch (e: Exception) {
                 _state.update { it.copy(loading = false, error = e.messageRes(), errorCode = e.codeOrNull(), signedOut = e.isSignedOut()) }
             }
         }
     }
 
-    /** Refreshes one feed, or all of them when [id] is null. */
+    /** Refreshes one feed, or every feed when [id] is null (DSM has no update-all call). */
     fun update(id: String?) {
         viewModelScope.launch {
             _state.update { it.copy(busy = id?.toIntOrNull() ?: -1, error = null) }
             try {
-                repository.updateRssFeed(id)
+                if (id != null) {
+                    repository.updateRssFeed(id)
+                } else {
+                    _state.value.feeds.forEach { repository.updateRssFeed(it.id.toString()) }
+                }
                 delay()
                 val feeds = repository.rssFeeds()
                 _state.update { it.copy(feeds = feeds, busy = null) }
@@ -117,7 +131,8 @@ class RssViewModel(private val repository: DsmRepository) : ViewModel() {
     /** Saves a new filter (id 0) or the edited one, then reloads the list. */
     fun saveFilter(filter: RssFilter) {
         val feedId = _state.value.filtersFeedId ?: return
-        if (filter.name.isBlank()) return
+        // A filter without a destination answers 120, so never send one.
+        if (filter.name.isBlank() || filter.destination.isBlank()) return
         viewModelScope.launch {
             _state.update { it.copy(filterBusy = true, error = null) }
             try {
@@ -180,6 +195,13 @@ class RssViewModel(private val repository: DsmRepository) : ViewModel() {
 
     /** Folders under [path], for the destination picker. */
     suspend fun folders(path: String) = repository.listFolders(path)
+
+    /** The NAS default destination, so a new rule is one tap away. */
+    private suspend fun defaultDestination(): String =
+        nasDefaultDestination ?: runCatching { repository.config()?.default_destination }
+            .getOrNull().orEmpty().also { nasDefaultDestination = it }
+
+    private var nasDefaultDestination: String? = null
 
     /** DSM needs a moment before the last-update stamp reflects the refresh. */
     private suspend fun delay() = kotlinx.coroutines.delay(1_500)

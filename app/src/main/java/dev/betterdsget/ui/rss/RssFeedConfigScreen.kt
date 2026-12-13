@@ -197,6 +197,7 @@ fun RssFeedConfigScreen(
         FilterEditDialog(
             initial = filter,
             feedTitle = feed?.title ?: title,
+            defaultDestination = state.defaultDestination,
             loadFolders = { viewModel.folders(it) },
             onDismiss = { editing = null },
             onSave = {

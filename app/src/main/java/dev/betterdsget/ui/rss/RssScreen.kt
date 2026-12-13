@@ -119,12 +119,19 @@ fun RssScreen(
             }
         },
         floatingActionButton = {
-            if (tab == 0) {
-                ExtendedFloatingActionButton(
+            when {
+                tab == 0 -> ExtendedFloatingActionButton(
                     onClick = { newUrl = ""; adding = true },
                     icon = { Icon(Icons.Filled.Add, contentDescription = null) },
                     text = { Text(stringResource(R.string.rss_add_feed)) },
                 )
+
+                state.filtersFeedId != null && !state.filtersUnsupported ->
+                    ExtendedFloatingActionButton(
+                        onClick = { editing = RssFilter() },
+                        icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                        text = { Text(stringResource(R.string.rss_filter_add_rule)) },
+                    )
             }
         },
     ) { padding ->
@@ -229,6 +236,7 @@ fun RssScreen(
         FilterEditDialog(
             initial = filter,
             feedTitle = state.feeds.firstOrNull { it.id == state.filtersFeedId }?.title.orEmpty(),
+            defaultDestination = state.defaultDestination,
             loadFolders = { viewModel.folders(it) },
             onDismiss = { editing = null },
             onSave = {
@@ -512,6 +520,7 @@ private fun FilterRow(
 internal fun FilterEditDialog(
     initial: RssFilter,
     feedTitle: String,
+    defaultDestination: String,
     loadFolders: suspend (String) -> List<CoreFile>,
     onDismiss: () -> Unit,
     onSave: (RssFilter) -> Unit,
@@ -519,7 +528,10 @@ internal fun FilterEditDialog(
     var name by remember(initial.id) { mutableStateOf(initial.name) }
     var match by remember(initial.id) { mutableStateOf(initial.match) }
     var notMatch by remember(initial.id) { mutableStateOf(initial.not_match) }
-    var destination by remember(initial.id) { mutableStateOf(initial.destination) }
+    // DSM rejects a rule without a destination; a new one starts in the NAS default folder.
+    var destination by remember(initial.id) {
+        mutableStateOf(initial.destination.ifBlank { defaultDestination })
+    }
     var isRegex by remember(initial.id) { mutableStateOf(initial.is_regex) }
     var picking by remember { mutableStateOf(false) }
 
@@ -592,7 +604,7 @@ internal fun FilterEditDialog(
         },
         confirmButton = {
             TextButton(
-                enabled = name.isNotBlank(),
+                enabled = name.isNotBlank() && destination.isNotBlank(),
                 onClick = {
                     onSave(
                         initial.copy(

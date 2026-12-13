@@ -17,6 +17,7 @@ class DsmClientTest {
     private lateinit var client: DsmClient
     private var authResponse = """{"success":true,"data":{"sid":"sid-1","did":"did-1"}}"""
     private val requestBodies = mutableListOf<String>()
+    private val requestUris = mutableListOf<String>()
 
     @Before
     fun setUp() {
@@ -46,6 +47,7 @@ class DsmClientTest {
     private fun route(exchange: HttpExchange): String {
         val body = exchange.requestBody.readBytes().decodeToString()
         requestBodies += body
+        requestUris += exchange.requestURI.toString()
         return when (exchange.requestURI.path) {
             "/webapi/query.cgi" -> ApiInfoJson
             "/webapi/auth.cgi" -> {
@@ -76,6 +78,8 @@ class DsmClientTest {
                 body.contains("api=SYNO.DownloadStation2.Task.BT.File") -> """{"success":true}"""
                 body.contains("api=SYNO.DownloadStation2.Task.List") &&
                     body.contains("method=download") -> """{"success":true,"data":{"task_id":["dbid_copy_9"]}}"""
+                body.contains("SYNO.DownloadStation2.Task") && body.contains("create_list") ->
+                    """{"success":true,"data":{"task_id":["dbid_upload"],"list_id":[]}}"""
                 body.contains("api=SYNO.DownloadStation.Schedule") -> ScheduleJson
                 body.contains("method=getconfig") -> ConfigJson
                 body.contains("method=getinfo") -> """{"success":true,"data":{"version":3,"version_string":"3.10.1","is_manager":true}}"""
@@ -197,19 +201,28 @@ class DsmClientTest {
     }
 
     @Test
-    fun `rss site add posts the url`() = runTest {
+    fun `rss feeds are added refreshed and removed through the dsm 7 api`() = runTest {
         client.loadApiInfo()
         client.login(account = "nas", password = "secret", otp = null, trustDevice = true, deviceId = null, deviceName = "Pixel")
 
         client.addRssSite("http://feed.example/rss")
+        client.updateRssFeed("7")
+        client.removeRssSite(7)
 
-        val request = requestBodies.first { it.contains("RSS.Site") }
-        assertTrue(request.contains("method=add"))
-        assertTrue(request.contains("url=http%3A%2F%2Ffeed.example%2Frss"))
+        // RSS.Site add/remove and RSS.Feed update do not exist on DSM 7 and answer 103.
+        val add = requestBodies.first { it.contains("method=add") }
+        assertTrue(add.contains("api=SYNO.DownloadStation2.RSS.Feed"))
+        assertTrue(add.contains("url=http%3A%2F%2Ffeed.example%2Frss"))
+        val update = requestBodies.first { it.contains("method=update") }
+        assertTrue(update.contains("api=SYNO.DownloadStation2.RSS.Feed"))
+        assertTrue(update.contains("id=7"))
+        val delete = requestBodies.first { it.contains("method=delete") }
+        assertTrue(delete.contains("api=SYNO.DownloadStation2.RSS.Feed"))
+        assertTrue(delete.contains("id=7"))
     }
 
     @Test
-    fun `rss feeds are read from the site list and a site can be removed`() = runTest {
+    fun `rss feeds are read from the site list and a feed can be removed`() = runTest {
         client.loadApiInfo()
         client.login(account = "nas", password = "secret", otp = null, trustDevice = true, deviceId = null, deviceName = "Pixel")
 
@@ -219,7 +232,9 @@ class DsmClientTest {
         assertEquals(1, feeds.size)
         assertEquals("Linux distros", feeds.first().title)
         assertEquals(1764200000L, feeds.first().last_update)
-        val remove = requestBodies.first { it.contains("RSS.Site") && it.contains("method=remove") }
+        assertEquals("https://example.invalid/rss", feeds.first().site_link)
+        val remove = requestBodies.first { it.contains("method=delete") }
+        assertTrue(remove.contains("api=SYNO.DownloadStation2.RSS.Feed"))
         assertTrue(remove.contains("id=7"))
         val list = requestBodies.first { it.contains("RSS.Site") && it.contains("method=list") }
         assertTrue(!list.contains("RSS.Feed"))
@@ -265,13 +280,35 @@ class DsmClientTest {
     }
 
     @Test
-    fun `file task uploads the file as a named multipart part`() = runTest {
+    fun `file task uploads the file as the declared multipart part`() = runTest {
         client.loadApiInfo()
-        client.createFileTask("movie.torrent", byteArrayOf(1, 2, 3), "downloads")
+        client.login(account = "nas", password = "secret", otp = null,
+            trustDevice = true, deviceId = null, deviceName = "Pixel")
+
+        val taskId = client.createFileTask("movie.torrent", byteArrayOf(1, 2, 3), "downloads")
+
+        assertEquals("dbid_upload", taskId)
         val body = requestBodies.last()
-        assertTrue(body.contains("filename=\"movie.torrent\""))
-        assertTrue(body.contains("name=\"destination\""))
-        assertTrue(body.contains("file"))
+        // DSM 7 wants JSON literals here and the part named in "file".
+        assertTrue(body.contains("name=\"type\"\r\n\r\n\"file\""))
+        assertTrue(body.contains("name=\"file\"\r\n\r\n[\"fileData\"]"))
+        assertTrue(body.contains("name=\"destination\"\r\n\r\n\"downloads\""))
+        assertTrue(body.contains("name=\"create_list\"\r\n\r\nfalse"))
+        assertTrue(body.contains("name=\"fileData\"; filename=\"movie.torrent\""))
+        // A "_sid" inside a multipart body answers 119, so it rides in the query.
+        assertTrue(requestUris.last().contains("_sid=sid-1"))
+        assertTrue(!body.contains("name=\"_sid\""))
+    }
+
+    @Test
+    fun `file task falls back to the nas default destination`() = runTest {
+        client.loadApiInfo()
+        client.login(account = "nas", password = "secret", otp = null,
+            trustDevice = true, deviceId = null, deviceName = "Pixel")
+
+        client.createFileTask("movie.torrent", byteArrayOf(1, 2, 3), destination = null)
+
+        assertTrue(requestBodies.last().contains("name=\"destination\"\r\n\r\n\"downloads\""))
     }
 
     @Test
@@ -413,9 +450,14 @@ class DsmClientTest {
 
         client.createUrlTasks(listOf("https://example.test/file.zip"), "/volume1/downloads", "user1", "p@ss word")
 
-        val create = requestBodies.first { it.contains("method=create") && it.contains("type=url") }
+        val create = requestBodies.first { it.contains("method=create") && it.contains("uri=") }
+        assertTrue(create.contains("uri=https%3A%2F%2Fexample.test%2Ffile.zip"))
+        assertTrue(create.contains("destination=volume1%2Fdownloads"))
         assertTrue(create.contains("username=user1"))
         assertTrue(create.contains("password=p%40ss+word"))
+        // DSM answers 101 when the v1 create method is given DS2's type/url fields.
+        assertTrue(!create.contains("type=url"))
+        assertTrue(!create.contains("url=https"))
     }
 
     @Test
@@ -540,6 +582,7 @@ class DsmClientTest {
             "SYNO.DownloadStation2.Captcha":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
                 "SYNO.DownloadStation.BTSearch":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
             "SYNO.DownloadStation.RSS.Feed":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
+            "SYNO.DownloadStation2.RSS.Feed":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
             "SYNO.DownloadStation.RSS.Site":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
             "SYNO.Core.File":{"path":"entry.cgi","minVersion":1,"maxVersion":2}$filterApiJson
             }}"""

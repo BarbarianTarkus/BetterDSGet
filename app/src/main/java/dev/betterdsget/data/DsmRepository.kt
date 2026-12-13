@@ -188,7 +188,7 @@ class DsmRepository(
 
     suspend fun rssFeeds() = withSession { it.rssFeeds() }
 
-    suspend fun updateRssFeed(id: String?) = withSession { it.updateRssFeed(id) }
+    suspend fun updateRssFeed(id: String) = withSession { it.updateRssFeed(id) }
 
     suspend fun addRssSite(url: String) = withSession { it.addRssSite(url) }
 
