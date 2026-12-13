@@ -16,8 +16,41 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.IOException
 
+/** Item and auto-download filter counts of one feed, loaded per card and cached. */
+data class FeedStats(
+    val items: Int? = null,
+    val filters: Int? = null,
+)
+
+/**
+ * Decides which feeds still need their counts: once per feed and update, never for a
+ * feed that is already loading, so a card rebuilding does not refetch.
+ */
+internal class FeedStatsRequests {
+    private val done = mutableMapOf<Int, Long>()
+    private val busy = mutableSetOf<Int>()
+
+    fun claim(feed: RssFeed): Boolean {
+        if (feed.id in busy) return false
+        if (done[feed.id] == feed.last_update) return false
+        busy += feed.id
+        return true
+    }
+
+    fun finish(feed: RssFeed) {
+        busy -= feed.id
+        done[feed.id] = feed.last_update
+    }
+
+    fun fail(feedId: Int) {
+        busy -= feedId
+    }
+}
+
 data class RssUiState(
     val feeds: List<RssFeed> = emptyList(),
+    /** Counts per feed id, missing until the card has loaded them. */
+    val stats: Map<Int, FeedStats> = emptyMap(),
     val loading: Boolean = true,
     /** Feed being refreshed, or -1 for "update all". */
     val busy: Int? = null,
@@ -40,6 +73,7 @@ class RssViewModel(private val repository: DsmRepository) : ViewModel() {
 
     private val _state = MutableStateFlow(RssUiState())
     val state: StateFlow<RssUiState> = _state.asStateFlow()
+    private val statsRequests = FeedStatsRequests()
 
     fun refresh() {
         viewModelScope.launch {
@@ -79,6 +113,21 @@ class RssViewModel(private val repository: DsmRepository) : ViewModel() {
         }
     }
 
+    /**
+     * Loads a feed's item and filter counts once per update, for the card's pills.
+     * Failures stay silent: the pills are decoration, the feed list owns the errors.
+     */
+    fun loadStats(feed: RssFeed) {
+        if (!statsRequests.claim(feed)) return
+        viewModelScope.launch {
+            val items = runCatching { repository.rssFeedItems(feed.id.toString()).size }.getOrNull()
+            val filters = runCatching { repository.rssFilters(feed.id).size }.getOrNull()
+            statsRequests.finish(feed)
+            if (items == null && filters == null) return@launch
+            _state.update { it.copy(stats = it.stats + (feed.id to FeedStats(items, filters))) }
+        }
+    }
+
     /** Adds a feed by its site URL, then reloads. */
     fun addSite(url: String) {
         val target = url.trim()
@@ -104,7 +153,7 @@ class RssViewModel(private val repository: DsmRepository) : ViewModel() {
                 repository.removeRssSite(id)
                 delay()
                 val feeds = repository.rssFeeds()
-                _state.update { it.copy(feeds = feeds, busy = null) }
+                _state.update { it.copy(feeds = feeds, stats = it.stats - id, busy = null) }
             } catch (e: Exception) {
                 _state.update {
                     it.copy(busy = null, error = e.messageRes(), errorCode = e.codeOrNull(), signedOut = e.isSignedOut())

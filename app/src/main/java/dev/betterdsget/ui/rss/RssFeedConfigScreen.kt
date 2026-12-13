@@ -10,13 +10,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -35,16 +40,17 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import dev.betterdsget.R
+import dev.betterdsget.dsm.api.CoreFile
 import dev.betterdsget.dsm.api.RssFilter
 import dev.betterdsget.ui.components.ExpressiveCard
+import dev.betterdsget.ui.components.IconActionButton
 import dev.betterdsget.ui.components.IconBadge
 import dev.betterdsget.ui.components.ScreenHeader
 import dev.betterdsget.ui.components.SectionLabel
 import dev.betterdsget.ui.components.StatusPill
 import dev.betterdsget.ui.icons.AppIcons
+import dev.betterdsget.ui.tasks.FolderPickerDialog
 import dev.betterdsget.ui.theme.tabular
-import java.text.DateFormat
-import java.util.Date
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -96,8 +102,8 @@ fun RssFeedConfigScreen(
                 onClick = { editing = RssFilter() },
                 icon = { Icon(AppIcons.Add, contentDescription = null) },
                 text = { Text(stringResource(R.string.rss_filter_add_rule)) },
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             )
         },
     ) { padding ->
@@ -107,9 +113,7 @@ fun RssFeedConfigScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item(key = "summary") {
-                val updated = feed?.last_update?.takeIf { it > 0 }
-                    ?.let { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it * 1000)) }
-                ExpressiveCard {
+                ExpressiveCard(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                     Row(
                         modifier = Modifier.padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -129,14 +133,13 @@ fun RssFeedConfigScreen(
                             )
                             Text(
                                 text = feed?.site_link.orEmpty(),
-                                style = MaterialTheme.typography.bodySmall,
+                                style = MaterialTheme.typography.bodySmall.tabular(),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                text = updated?.let { stringResource(R.string.rss_feed_updated, it) }
-                                    ?: stringResource(R.string.rss_never_updated),
+                                text = feed?.let { feedUpdatedLabel(it) } ?: stringResource(R.string.rss_never_updated),
                                 style = MaterialTheme.typography.labelSmall.tabular(),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -246,56 +249,178 @@ private fun FilterConfigCard(
     onDelete: () -> Unit,
 ) {
     ExpressiveCard(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        filter.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (!filter.enable) StatusPill(stringResource(R.string.rss_filter_disabled))
-                }
+                Text(
+                    text = filter.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (!filter.enable) StatusPill(stringResource(R.string.rss_filter_disabled))
             }
             if (filter.match.isNotBlank()) {
                 Text(
-                    stringResource(R.string.rss_filter_match_line, filter.match),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = stringResource(R.string.rss_filter_match_line, filter.match),
+                    style = MaterialTheme.typography.bodySmall.tabular(),
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             if (filter.not_match.isNotBlank()) {
                 Text(
-                    stringResource(R.string.rss_filter_exclude_line, filter.not_match),
-                    style = MaterialTheme.typography.bodySmall,
+                    text = stringResource(R.string.rss_filter_exclude_line, filter.not_match),
+                    style = MaterialTheme.typography.bodySmall.tabular(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
-            if (filter.destination.isNotBlank()) {
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                ) {
-                    Text(
-                        filter.destination,
-                        style = MaterialTheme.typography.labelSmall.tabular(),
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    )
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                IconButton(onClick = onEdit, enabled = !busy) {
-                    Icon(AppIcons.Edit, contentDescription = stringResource(R.string.rss_filter_edit))
-                }
-                IconButton(onClick = onDelete, enabled = !busy) {
-                    Icon(
-                        AppIcons.DeleteOutline,
-                        contentDescription = stringResource(R.string.rss_filter_delete),
-                        tint = MaterialTheme.colorScheme.error,
-                    )
-                }
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 4.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = filter.destination,
+                    style = MaterialTheme.typography.bodySmall.tabular(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                IconActionButton(
+                    icon = AppIcons.Edit,
+                    contentDescription = stringResource(R.string.rss_filter_edit),
+                    onClick = onEdit,
+                    enabled = !busy,
+                )
+                IconActionButton(
+                    icon = AppIcons.DeleteOutline,
+                    contentDescription = stringResource(R.string.rss_filter_delete),
+                    onClick = onDelete,
+                    enabled = !busy,
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                )
             }
         }
     }
+}
+
+@Composable
+internal fun FilterEditDialog(
+    initial: RssFilter,
+    feedTitle: String,
+    defaultDestination: String,
+    loadFolders: suspend (String) -> List<CoreFile>,
+    onDismiss: () -> Unit,
+    onSave: (RssFilter) -> Unit,
+) {
+    var name by remember(initial.id) { mutableStateOf(initial.name) }
+    var match by remember(initial.id) { mutableStateOf(initial.match) }
+    var notMatch by remember(initial.id) { mutableStateOf(initial.not_match) }
+    // DSM rejects a rule without a destination; a new one starts in the NAS default folder.
+    var destination by remember(initial.id) {
+        mutableStateOf(initial.destination.ifBlank { defaultDestination })
+    }
+    var isRegex by remember(initial.id) { mutableStateOf(initial.is_regex) }
+    var picking by remember { mutableStateOf(false) }
+
+    if (picking) {
+        FolderPickerDialog(
+            startPath = destination.ifBlank { "/" },
+            load = loadFolders,
+            onDismiss = { picking = false },
+            onPick = {
+                destination = it.trimStart('/')
+                picking = false
+            },
+        )
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(stringResource(if (initial.id == 0) R.string.rss_filter_add else R.string.rss_filter_edit))
+        },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(text = feedTitle, style = MaterialTheme.typography.labelMedium)
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(R.string.rss_filter_name)) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = match,
+                    onValueChange = { match = it },
+                    label = { Text(stringResource(R.string.rss_filter_match)) },
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = notMatch,
+                    onValueChange = { notMatch = it },
+                    label = { Text(stringResource(R.string.rss_filter_not_match)) },
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = destination,
+                    onValueChange = { destination = it },
+                    label = { Text(stringResource(R.string.rss_filter_destination)) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    trailingIcon = {
+                        IconButton(onClick = { picking = true }) {
+                            Icon(
+                                AppIcons.List,
+                                contentDescription = stringResource(R.string.rss_filter_destination),
+                            )
+                        }
+                    },
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = isRegex, onCheckedChange = { isRegex = it })
+                    Text(stringResource(R.string.rss_filter_regex))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = name.isNotBlank() && destination.isNotBlank(),
+                onClick = {
+                    onSave(
+                        initial.copy(
+                            name = name.trim(),
+                            match = match,
+                            not_match = notMatch,
+                            destination = destination.trim(),
+                            is_regex = isRegex,
+                        ),
+                    )
+                },
+            ) { Text(stringResource(R.string.settings_save)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        },
+    )
 }

@@ -14,38 +14,36 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -54,7 +52,8 @@ import androidx.navigation3.runtime.NavKey
 import dev.betterdsget.R
 import dev.betterdsget.dsm.api.RssItem
 import dev.betterdsget.ui.components.CountFilterChip
-import dev.betterdsget.ui.components.ExpressiveTextField
+import dev.betterdsget.ui.components.IconActionButton
+import dev.betterdsget.ui.components.SearchField
 import dev.betterdsget.ui.icons.AppIcons
 import dev.betterdsget.ui.theme.tabular
 import java.text.DateFormat
@@ -70,6 +69,8 @@ private enum class ItemSort { DATE, TITLE }
 @Composable
 fun RssItemsScreen(
     viewModel: RssItemsViewModel,
+    rss: RssViewModel,
+    feedId: String,
     title: String,
     onAdd: (String) -> Unit,
     onSignedOut: () -> Unit,
@@ -77,16 +78,19 @@ fun RssItemsScreen(
     onConfigClick: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val rssState by rss.state.collectAsStateWithLifecycle()
+    val feed = rssState.feeds.firstOrNull { it.id.toString() == feedId }
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     var onlyReady by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var sort by rememberSaveable { mutableStateOf(ItemSort.DATE) }
     var sortMenuOpen by remember { mutableStateOf(false) }
-    var expandedKeys by remember { mutableStateOf(emptySet<String>()) }
     var fullTitleItem by remember { mutableStateOf<RssItem?>(null) }
     var isRefreshing by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { viewModel.refresh() }
+    // Reached by a deep link: the feed list is not loaded yet, so the summary needs it.
+    LaunchedEffect(Unit) { if (rss.state.value.feeds.isEmpty()) rss.refresh() }
     LaunchedEffect(state.signedOut) { if (state.signedOut) onSignedOut() }
     LaunchedEffect(state) { isRefreshing = false }
     LaunchedEffect(isRefreshing) {
@@ -113,86 +117,70 @@ fun RssItemsScreen(
     Scaffold(
         contentWindowInsets = WindowInsets(0),
         topBar = {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 4.dp, end = 8.dp, top = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    IconButton(onClick = { backDispatcher?.onBackPressed() }) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 4.dp, end = 8.dp, top = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(onClick = { backDispatcher?.onBackPressed() }) {
+                    Icon(
+                        imageVector = AppIcons.ArrowBack,
+                        contentDescription = stringResource(R.string.back),
+                    )
+                }
+                Box(modifier = Modifier.weight(1f))
+                IconButton(onClick = { viewModel.refresh() }) {
+                    Icon(
+                        imageVector = AppIcons.Refresh,
+                        contentDescription = stringResource(R.string.refresh),
+                    )
+                }
+                Box {
+                    IconButton(onClick = { sortMenuOpen = true }) {
                         Icon(
-                            imageVector = AppIcons.ArrowBack,
-                            contentDescription = stringResource(R.string.back),
+                            imageVector = AppIcons.MoreVert,
+                            contentDescription = stringResource(R.string.more_options),
                         )
                     }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.titleLarge,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                    DropdownMenu(expanded = sortMenuOpen, onDismissRequest = { sortMenuOpen = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.bt_sort_date)) },
+                            trailingIcon = if (sort == ItemSort.DATE) {
+                                { Icon(AppIcons.Check, contentDescription = null) }
+                            } else null,
+                            onClick = { sort = ItemSort.DATE; sortMenuOpen = false },
                         )
-                        Text(
-                            text = stringResource(R.string.rss_items_count, state.items.size),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.bt_sort_title)) },
+                            trailingIcon = if (sort == ItemSort.TITLE) {
+                                { Icon(AppIcons.Check, contentDescription = null) }
+                            } else null,
+                            onClick = { sort = ItemSort.TITLE; sortMenuOpen = false },
                         )
-                    }
-                    if (onConfigClick != null) {
-                        IconButton(onClick = onConfigClick) {
-                            Icon(
-                                imageVector = AppIcons.Edit,
-                                contentDescription = stringResource(R.string.rss_feed_config_title),
-                            )
-                        }
-                    }
-                    IconButton(onClick = { viewModel.refresh() }) {
-                        Icon(
-                            imageVector = AppIcons.Refresh,
-                            contentDescription = stringResource(R.string.refresh),
-                        )
-                    }
-                    Box {
-                        IconButton(onClick = { sortMenuOpen = true }) {
-                            Icon(
-                                imageVector = AppIcons.MoreVert,
-                                contentDescription = stringResource(R.string.more_options),
-                            )
-                        }
-                        DropdownMenu(expanded = sortMenuOpen, onDismissRequest = { sortMenuOpen = false }) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.bt_sort_date)) },
-                                trailingIcon = if (sort == ItemSort.DATE) {
-                                    { Icon(AppIcons.Check, contentDescription = null) }
-                                } else null,
-                                onClick = { sort = ItemSort.DATE; sortMenuOpen = false },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.bt_sort_title)) },
-                                trailingIcon = if (sort == ItemSort.TITLE) {
-                                    { Icon(AppIcons.Check, contentDescription = null) }
-                                } else null,
-                                onClick = { sort = ItemSort.TITLE; sortMenuOpen = false },
-                            )
-                        }
                     }
                 }
-                ExpressiveTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    placeholder = stringResource(R.string.rss_item_search_hint),
-                    leadingIcon = AppIcons.Search,
-                )
             }
         },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            FeedSummaryCard(
+                title = feed?.title?.ifBlank { title } ?: title,
+                count = state.items.size,
+                updated = feed?.let { feedUpdatedLabel(it) },
+                onConfigClick = onConfigClick,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+            SearchField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = stringResource(R.string.rss_item_search_hint),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 CountFilterChip(
@@ -220,7 +208,8 @@ fun RssItemsScreen(
                     state.loading -> CircularWavyProgressIndicator(modifier = Modifier.align(Alignment.Center))
 
                     visibleItems.isEmpty() -> Text(
-                        text = state.error?.let { stringResource(it) } ?: stringResource(R.string.rss_empty),
+                        text = state.error?.let { stringResource(it) }
+                            ?: stringResource(if (state.items.isEmpty()) R.string.rss_empty else R.string.rss_no_match),
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (state.error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.align(Alignment.Center).padding(24.dp),
@@ -228,31 +217,15 @@ fun RssItemsScreen(
 
                     else -> LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         items(visibleItems, key = { it.download_uri.ifBlank { it.title } }) { item ->
-                            val itemKey = item.download_uri.ifBlank { item.title }
-                            val expanded = itemKey in expandedKeys
-                            ItemRow(
+                            ItemCard(
                                 item = item,
-                                expanded = expanded,
-                                onToggleExpand = {
-                                    expandedKeys = if (expanded) expandedKeys - itemKey else expandedKeys + itemKey
-                                },
                                 onViewFullTitle = { fullTitleItem = item },
-                                onAdd = {
-                                    if (onQuickAdd != null) {
-                                        onQuickAdd(item.download_uri)
-                                    } else {
-                                        onAdd(item.download_uri)
-                                    }
-                                },
-                                onEditAdd = if (onQuickAdd != null) {
-                                    { onAdd(item.download_uri) }
-                                } else {
-                                    null
-                                },
+                                onAdd = { onAdd(item.download_uri) },
+                                onQuickAdd = onQuickAdd?.let { quick -> { quick(item.download_uri) } },
                             )
                         }
                     }
@@ -270,14 +243,60 @@ fun RssItemsScreen(
 }
 
 @Composable
-private fun ItemRow(
+private fun FeedSummaryCard(
+    title: String,
+    count: Int,
+    updated: String?,
+    onConfigClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val countLabel = pluralStringResource(R.plurals.rss_feed_items_count, count, count)
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = if (updated != null) "$countLabel \u00B7 $updated" else countLabel,
+                    style = MaterialTheme.typography.bodySmall.tabular(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (onConfigClick != null) {
+                IconActionButton(
+                    icon = AppIcons.Settings,
+                    contentDescription = stringResource(R.string.rss_feed_config_title),
+                    onClick = onConfigClick,
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ItemCard(
     item: RssItem,
-    expanded: Boolean,
-    onToggleExpand: () -> Unit,
     onViewFullTitle: () -> Unit,
     onAdd: () -> Unit,
-    onEditAdd: (() -> Unit)? = null,
+    onQuickAdd: (() -> Unit)?,
 ) {
+    val ready = item.download_uri.isNotBlank()
     val meta = itemMetaText(item)
 
     Surface(
@@ -286,20 +305,15 @@ private fun ItemRow(
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Row(
+        Column(
             modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = item.title,
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = if (expanded) Int.MAX_VALUE else 2,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (meta.isNotEmpty()) {
@@ -312,35 +326,60 @@ private fun ItemRow(
                     )
                 }
             }
-            IconButton(onClick = onToggleExpand) {
-                Icon(
-                    imageVector = if (expanded) AppIcons.KeyboardArrowUp else AppIcons.KeyboardArrowDown,
-                    contentDescription = stringResource(R.string.rss_view_full_title),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (onEditAdd != null && item.download_uri.isNotBlank()) {
-                IconButton(onClick = onEditAdd) {
-                    Icon(
-                        imageVector = AppIcons.Edit,
-                        contentDescription = "Edit",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            FilledTonalIconButton(
-                onClick = onAdd,
-                enabled = item.download_uri.isNotBlank(),
-                colors = IconButtonDefaults.filledTonalIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                ),
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_nav_downloads),
-                    contentDescription = stringResource(R.string.create_task_add),
-                    modifier = Modifier.size(20.dp),
-                )
+                if (onQuickAdd != null) {
+                    OutlinedButton(
+                        onClick = onAdd,
+                        enabled = ready,
+                        shape = CircleShape,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(AppIcons.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Text(
+                            text = stringResource(R.string.rss_add_with_options),
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(start = 6.dp),
+                        )
+                    }
+                    Button(
+                        onClick = onQuickAdd,
+                        enabled = ready,
+                        shape = CircleShape,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(AppIcons.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(
+                            text = stringResource(R.string.rss_quick_add),
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(start = 6.dp),
+                        )
+                    }
+                } else {
+                    Button(
+                        onClick = onAdd,
+                        enabled = ready,
+                        shape = CircleShape,
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    ) {
+                        Icon(AppIcons.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(
+                            text = stringResource(R.string.create_task_add),
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.padding(start = 6.dp),
+                        )
+                    }
+                }
             }
         }
     }
@@ -350,7 +389,7 @@ private fun itemMetaText(item: RssItem): String {
     val date = item.time.takeIf { it > 0 }
         ?.let { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it * 1000)) }
     val size = item.size.trim().takeIf { it.isNotEmpty() && it != "0" && it != "0 B" }
-    return listOfNotNull(date, size).joinToString(" \u00B7 ")
+    return listOfNotNull(size, date).joinToString(" \u00B7 ")
 }
 
 @Composable

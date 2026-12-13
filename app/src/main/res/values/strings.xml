@@ -117,9 +117,6 @@
     <string name="rss_update_all">Update all</string>
     <string name="rss_updating">Updating…</string>
     <string name="rss_never_updated">Never updated</string>
-    <string name="rss_tab_feeds">Feeds</string>
-    <string name="rss_tab_filters">Filters</string>
-    <string name="rss_filter_feed">Feed</string>
     <string name="rss_filter_add">Add filter</string>
     <string name="rss_filter_edit">Edit filter</string>
     <string name="rss_filter_delete">Delete filter</string>
@@ -304,12 +301,20 @@
     <string name="login_add_nas">+ Add NAS</string>
     <string name="login_profile_trusted">Trusted</string>
     <string name="login_profile_selected">Selected</string>
-
-    <string name="rss_feed_count">%1$d feeds</string>
     <string name="rss_add_feed">Add RSS feed</string>
     <string name="rss_search_hint">Filter feeds…</string>
-
-    <string name="rss_items_count">%1$d items</string>
+    <string name="rss_no_match">Nothing matches your search</string>
+    <plurals name="rss_feed_items_count">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <plurals name="rss_feed_filters_count">
+        <item quantity="one">%1$d filter</item>
+        <item quantity="other">%1$d filters</item>
+    </plurals>
+    <string name="rss_sync">Sync</string>
+    <string name="rss_quick_add">Quick add</string>
+    <string name="rss_add_with_options">Add with options</string>
     <string name="rss_item_search_hint">Filter items…</string>
     <string name="rss_filter_ready">Ready</string>
     <string name="browser_intercept_magnet">Magnet link intercepted</string>

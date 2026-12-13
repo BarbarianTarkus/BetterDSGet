@@ -431,6 +431,8 @@ private fun AppNav(
                     }
                 RssItemsScreen(
                     viewModel = itemsViewModel,
+                    rss = rssViewModel,
+                    feedId = key.feedId,
                     title = key.title,
                     onAdd = { link -> backStack.add(CreateTaskKey(link)) },
                     onSignedOut = {
