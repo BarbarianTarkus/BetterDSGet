@@ -109,6 +109,9 @@ import dev.betterdsget.ui.components.StatusPill
 import dev.betterdsget.ui.formatBytes
 import dev.betterdsget.ui.formatSpeed
 import dev.betterdsget.ui.formatTaskTime
+import dev.betterdsget.ui.previews.PreviewLightDark
+import dev.betterdsget.ui.previews.PreviewSurface
+import dev.betterdsget.ui.previews.previewTask
 import dev.betterdsget.ui.theme.LocalExtendedColors
 import androidx.compose.ui.text.font.FontFamily
 import kotlinx.serialization.Serializable
@@ -1523,6 +1526,99 @@ fun TaskDetailPlaceholder() {
             text = stringResource(R.string.tasks_select_hint),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun PreviewTaskCard(
+    task: DsTask,
+    selecting: Boolean = false,
+    selected: Boolean = false,
+    expanded: Boolean = false,
+) {
+    TaskCard(task, selecting, selected, expanded, {}, {}, {}, {}, {}, {}, {})
+}
+
+@PreviewLightDark
+@Composable
+private fun TaskCardDownloadingPreview() {
+    PreviewSurface { PreviewTaskCard(previewTask()) }
+}
+
+@PreviewLightDark
+@Composable
+private fun TaskCardSeedingPreview() {
+    PreviewSurface {
+        PreviewTaskCard(
+            previewTask(status = "seeding", downloaded = 5_800_000_000, downloadSpeed = 0, uploaded = 900_000_000),
+        )
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun TaskCardPausedPreview() {
+    PreviewSurface {
+        PreviewTaskCard(previewTask(status = "paused", downloadSpeed = 0))
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun TaskCardErrorPreview() {
+    PreviewSurface {
+        PreviewTaskCard(previewTask(status = "error", downloaded = 1_200_000, downloadSpeed = 0))
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun TaskCardSelectedPreview() {
+    PreviewSurface {
+        PreviewTaskCard(previewTask(title = "Debian 13 netinst with a much longer release name"), selecting = true, selected = true)
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun SummaryCardPreview() {
+    PreviewSurface {
+        SummaryCard(
+            tasks = listOf(
+                previewTask(),
+                previewTask(id = "dbid_2", title = "Debian 13 netinst", status = "seeding", downloaded = 700_000_000),
+                previewTask(id = "dbid_3", title = "Fedora 42", status = "paused", downloadSpeed = 0),
+            ),
+            onPauseAll = {},
+            onResumeAll = {},
+        )
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun EmptyStatePreview() {
+    PreviewSurface { EmptyState(Modifier.padding(16.dp)) }
+}
+
+@PreviewLightDark
+@Composable
+private fun DeleteTaskDialogPreview() {
+    PreviewSurface {
+        DeleteTaskDialog(task = previewTask(), onDismiss = {}, onConfirm = {})
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun FullTitleTaskDialogPreview() {
+    PreviewSurface {
+        FullTitleTaskDialog(
+            task = previewTask(
+                title = "Debian 13 netinst with an unusually long release name that wraps in the dialog",
+            ),
+            onDismiss = {},
         )
     }
 }

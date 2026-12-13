@@ -117,8 +117,8 @@ private val BrandDarkScheme = darkColorScheme(
 )
 
 /** Dynamic color on Android 12+, otherwise the generated brand scheme. */
-private fun colorScheme(darkTheme: Boolean, context: Context): ColorScheme {
-    val dynamic = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+private fun colorScheme(darkTheme: Boolean, context: Context, dynamicColor: Boolean): ColorScheme {
+    val dynamic = dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     return when {
         dynamic && darkTheme -> dynamicDarkColorScheme(context)
         dynamic -> dynamicLightColorScheme(context)
@@ -127,14 +127,16 @@ private fun colorScheme(darkTheme: Boolean, context: Context): ColorScheme {
     }
 }
 
+/** Previews pass [dynamicColor] off to see the brand scheme instead of the wallpaper colors. */
 @Composable
 fun BetterDSGetTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     oledMode: Boolean = false,
+    dynamicColor: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
-    val base = colorScheme(darkTheme, context)
+    val base = colorScheme(darkTheme, context, dynamicColor)
     val colorScheme = if (!oledMode || !darkTheme) {
         base
     } else {

@@ -91,6 +91,12 @@ import dev.betterdsget.dsm.api.TaskTracker
 import dev.betterdsget.ui.formatBytes
 import dev.betterdsget.ui.formatSpeed
 import dev.betterdsget.ui.formatTaskTime
+import dev.betterdsget.ui.previews.PreviewLightDark
+import dev.betterdsget.ui.previews.PreviewSurface
+import dev.betterdsget.ui.previews.previewFile
+import dev.betterdsget.ui.previews.previewPeer
+import dev.betterdsget.ui.previews.previewTask
+import dev.betterdsget.ui.previews.previewTracker
 import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.launch
@@ -1120,3 +1126,56 @@ private fun formatEta(seconds: Long): String = when {
     seconds < 86_400 -> "${seconds / 3600} h ${(seconds % 3600) / 60} min"
     else -> "${seconds / 86_400} d"
 }
+
+@PreviewLightDark
+@Composable
+private fun HeroHeaderPreview() {
+    PreviewSurface {
+        Column(Modifier.padding(16.dp)) { HeroHeader(previewTask()) }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun ProgressBlockPreview() {
+    PreviewSurface {
+        Column(Modifier.padding(16.dp)) { ProgressBlock(previewTask()) }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun TelemetryStripPreview() {
+    PreviewSurface {
+        Column(Modifier.padding(16.dp)) { TelemetryStrip(previewTask()) }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun TrackerRowPreview() {
+    PreviewSurface { TrackerRow(previewTracker()) }
+}
+
+@PreviewLightDark
+@Composable
+private fun PeerRowPreview() {
+    PreviewSurface { PeerRow(previewPeer()) }
+}
+
+@PreviewLightDark
+@Composable
+private fun FileRowPreview() {
+    PreviewSurface {
+        Column(Modifier.padding(16.dp)) {
+            FileRow(file = previewFile(), onDownload = null, onSelectPriority = null)
+        }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun InfoRowPreview() {
+    PreviewSurface { InfoRow(label = "Destination", value = "/volume1/downloads") }
+}
+

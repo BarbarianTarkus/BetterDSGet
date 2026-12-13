@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -34,6 +35,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.betterdsget.R
+import dev.betterdsget.ui.previews.PreviewLightDark
+import dev.betterdsget.ui.previews.PreviewSurface
+import dev.betterdsget.ui.theme.LocalExtendedColors
 
 /** Large page title with an optional back button and trailing actions. */
 @Composable
@@ -256,5 +260,157 @@ fun PrimaryPillButton(
             style = MaterialTheme.typography.labelLarge,
             modifier = Modifier.padding(start = if (icon != null) 8.dp else 0.dp),
         )
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun ScreenHeaderPreview() {
+    PreviewSurface {
+        ScreenHeader(
+            title = "Downloads",
+            subtitle = "nas · 3 tasks",
+            onBack = {},
+            actions = {
+                IconButton(onClick = {}) {
+                    Icon(Icons.Rounded.MoreVert, contentDescription = null)
+                }
+            },
+        )
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun StatusPillPreview() {
+    val extended = LocalExtendedColors.current
+    PreviewSurface {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            StatusPill("12.4 MB/s", icon = Icons.Rounded.MoreVert)
+            StatusPill(
+                "Seeding",
+                containerColor = extended.successContainer,
+                contentColor = extended.onSuccessContainer,
+            )
+            StatusPill(
+                "Error",
+                containerColor = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+            )
+        }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun ExpressiveCardPreview() {
+    PreviewSurface {
+        Column(Modifier.padding(16.dp)) {
+            ExpressiveCard {
+                Text(
+                    "Tonal card",
+                    modifier = Modifier.padding(16.dp),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
+        }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun IconBadgePreview() {
+    PreviewSurface {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            IconBadge(Icons.Rounded.MoreVert)
+            IconBadge(
+                icon = Icons.Rounded.MoreVert,
+                containerColor = LocalExtendedColors.current.warningContainer,
+                contentColor = LocalExtendedColors.current.onWarningContainer,
+            )
+        }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun SectionLabelPreview() {
+    PreviewSurface {
+        SectionLabel(
+            title = "Active",
+            modifier = Modifier.padding(16.dp),
+            supporting = "2 running, 1 waiting",
+            trailing = { Text("Clear", style = MaterialTheme.typography.labelLarge) },
+        )
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun CountFilterChipPreview() {
+    PreviewSurface {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            CountFilterChip(label = "All", selected = true, onClick = {})
+            CountFilterChip(label = "Active", selected = false, onClick = {}, count = 3)
+        }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun SettingSwitchRowPreview() {
+    PreviewSurface {
+        Column(Modifier.padding(vertical = 8.dp)) {
+            SettingSwitchRow(
+                title = "Notifications",
+                checked = true,
+                onCheckedChange = {},
+                subtitle = "Tell me when a task finishes",
+            )
+            SettingSwitchRow(title = "Slow mode", checked = false, onCheckedChange = {})
+        }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun ExpressiveTextFieldPreview() {
+    PreviewSurface {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            ExpressiveTextField(value = "admin", onValueChange = {}, label = "Account")
+            ExpressiveTextField(
+                value = "",
+                onValueChange = {},
+                placeholder = "Search downloads",
+                leadingIcon = Icons.Rounded.MoreVert,
+            )
+        }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun PrimaryPillButtonPreview() {
+    PreviewSurface {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            PrimaryPillButton(text = "Create", onClick = {})
+            PrimaryPillButton(text = "Paused", onClick = {}, enabled = false)
+            PrimaryPillButton(text = "Clear", onClick = {}, icon = Icons.Rounded.MoreVert)
+        }
     }
 }

@@ -17,6 +17,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.betterdsget.R
 import dev.betterdsget.dsm.api.DsTask
+import dev.betterdsget.ui.previews.PreviewLightDark
+import dev.betterdsget.ui.previews.PreviewSurface
 
 /** Priorities DSM accepts on a task edit, most urgent first. */
 private val PRIORITIES = listOf(
@@ -66,4 +68,12 @@ internal fun PriorityDialog(
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         },
     )
+}
+
+@PreviewLightDark
+@Composable
+private fun PriorityDialogPreview() {
+    PreviewSurface {
+        PriorityDialog(current = "high", onDismiss = {}, onPick = {})
+    }
 }
