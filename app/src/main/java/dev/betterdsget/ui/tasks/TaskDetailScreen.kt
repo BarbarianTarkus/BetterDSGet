@@ -22,16 +22,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.List
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -82,21 +72,22 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.betterdsget.R
-import dev.betterdsget.ui.components.ScreenHeader
-import dev.betterdsget.ui.theme.LocalExtendedColors
 import dev.betterdsget.dsm.api.DsTask
 import dev.betterdsget.dsm.api.TaskFile
 import dev.betterdsget.dsm.api.TaskPeer
 import dev.betterdsget.dsm.api.TaskTracker
+import dev.betterdsget.ui.components.ScreenHeader
 import dev.betterdsget.ui.formatBytes
 import dev.betterdsget.ui.formatSpeed
 import dev.betterdsget.ui.formatTaskTime
+import dev.betterdsget.ui.icons.AppIcons
 import dev.betterdsget.ui.previews.PreviewLightDark
 import dev.betterdsget.ui.previews.PreviewSurface
 import dev.betterdsget.ui.previews.previewFile
 import dev.betterdsget.ui.previews.previewPeer
 import dev.betterdsget.ui.previews.previewTask
 import dev.betterdsget.ui.previews.previewTracker
+import dev.betterdsget.ui.theme.LocalExtendedColors
 import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.launch
@@ -158,17 +149,17 @@ fun TaskDetailScreen(
                             viewModel.loadDetail(taskId) { detail = it }
                         },
                     ) {
-                        Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.refresh))
+                        Icon(AppIcons.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
                     IconButton(onClick = { task?.let(requestDelete) }, enabled = task != null) {
                         Icon(
-                            imageVector = Icons.Filled.Delete,
+                            imageVector = AppIcons.Delete,
                             contentDescription = stringResource(R.string.task_delete),
                             tint = MaterialTheme.colorScheme.error,
                         )
                     }
                     IconButton(onClick = { menuOpen = true }) {
-                        Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more_options))
+                        Icon(AppIcons.MoreVert, contentDescription = stringResource(R.string.more_options))
                     }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         if (task != null && (task.canPause() || task.canResume())) {
@@ -197,7 +188,7 @@ fun TaskDetailScreen(
                         )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.task_delete)) },
-                            leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null) },
+                            leadingIcon = { Icon(AppIcons.Delete, contentDescription = null) },
                             enabled = task != null,
                             onClick = { menuOpen = false; task?.let(requestDelete) },
                         )
@@ -677,7 +668,7 @@ private fun ActionRow(
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Filled.PlayArrow,
+                    imageVector = AppIcons.PlayArrow,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )
@@ -744,7 +735,7 @@ private fun ActionRow(
             ),
         ) {
             Icon(
-                imageVector = Icons.Filled.Delete,
+                imageVector = AppIcons.Delete,
                 contentDescription = stringResource(R.string.task_delete),
             )
         }
@@ -771,7 +762,7 @@ private fun DestinationRow(path: String, onClick: () -> Unit) {
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.Outlined.Home,
+                        imageVector = AppIcons.Home,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp),
@@ -793,7 +784,7 @@ private fun DestinationRow(path: String, onClick: () -> Unit) {
                 )
             }
             Icon(
-                imageVector = Icons.Outlined.KeyboardArrowRight,
+                imageVector = AppIcons.KeyboardArrowRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -902,7 +893,7 @@ private fun FileRow(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = if (completed) Icons.Filled.Check else Icons.Outlined.List,
+                        imageVector = if (completed) AppIcons.Check else AppIcons.List,
                         contentDescription = null,
                         tint = if (completed) {
                             MaterialTheme.colorScheme.primary
@@ -984,7 +975,7 @@ private fun FileRow(
                                 DropdownMenuItem(
                                     text = { Text(stringResource(labelRes)) },
                                     trailingIcon = if (selected) {
-                                        { Icon(Icons.Filled.Check, contentDescription = null) }
+                                        { Icon(AppIcons.Check, contentDescription = null) }
                                     } else {
                                         null
                                     },

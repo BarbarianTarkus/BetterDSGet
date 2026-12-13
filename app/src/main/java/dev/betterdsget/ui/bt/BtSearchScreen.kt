@@ -20,12 +20,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -62,6 +56,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import dev.betterdsget.R
 import dev.betterdsget.ui.components.StatusPill
+import dev.betterdsget.ui.icons.AppIcons
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -123,7 +118,7 @@ fun BtSearchScreen(
                         leadingIcon = {
                             IconButton(onClick = { runSearch(keyword) }) {
                                 Icon(
-                                    imageVector = Icons.Filled.Search,
+                                    imageVector = AppIcons.Search,
                                     contentDescription = stringResource(R.string.bt_search),
                                 )
                             }
@@ -132,7 +127,7 @@ fun BtSearchScreen(
                             {
                                 IconButton(onClick = { keyword = "" }) {
                                     Icon(
-                                        imageVector = Icons.Filled.Close,
+                                        imageVector = AppIcons.Close,
                                         contentDescription = stringResource(R.string.cancel),
                                     )
                                 }
@@ -192,7 +187,7 @@ fun BtSearchScreen(
                     },
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.ArrowDropDown,
+                        imageVector = AppIcons.ArrowDropDown,
                         contentDescription = stringResource(
                             if (ascending) R.string.bt_sort_ascending else R.string.bt_sort_descending,
                         ),
@@ -435,7 +430,7 @@ fun BtSearchScreen(
                                     onClick = { onAdd(result.download_uri) },
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Filled.Edit,
+                                        imageVector = AppIcons.Edit,
                                         contentDescription = "Edit",
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -451,7 +446,7 @@ fun BtSearchScreen(
                                 },
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.Add,
+                                    imageVector = AppIcons.Add,
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp),
                                 )

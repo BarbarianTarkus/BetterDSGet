@@ -21,13 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -63,6 +56,7 @@ import androidx.navigation3.runtime.NavKey
 import dev.betterdsget.R
 import dev.betterdsget.data.NotSignedInException
 import dev.betterdsget.dsm.DsmException
+import dev.betterdsget.ui.icons.AppIcons
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -156,7 +150,7 @@ fun CreateTaskScreen(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 IconButton(onClick = onDone) {
-                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cancel))
+                    Icon(AppIcons.Close, contentDescription = stringResource(R.string.cancel))
                 }
                 Text(
                     text = stringResource(R.string.task_new),
@@ -180,7 +174,7 @@ fun CreateTaskScreen(
                         enabled = !busy && (urls.isNotBlank() || pickedBytes != null),
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Add,
+                            imageVector = AppIcons.Add,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
                         )
@@ -277,7 +271,7 @@ fun CreateTaskScreen(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.Check,
+                                    imageVector = AppIcons.Check,
                                     contentDescription = null,
                                     modifier = Modifier.size(16.dp),
                                 )
@@ -336,7 +330,7 @@ fun CreateTaskScreen(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = Icons.Outlined.Home,
+                                imageVector = AppIcons.Home,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(20.dp),
@@ -393,7 +387,7 @@ fun CreateTaskScreen(
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
-                                        imageVector = Icons.Filled.Lock,
+                                        imageVector = AppIcons.Lock,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(18.dp),
@@ -407,7 +401,7 @@ fun CreateTaskScreen(
                                 )
                             }
                             Icon(
-                                imageVector = Icons.Filled.ArrowDropDown,
+                                imageVector = AppIcons.ArrowDropDown,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.rotate(if (showCredentials) 180f else 0f),

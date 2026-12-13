@@ -17,16 +17,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -62,13 +52,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import dev.betterdsget.R
+import dev.betterdsget.dsm.api.RssItem
 import dev.betterdsget.ui.components.CountFilterChip
 import dev.betterdsget.ui.components.ExpressiveTextField
-import dev.betterdsget.dsm.api.RssItem
+import dev.betterdsget.ui.icons.AppIcons
 import dev.betterdsget.ui.theme.tabular
-import kotlinx.serialization.Serializable
 import java.text.DateFormat
 import java.util.Date
+import kotlinx.serialization.Serializable
 
 @Serializable
 data class RssItemsKey(val feedId: String, val title: String) : NavKey
@@ -131,7 +122,7 @@ fun RssItemsScreen(
                 ) {
                     IconButton(onClick = { backDispatcher?.onBackPressed() }) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            imageVector = AppIcons.ArrowBack,
                             contentDescription = stringResource(R.string.back),
                         )
                     }
@@ -151,21 +142,21 @@ fun RssItemsScreen(
                     if (onConfigClick != null) {
                         IconButton(onClick = onConfigClick) {
                             Icon(
-                                imageVector = Icons.Filled.Edit,
+                                imageVector = AppIcons.Edit,
                                 contentDescription = stringResource(R.string.rss_feed_config_title),
                             )
                         }
                     }
                     IconButton(onClick = { viewModel.refresh() }) {
                         Icon(
-                            imageVector = Icons.Filled.Refresh,
+                            imageVector = AppIcons.Refresh,
                             contentDescription = stringResource(R.string.refresh),
                         )
                     }
                     Box {
                         IconButton(onClick = { sortMenuOpen = true }) {
                             Icon(
-                                imageVector = Icons.Filled.MoreVert,
+                                imageVector = AppIcons.MoreVert,
                                 contentDescription = stringResource(R.string.more_options),
                             )
                         }
@@ -173,14 +164,14 @@ fun RssItemsScreen(
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.bt_sort_date)) },
                                 trailingIcon = if (sort == ItemSort.DATE) {
-                                    { Icon(Icons.Filled.Check, contentDescription = null) }
+                                    { Icon(AppIcons.Check, contentDescription = null) }
                                 } else null,
                                 onClick = { sort = ItemSort.DATE; sortMenuOpen = false },
                             )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.bt_sort_title)) },
                                 trailingIcon = if (sort == ItemSort.TITLE) {
-                                    { Icon(Icons.Filled.Check, contentDescription = null) }
+                                    { Icon(AppIcons.Check, contentDescription = null) }
                                 } else null,
                                 onClick = { sort = ItemSort.TITLE; sortMenuOpen = false },
                             )
@@ -192,7 +183,7 @@ fun RssItemsScreen(
                     onValueChange = { query = it },
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     placeholder = stringResource(R.string.rss_item_search_hint),
-                    leadingIcon = Icons.Filled.Search,
+                    leadingIcon = AppIcons.Search,
                 )
             }
         },
@@ -323,7 +314,7 @@ private fun ItemRow(
             }
             IconButton(onClick = onToggleExpand) {
                 Icon(
-                    imageVector = if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                    imageVector = if (expanded) AppIcons.KeyboardArrowUp else AppIcons.KeyboardArrowDown,
                     contentDescription = stringResource(R.string.rss_view_full_title),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -331,7 +322,7 @@ private fun ItemRow(
             if (onEditAdd != null && item.download_uri.isNotBlank()) {
                 IconButton(onClick = onEditAdd) {
                     Icon(
-                        imageVector = Icons.Filled.Edit,
+                        imageVector = AppIcons.Edit,
                         contentDescription = "Edit",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

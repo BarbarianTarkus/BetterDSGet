@@ -21,13 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.rounded.Dns
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -59,15 +52,16 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import dev.betterdsget.data.Profile
-import dev.betterdsget.ui.components.ExpressiveCard
-import dev.betterdsget.ui.components.IconBadge
-import dev.betterdsget.ui.components.StatusPill
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
 import dev.betterdsget.BetterDSGetApplication
 import dev.betterdsget.R
+import dev.betterdsget.data.Profile
+import dev.betterdsget.ui.components.ExpressiveCard
+import dev.betterdsget.ui.components.IconBadge
+import dev.betterdsget.ui.components.StatusPill
+import dev.betterdsget.ui.icons.AppIcons
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -232,7 +226,7 @@ fun LoginScreen(onLoggedIn: () -> Unit) {
                             trailingIcon = if (state.address.isNotBlank()) {
                                 {
                                     Icon(
-                                        imageVector = Icons.Filled.Check,
+                                        imageVector = AppIcons.Check,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary,
                                     )
@@ -255,7 +249,7 @@ fun LoginScreen(onLoggedIn: () -> Unit) {
                         ) {
                             TextButton(onClick = { finding = true }) {
                                 Icon(
-                                    imageVector = Icons.Filled.Search,
+                                    imageVector = AppIcons.Search,
                                     contentDescription = null,
                                     modifier = Modifier
                                         .padding(end = 6.dp)
@@ -278,7 +272,7 @@ fun LoginScreen(onLoggedIn: () -> Unit) {
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.Lock,
+                                    imageVector = AppIcons.Lock,
                                     contentDescription = null,
                                     modifier = Modifier.size(20.dp),
                                     tint = MaterialTheme.colorScheme.primary,
@@ -308,7 +302,7 @@ fun LoginScreen(onLoggedIn: () -> Unit) {
                             shape = RoundedCornerShape(16.dp),
                             leadingIcon = {
                                 Icon(
-                                    imageVector = Icons.Filled.Person,
+                                    imageVector = AppIcons.Person,
                                     contentDescription = null,
                                 )
                             },
@@ -328,7 +322,7 @@ fun LoginScreen(onLoggedIn: () -> Unit) {
                             shape = RoundedCornerShape(16.dp),
                             leadingIcon = {
                                 Icon(
-                                    imageVector = Icons.Filled.Lock,
+                                    imageVector = AppIcons.Lock,
                                     contentDescription = null,
                                 )
                             },
@@ -433,7 +427,7 @@ fun LoginScreen(onLoggedIn: () -> Unit) {
                                 )
                                 Spacer(modifier = Modifier.size(8.dp))
                                 Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                    imageVector = AppIcons.ArrowForward,
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp),
                                 )
@@ -464,7 +458,7 @@ fun LoginScreen(onLoggedIn: () -> Unit) {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Lock,
+                            imageVector = AppIcons.Lock,
                             contentDescription = null,
                             modifier = Modifier.size(14.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -515,7 +509,7 @@ private fun SavedProfileCard(profile: Profile, selected: Boolean, onClick: () ->
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            IconBadge(icon = Icons.Rounded.Dns)
+            IconBadge(icon = AppIcons.Dns)
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -532,7 +526,7 @@ private fun SavedProfileCard(profile: Profile, selected: Boolean, onClick: () ->
             }
             if (selected) {
                 Icon(
-                    imageVector = Icons.Filled.Check,
+                    imageVector = AppIcons.Check,
                     contentDescription = stringResource(R.string.login_profile_selected),
                     tint = MaterialTheme.colorScheme.primary,
                 )

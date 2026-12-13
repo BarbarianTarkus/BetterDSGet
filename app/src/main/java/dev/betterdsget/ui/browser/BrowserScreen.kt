@@ -9,9 +9,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -26,18 +26,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material.icons.rounded.Bookmarks
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -76,6 +64,7 @@ import androidx.navigation3.runtime.NavKey
 import dev.betterdsget.R
 import dev.betterdsget.data.Bookmark
 import dev.betterdsget.data.BookmarkStore
+import dev.betterdsget.ui.icons.AppIcons
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
@@ -139,13 +128,13 @@ fun BrowserScreen(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     BrowserCircleButton(
-                        icon = Icons.AutoMirrored.Filled.ArrowBack,
+                        icon = AppIcons.ArrowBack,
                         contentDescription = stringResource(R.string.back),
                         enabled = browser.canGoBack,
                         onClick = { webView.goBack() },
                     )
                     BrowserCircleButton(
-                        icon = Icons.AutoMirrored.Filled.ArrowForward,
+                        icon = AppIcons.ArrowForward,
                         contentDescription = null,
                         enabled = browser.canGoForward,
                         onClick = { webView.goForward() },
@@ -165,7 +154,7 @@ fun BrowserScreen(
                         ) {
                             if (browser.url?.startsWith("https") == true) {
                                 Icon(
-                                    imageVector = Icons.Rounded.Lock,
+                                    imageVector = AppIcons.Lock,
                                     contentDescription = null,
                                     modifier = Modifier.size(16.dp),
                                     tint = MaterialTheme.colorScheme.primary,
@@ -206,7 +195,7 @@ fun BrowserScreen(
                             if (browser.url != null) {
                                 IconButton(onClick = { webView.reload() }, modifier = Modifier.size(32.dp)) {
                                     Icon(
-                                        imageVector = Icons.Filled.Refresh,
+                                        imageVector = AppIcons.Refresh,
                                         contentDescription = stringResource(R.string.refresh),
                                         modifier = Modifier.size(16.dp),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -216,7 +205,7 @@ fun BrowserScreen(
                         }
                     }
                     BrowserCircleButton(
-                        icon = if (isBookmarked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                        icon = if (isBookmarked) AppIcons.Bookmark else AppIcons.BookmarkBorder,
                         contentDescription = stringResource(
                             if (isBookmarked) R.string.browser_remove_bookmark else R.string.browser_add_bookmark,
                         ),
@@ -246,7 +235,7 @@ fun BrowserScreen(
                         },
                     )
                     BrowserCircleButton(
-                        icon = Icons.Rounded.Home,
+                        icon = AppIcons.Home,
                         contentDescription = stringResource(R.string.browser_home),
                         onClick = {
                             if (homeUrl.isBlank()) onSettingsClick() else browser.go(homeUrl)
@@ -271,7 +260,7 @@ fun BrowserScreen(
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    imageVector = Icons.Rounded.Bookmarks,
+                                    imageVector = AppIcons.Bookmarks,
                                     contentDescription = stringResource(R.string.browser_bookmarks),
                                     modifier = Modifier.size(18.dp),
                                 )
@@ -310,7 +299,7 @@ fun BrowserScreen(
                                     ) {
                                         if (active) {
                                             Icon(
-                                                imageVector = Icons.Rounded.Bookmarks,
+                                                imageVector = AppIcons.Bookmarks,
                                                 contentDescription = null,
                                                 modifier = Modifier.size(14.dp),
                                             )
@@ -349,7 +338,7 @@ fun BrowserScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Public,
+                        imageVector = AppIcons.Public,
                         contentDescription = null,
                         modifier = Modifier.size(44.dp),
                         tint = MaterialTheme.colorScheme.primary,
@@ -391,7 +380,7 @@ fun BrowserScreen(
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
-                                        imageVector = Icons.Rounded.Download,
+                                        imageVector = AppIcons.Download,
                                         contentDescription = null,
                                         modifier = Modifier.size(20.dp),
                                     )
@@ -433,7 +422,7 @@ fun BrowserScreen(
                                 modifier = Modifier.size(32.dp),
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.Close,
+                                    imageVector = AppIcons.Close,
                                     contentDescription = stringResource(R.string.browser_dismiss),
                                     modifier = Modifier.size(18.dp),
                                 )
@@ -454,7 +443,7 @@ fun BrowserScreen(
                                 enabled = browser.address.isNotBlank(),
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.Home,
+                                    imageVector = AppIcons.Home,
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp),
                                 )
@@ -511,7 +500,7 @@ fun BrowserScreen(
                                 },
                                 trailingContent = {
                                     IconButton(onClick = { scope.launch { bookmarks.remove(bookmark.url) } }) {
-                                        Icon(Icons.Filled.Close, contentDescription = null)
+                                        Icon(AppIcons.Close, contentDescription = null)
                                     }
                                 },
                             )

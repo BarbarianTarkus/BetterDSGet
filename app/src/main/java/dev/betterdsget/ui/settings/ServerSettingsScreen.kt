@@ -19,11 +19,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.List
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.CircularWavyProgressIndicator
@@ -54,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.betterdsget.R
 import dev.betterdsget.dsm.api.DsSchedule
+import dev.betterdsget.ui.icons.AppIcons
 import dev.betterdsget.ui.tasks.FolderPickerDialog
 import dev.betterdsget.ui.theme.tabular
 
@@ -87,7 +83,7 @@ fun ServerSettingsScreen(
                 navigationIcon = {
                     IconButton(onClick = navigateBack) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            imageVector = AppIcons.ArrowBack,
                             contentDescription = stringResource(R.string.back),
                         )
                     }
@@ -174,7 +170,7 @@ fun ServerSettingsScreen(
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.Settings,
+                                imageVector = AppIcons.Settings,
                                 contentDescription = null,
                                 modifier = Modifier.size(20.dp),
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -287,7 +283,7 @@ fun ServerSettingsScreen(
                             trailingIcon = {
                                 IconButton(onClick = { picking = true }) {
                                     Icon(
-                                        imageVector = Icons.Filled.List,
+                                        imageVector = AppIcons.List,
                                         contentDescription = stringResource(R.string.settings_emule_destination),
                                     )
                                 }
@@ -309,7 +305,7 @@ fun ServerSettingsScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Check,
+                            imageVector = AppIcons.Check,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.size(18.dp),

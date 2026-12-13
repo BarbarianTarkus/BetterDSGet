@@ -1,7 +1,7 @@
 package dev.betterdsget.ui.rss
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,14 +18,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.List
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -34,7 +26,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -67,13 +58,14 @@ import dev.betterdsget.R
 import dev.betterdsget.dsm.api.CoreFile
 import dev.betterdsget.dsm.api.RssFeed
 import dev.betterdsget.dsm.api.RssFilter
-import dev.betterdsget.ui.tasks.FolderPickerDialog
 import dev.betterdsget.ui.components.ExpressiveTextField
 import dev.betterdsget.ui.components.ScreenHeader
+import dev.betterdsget.ui.icons.AppIcons
+import dev.betterdsget.ui.tasks.FolderPickerDialog
 import dev.betterdsget.ui.theme.tabular
-import kotlinx.serialization.Serializable
 import java.text.DateFormat
 import java.util.Date
+import kotlinx.serialization.Serializable
 
 @Serializable
 data object RssKey : NavKey
@@ -114,7 +106,7 @@ fun RssScreen(
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     placeholder = stringResource(R.string.rss_search_hint),
                     singleLine = true,
-                    leadingIcon = Icons.Filled.List,
+                    leadingIcon = AppIcons.List,
                 )
             }
         },
@@ -122,14 +114,14 @@ fun RssScreen(
             when {
                 tab == 0 -> ExtendedFloatingActionButton(
                     onClick = { newUrl = ""; adding = true },
-                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                    icon = { Icon(AppIcons.Add, contentDescription = null) },
                     text = { Text(stringResource(R.string.rss_add_feed)) },
                 )
 
                 state.filtersFeedId != null && !state.filtersUnsupported ->
                     ExtendedFloatingActionButton(
                         onClick = { editing = RssFilter() },
-                        icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                        icon = { Icon(AppIcons.Add, contentDescription = null) },
                         text = { Text(stringResource(R.string.rss_filter_add_rule)) },
                     )
             }
@@ -435,7 +427,7 @@ private fun FeedPicker(
             }
             Box {
                 Icon(
-                    imageVector = Icons.Filled.ArrowDropDown,
+                    imageVector = AppIcons.ArrowDropDown,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -507,7 +499,7 @@ private fun FilterRow(
             }
             IconButton(onClick = onDelete, enabled = !busy) {
                 Icon(
-                    imageVector = Icons.Filled.Delete,
+                    imageVector = AppIcons.Delete,
                     contentDescription = stringResource(R.string.rss_filter_delete),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -590,7 +582,7 @@ internal fun FilterEditDialog(
                     trailingIcon = {
                         IconButton(onClick = { picking = true }) {
                             Icon(
-                                Icons.Filled.List,
+                                AppIcons.List,
                                 contentDescription = stringResource(R.string.rss_filter_destination),
                             )
                         }
@@ -707,14 +699,14 @@ private fun FeedRow(
 
             IconButton(onClick = onUpdate, enabled = !busy) {
                 Icon(
-                    imageVector = Icons.Filled.Refresh,
+                    imageVector = AppIcons.Refresh,
                     contentDescription = stringResource(R.string.rss_update),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             IconButton(onClick = onConfig) {
                 Icon(
-                    imageVector = Icons.Rounded.Settings,
+                    imageVector = AppIcons.Settings,
                     contentDescription = stringResource(R.string.rss_feed_config_title),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

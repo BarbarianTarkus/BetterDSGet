@@ -30,20 +30,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.automirrored.rounded.Sort
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -87,6 +73,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -104,11 +91,11 @@ import dev.betterdsget.ui.components.StatusPill
 import dev.betterdsget.ui.formatBytes
 import dev.betterdsget.ui.formatSpeed
 import dev.betterdsget.ui.formatTaskTime
+import dev.betterdsget.ui.icons.AppIcons
 import dev.betterdsget.ui.previews.PreviewLightDark
 import dev.betterdsget.ui.previews.PreviewSurface
 import dev.betterdsget.ui.previews.previewTask
 import dev.betterdsget.ui.theme.LocalExtendedColors
-import androidx.compose.ui.text.font.FontFamily
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -243,7 +230,7 @@ fun TasksScreen(
                             },
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.Close,
+                                imageVector = AppIcons.Close,
                                 contentDescription = stringResource(R.string.cancel),
                             )
                         }
@@ -260,7 +247,7 @@ fun TasksScreen(
                             },
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.Check,
+                                imageVector = AppIcons.Check,
                                 contentDescription = stringResource(R.string.task_select),
                             )
                         }
@@ -283,7 +270,7 @@ fun TasksScreen(
                             enabled = state.tasks.any { it.id in selected && it.canResume() },
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.PlayArrow,
+                                imageVector = AppIcons.PlayArrow,
                                 contentDescription = stringResource(R.string.task_resume),
                             )
                         }
@@ -295,7 +282,7 @@ fun TasksScreen(
                             enabled = selected.isNotEmpty(),
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.Delete,
+                                imageVector = AppIcons.Delete,
                                 contentDescription = stringResource(R.string.task_delete),
                             )
                         }
@@ -312,12 +299,12 @@ fun TasksScreen(
                             modifier = Modifier.weight(1f),
                             placeholder = stringResource(R.string.task_search),
                             singleLine = true,
-                            leadingIcon = Icons.Rounded.Search,
+                            leadingIcon = AppIcons.Search,
                             trailingIcon = if (query.isNotEmpty()) {
                                 {
                                     IconButton(onClick = { query = "" }) {
                                         Icon(
-                                            imageVector = Icons.Filled.Close,
+                                            imageVector = AppIcons.Close,
                                             contentDescription = stringResource(R.string.task_search_close),
                                         )
                                     }
@@ -329,7 +316,7 @@ fun TasksScreen(
                         Box {
                             IconButton(onClick = { sortMenu = true }) {
                                 Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.Sort,
+                                    imageVector = AppIcons.Sort,
                                     contentDescription = stringResource(R.string.task_sort),
                                 )
                             }
@@ -371,7 +358,7 @@ fun TasksScreen(
                         Box {
                             IconButton(onClick = { overflowMenu = true }) {
                                 Icon(
-                                    imageVector = Icons.Filled.MoreVert,
+                                    imageVector = AppIcons.MoreVert,
                                     contentDescription = stringResource(R.string.more_options),
                                 )
                             }
@@ -459,7 +446,7 @@ fun TasksScreen(
                     expanded = fabExpanded,
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                    icon = { Icon(AppIcons.Add, contentDescription = null) },
                     text = { Text(stringResource(R.string.task_new), maxLines = 1) },
                 )
             }
@@ -699,7 +686,7 @@ internal fun List<DsTask>.withoutHiddenEmule(filter: TaskFilter, showEmule: Bool
 
 @Composable
 private fun CheckMark(checked: Boolean) {
-    if (checked) Icon(Icons.Filled.Check, contentDescription = null)
+    if (checked) Icon(AppIcons.Check, contentDescription = null)
 }
 
 @Composable
@@ -759,7 +746,7 @@ private fun SummaryCard(
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
                 Icon(
-                    imageVector = if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                    imageVector = if (expanded) AppIcons.KeyboardArrowUp else AppIcons.KeyboardArrowDown,
                     contentDescription = stringResource(
                         if (expanded) R.string.action_collapse else R.string.action_expand,
                     ),
@@ -855,7 +842,7 @@ private fun ClipboardLinkBanner(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Icon(
-                imageVector = Icons.Filled.Add,
+                imageVector = AppIcons.Add,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
             )
@@ -877,7 +864,7 @@ private fun ClipboardLinkBanner(
             }
             IconButton(onClick = onDismiss) {
                 Icon(
-                    imageVector = Icons.Filled.Close,
+                    imageVector = AppIcons.Close,
                     contentDescription = stringResource(R.string.tasks_clipboard_banner_dismiss),
                     modifier = Modifier.size(18.dp),
                 )
@@ -948,14 +935,14 @@ private fun SwipeableTaskCard(
                             }
                         } else {
                             Icon(
-                                imageVector = Icons.Filled.PlayArrow,
+                                imageVector = AppIcons.PlayArrow,
                                 contentDescription = stringResource(R.string.task_resume),
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                             )
                         }
                     }
                     SwipeToDismissBoxValue.EndToStart -> Icon(
-                        imageVector = Icons.Filled.Delete,
+                        imageVector = AppIcons.Delete,
                         contentDescription = stringResource(R.string.task_delete),
                         tint = MaterialTheme.colorScheme.onErrorContainer,
                     )
@@ -988,7 +975,7 @@ private fun EmptyState(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Icon(
-            imageVector = Icons.AutoMirrored.Filled.List,
+            imageVector = AppIcons.List,
             contentDescription = null,
             modifier = Modifier.size(48.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1062,11 +1049,11 @@ private fun statusTonalColors(status: String): Pair<Color, Color> = with(Materia
 }
 
 private fun statusIcon(status: String): ImageVector = when (status) {
-    "downloading", "finishing", "extracting", "hash_checking" -> Icons.Filled.KeyboardArrowDown
-    "seeding" -> Icons.Filled.KeyboardArrowUp
-    "finished" -> Icons.Filled.Check
-    "error", "captcha_needed" -> Icons.Filled.Warning
-    else -> Icons.Filled.Refresh
+    "downloading", "finishing", "extracting", "hash_checking" -> AppIcons.KeyboardArrowDown
+    "seeding" -> AppIcons.KeyboardArrowUp
+    "finished" -> AppIcons.Check
+    "error", "captcha_needed" -> AppIcons.Warning
+    else -> AppIcons.Refresh
 }
 
 @Composable
@@ -1126,7 +1113,7 @@ private fun TaskCard(
                         }
                     } else {
                         Icon(
-                            imageVector = if (selected) Icons.Filled.Check else statusIcon(task.status),
+                            imageVector = if (selected) AppIcons.Check else statusIcon(task.status),
                             contentDescription = null,
                             tint = badgeFg,
                             modifier = Modifier.size(20.dp),
@@ -1163,7 +1150,7 @@ private fun TaskCard(
                     Box {
                         IconButton(onClick = { menu = true }) {
                             Icon(
-                                imageVector = Icons.Filled.MoreVert,
+                                imageVector = AppIcons.MoreVert,
                                 contentDescription = stringResource(R.string.more_options),
                             )
                         }
@@ -1319,7 +1306,7 @@ private fun TaskActionIconButton(
             modifier = Modifier.size(32.dp),
         ) {
             Icon(
-                imageVector = Icons.Filled.PlayArrow,
+                imageVector = AppIcons.PlayArrow,
                 contentDescription = stringResource(R.string.task_resume),
                 tint = stateColor,
                 modifier = Modifier.size(18.dp),
@@ -1335,7 +1322,7 @@ private fun TitleExpandToggle(
 ) {
     if (expanded) {
         Icon(
-            imageVector = Icons.Filled.KeyboardArrowUp,
+            imageVector = AppIcons.KeyboardArrowUp,
             contentDescription = stringResource(R.string.task_view_full_title),
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier

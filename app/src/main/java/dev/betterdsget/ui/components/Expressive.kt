@@ -11,9 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -35,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.betterdsget.R
+import dev.betterdsget.ui.icons.AppIcons
 import dev.betterdsget.ui.previews.PreviewLightDark
 import dev.betterdsget.ui.previews.PreviewSurface
 import dev.betterdsget.ui.theme.LocalExtendedColors
@@ -55,7 +53,7 @@ fun ScreenHeader(
         if (onBack != null) {
             IconButton(onClick = onBack) {
                 Icon(
-                    Icons.AutoMirrored.Rounded.ArrowBack,
+                    AppIcons.ArrowBack,
                     contentDescription = stringResource(R.string.back),
                 )
             }
@@ -273,7 +271,7 @@ private fun ScreenHeaderPreview() {
             onBack = {},
             actions = {
                 IconButton(onClick = {}) {
-                    Icon(Icons.Rounded.MoreVert, contentDescription = null)
+                    Icon(AppIcons.MoreVert, contentDescription = null)
                 }
             },
         )
@@ -289,7 +287,7 @@ private fun StatusPillPreview() {
             modifier = Modifier.padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            StatusPill("12.4 MB/s", icon = Icons.Rounded.MoreVert)
+            StatusPill("12.4 MB/s", icon = AppIcons.MoreVert)
             StatusPill(
                 "Seeding",
                 containerColor = extended.successContainer,
@@ -328,9 +326,9 @@ private fun IconBadgePreview() {
             modifier = Modifier.padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            IconBadge(Icons.Rounded.MoreVert)
+            IconBadge(AppIcons.MoreVert)
             IconBadge(
-                icon = Icons.Rounded.MoreVert,
+                icon = AppIcons.MoreVert,
                 containerColor = LocalExtendedColors.current.warningContainer,
                 contentColor = LocalExtendedColors.current.onWarningContainer,
             )
@@ -394,7 +392,7 @@ private fun ExpressiveTextFieldPreview() {
                 value = "",
                 onValueChange = {},
                 placeholder = "Search downloads",
-                leadingIcon = Icons.Rounded.MoreVert,
+                leadingIcon = AppIcons.MoreVert,
             )
         }
     }
@@ -410,7 +408,7 @@ private fun PrimaryPillButtonPreview() {
         ) {
             PrimaryPillButton(text = "Create", onClick = {})
             PrimaryPillButton(text = "Paused", onClick = {}, enabled = false)
-            PrimaryPillButton(text = "Clear", onClick = {}, icon = Icons.Rounded.MoreVert)
+            PrimaryPillButton(text = "Clear", onClick = {}, icon = AppIcons.MoreVert)
         }
     }
 }

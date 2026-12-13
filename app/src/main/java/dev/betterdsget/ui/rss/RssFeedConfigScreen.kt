@@ -11,12 +11,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.RssFeed
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -47,10 +41,11 @@ import dev.betterdsget.ui.components.IconBadge
 import dev.betterdsget.ui.components.ScreenHeader
 import dev.betterdsget.ui.components.SectionLabel
 import dev.betterdsget.ui.components.StatusPill
+import dev.betterdsget.ui.icons.AppIcons
 import dev.betterdsget.ui.theme.tabular
-import kotlinx.serialization.Serializable
 import java.text.DateFormat
 import java.util.Date
+import kotlinx.serialization.Serializable
 
 @Serializable
 data class RssFeedConfigKey(val feedId: String, val title: String) : NavKey
@@ -84,11 +79,11 @@ fun RssFeedConfigScreen(
                 onBack = onBack,
                 actions = {
                     IconButton(onClick = { viewModel.update(feedId) }, enabled = state.busy == null) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.rss_sync_now))
+                        Icon(AppIcons.Refresh, contentDescription = stringResource(R.string.rss_sync_now))
                     }
                     IconButton(onClick = { confirmDeleteFeed = true }) {
                         Icon(
-                            Icons.Rounded.DeleteOutline,
+                            AppIcons.DeleteOutline,
                             contentDescription = stringResource(R.string.rss_remove_site),
                             tint = MaterialTheme.colorScheme.error,
                         )
@@ -99,7 +94,7 @@ fun RssFeedConfigScreen(
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { editing = RssFilter() },
-                icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
+                icon = { Icon(AppIcons.Add, contentDescription = null) },
                 text = { Text(stringResource(R.string.rss_filter_add_rule)) },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -121,7 +116,7 @@ fun RssFeedConfigScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         IconBadge(
-                            icon = Icons.Rounded.RssFeed,
+                            icon = AppIcons.RssFeed,
                             containerColor = MaterialTheme.colorScheme.primaryContainer,
                             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                         )
@@ -291,11 +286,11 @@ private fun FilterConfigCard(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 IconButton(onClick = onEdit, enabled = !busy) {
-                    Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.rss_filter_edit))
+                    Icon(AppIcons.Edit, contentDescription = stringResource(R.string.rss_filter_edit))
                 }
                 IconButton(onClick = onDelete, enabled = !busy) {
                     Icon(
-                        Icons.Rounded.DeleteOutline,
+                        AppIcons.DeleteOutline,
                         contentDescription = stringResource(R.string.rss_filter_delete),
                         tint = MaterialTheme.colorScheme.error,
                     )

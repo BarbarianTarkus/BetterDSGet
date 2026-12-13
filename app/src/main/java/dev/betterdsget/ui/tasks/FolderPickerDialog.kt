@@ -13,21 +13,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.KeyboardArrowRight
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -53,6 +46,7 @@ import dev.betterdsget.BetterDSGetApplication
 import dev.betterdsget.R
 import dev.betterdsget.data.AppPreferences
 import dev.betterdsget.dsm.api.CoreFile
+import dev.betterdsget.ui.icons.AppIcons
 import kotlinx.coroutines.launch
 
 /** Browser for the NAS file system, limited to folders. */
@@ -131,19 +125,19 @@ fun FolderPickerDialog(
                     )
                 }
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cancel))
+                    Icon(AppIcons.Close, contentDescription = stringResource(R.string.cancel))
                 }
             }
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
                 placeholder = { Text(stringResource(R.string.folder_search_hint)) },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                leadingIcon = { Icon(AppIcons.Search, contentDescription = null) },
                 trailingIcon = {
                     if (query.isNotEmpty()) {
                         IconButton(onClick = { query = "" }) {
                             Icon(
-                                imageVector = Icons.Filled.Close,
+                                imageVector = AppIcons.Close,
                                 contentDescription = stringResource(R.string.cancel),
                             )
                         }
@@ -193,7 +187,7 @@ fun FolderPickerDialog(
                                             )
                                         },
                                         leadingContent = {
-                                            Icon(Icons.Filled.Refresh, contentDescription = null)
+                                            Icon(AppIcons.Refresh, contentDescription = null)
                                         },
                                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                                     )
@@ -216,7 +210,7 @@ fun FolderPickerDialog(
                                 ListItem(
                                     headlineContent = { Text("..") },
                                     leadingContent = {
-                                        Icon(Icons.Filled.KeyboardArrowUp, contentDescription = null)
+                                        Icon(AppIcons.KeyboardArrowUp, contentDescription = null)
                                     },
                                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                                     modifier = Modifier
@@ -247,10 +241,10 @@ fun FolderPickerDialog(
                                         )
                                     },
                                     leadingContent = {
-                                        Icon(Icons.Outlined.Home, contentDescription = null)
+                                        Icon(AppIcons.Home, contentDescription = null)
                                     },
                                     trailingContent = {
-                                        Icon(Icons.Outlined.KeyboardArrowRight, contentDescription = null)
+                                        Icon(AppIcons.KeyboardArrowRight, contentDescription = null)
                                     },
                                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                                     modifier = Modifier

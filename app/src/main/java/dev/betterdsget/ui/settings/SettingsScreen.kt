@@ -22,28 +22,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -51,6 +33,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -66,6 +51,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -78,8 +65,9 @@ import dev.betterdsget.data.AppLockStore
 import dev.betterdsget.data.AppPreferences
 import dev.betterdsget.data.PollInterval
 import dev.betterdsget.data.Profile
-import dev.betterdsget.ui.components.ScreenHeader
 import dev.betterdsget.data.ThemeMode
+import dev.betterdsget.ui.components.ScreenHeader
+import dev.betterdsget.ui.icons.AppIcons
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -142,7 +130,7 @@ fun SettingsScreen(
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
                             SettingsIconBadge(
-                                icon = Icons.Filled.Home,
+                                icon = AppIcons.Home,
                                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                             )
@@ -177,7 +165,7 @@ fun SettingsScreen(
                         SectionDivider()
 
                         SettingsNavRow(
-                            icon = Icons.Filled.Settings,
+                            icon = AppIcons.Settings,
                             title = stringResource(R.string.settings_server_title),
                             subtitle = stringResource(R.string.settings_speed_limits),
                             onClick = onServerSettings,
@@ -203,7 +191,7 @@ fun SettingsScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                             ) {
-                                SettingsIconBadge(icon = Icons.Filled.Person)
+                                SettingsIconBadge(icon = AppIcons.Person)
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = item.address,
@@ -228,7 +216,7 @@ fun SettingsScreen(
                         if (otherProfiles.isNotEmpty()) SectionDivider()
 
                         SettingsNavRow(
-                            icon = Icons.Filled.Add,
+                            icon = AppIcons.Add,
                             title = stringResource(R.string.settings_add_profile),
                             onClick = onAddProfile,
                             iconContainerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -266,7 +254,7 @@ fun SettingsScreen(
 
                         if (darkTheme) {
                             SettingsSwitchRow(
-                                icon = Icons.Filled.Settings,
+                                icon = AppIcons.Settings,
                                 title = stringResource(R.string.settings_oled_mode),
                                 subtitle = stringResource(R.string.settings_oled_desc),
                                 checked = preferences.oledMode,
@@ -280,7 +268,7 @@ fun SettingsScreen(
                 SettingsSection(title = stringResource(R.string.settings_preferences).uppercase()) {
                     SettingsCard {
                         SettingsNavRow(
-                            icon = Icons.Filled.Refresh,
+                            icon = AppIcons.Refresh,
                             title = stringResource(R.string.settings_poll_interval),
                             subtitle = stringResource(pollIntervalLabelRes(preferences.pollInterval)),
                             onClick = { pickingPollInterval = true },
@@ -289,7 +277,7 @@ fun SettingsScreen(
                         SectionDivider()
 
                         SettingsSwitchRow(
-                            icon = Icons.Filled.Delete,
+                            icon = AppIcons.Delete,
                             title = stringResource(R.string.settings_confirm_delete),
                             subtitle = stringResource(R.string.settings_confirm_delete_desc),
                             checked = preferences.confirmBeforeDelete,
@@ -299,7 +287,7 @@ fun SettingsScreen(
                         SectionDivider()
 
                         SettingsNavRow(
-                            icon = Icons.Filled.Home,
+                            icon = AppIcons.Home,
                             title = stringResource(R.string.settings_browser_home),
                             subtitle = preferences.browserHomeUrl.ifBlank {
                                 stringResource(R.string.settings_browser_home_hint)
@@ -316,7 +304,7 @@ fun SettingsScreen(
                 SettingsSection(title = stringResource(R.string.settings_notifications).uppercase()) {
                     SettingsCard {
                         SettingsSwitchRow(
-                            icon = Icons.Filled.Notifications,
+                            icon = AppIcons.Notifications,
                             title = stringResource(R.string.settings_notify_completed),
                             checked = preferences.notifyCompleted,
                             onCheckedChange = onNotifyCompletedChange,
@@ -325,7 +313,7 @@ fun SettingsScreen(
                         SectionDivider()
 
                         SettingsSwitchRow(
-                            icon = Icons.Filled.Notifications,
+                            icon = AppIcons.Notifications,
                             title = stringResource(R.string.settings_notify_failed),
                             checked = preferences.notifyFailed,
                             onCheckedChange = onNotifyFailedChange,
@@ -334,7 +322,7 @@ fun SettingsScreen(
                         SectionDivider()
 
                         SettingsSwitchRow(
-                            icon = Icons.Filled.Notifications,
+                            icon = AppIcons.Notifications,
                             title = stringResource(R.string.settings_hide_finished_badge),
                             checked = preferences.hideFinishedInBadge,
                             onCheckedChange = onHideFinishedInBadgeChange,
@@ -346,7 +334,7 @@ fun SettingsScreen(
                 SettingsSection(title = stringResource(R.string.settings_app_lock).uppercase()) {
                     SettingsCard {
                         SettingsSwitchRow(
-                            icon = Icons.Filled.Lock,
+                            icon = AppIcons.Lock,
                             title = stringResource(R.string.settings_app_lock),
                             subtitle = stringResource(R.string.lock_biometric),
                             checked = lockEnabled,
@@ -367,7 +355,7 @@ fun SettingsScreen(
                 SettingsSection(title = stringResource(R.string.settings_about).uppercase()) {
                     SettingsCard {
                         SettingsNavRow(
-                            icon = Icons.Default.Info,
+                            icon = AppIcons.Info,
                             title = stringResource(R.string.settings_github_repo),
                             subtitle = stringResource(R.string.settings_github_desc),
                             onClick = {
@@ -390,7 +378,7 @@ fun SettingsScreen(
                     ),
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ExitToApp,
+                        imageVector = AppIcons.Logout,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                     )
@@ -586,7 +574,7 @@ private fun SettingsNavRow(
             }
         }
         Icon(
-            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            imageVector = AppIcons.KeyboardArrowRight,
             contentDescription = null,
             tint = trailingTint,
         )
