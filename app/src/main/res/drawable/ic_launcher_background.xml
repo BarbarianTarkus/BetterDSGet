@@ -7,6 +7,6 @@
 
     <!-- Solid flat Material 3 emerald-teal background -->
     <path
-        android:fillColor="#006B52"
+        android:fillColor="@color/ic_launcher_background"
         android:pathData="M0,0h108v108h-108z" />
 </vector>
