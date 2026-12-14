@@ -88,6 +88,7 @@ fun SettingsScreen(
     onNotifyCompletedChange: (Boolean) -> Unit = {},
     onNotifyFailedChange: (Boolean) -> Unit = {},
     onHideFinishedInBadgeChange: (Boolean) -> Unit = {},
+    onShowBtSearchChange: (Boolean) -> Unit = {},
     onConfirmBeforeDeleteChange: (Boolean) -> Unit = {},
     onOledModeChange: (Boolean) -> Unit = {},
     onBrowserHomeUrlChange: (String) -> Unit = {},
@@ -296,6 +297,16 @@ fun SettingsScreen(
                                 browserHomeDraft = preferences.browserHomeUrl
                                 editingBrowserHome = true
                             },
+                        )
+
+                        SectionDivider()
+
+                        SettingsSwitchRow(
+                            icon = AppIcons.Search,
+                            title = stringResource(R.string.settings_show_bt_search),
+                            subtitle = stringResource(R.string.settings_show_bt_search_desc),
+                            checked = preferences.showBtSearch,
+                            onCheckedChange = onShowBtSearchChange,
                         )
                     }
                 }

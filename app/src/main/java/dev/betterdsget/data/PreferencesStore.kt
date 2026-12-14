@@ -39,6 +39,7 @@ data class AppPreferences(
     val hideFinishedInBadge: Boolean = false,
     val defaultFilter: String = "ALL",
     val showEmuleTasks: Boolean = false,
+    val showBtSearch: Boolean = false,
     val defaultSort: String = "DATE",
     val sortAscending: Boolean = false,
     val confirmBeforeDelete: Boolean = true,
@@ -65,6 +66,7 @@ class PreferencesStore(private val context: Context) {
             hideFinishedInBadge = prefs[HIDE_FINISHED_IN_BADGE] ?: false,
             defaultFilter = prefs[DEFAULT_FILTER] ?: "ALL",
             showEmuleTasks = prefs[SHOW_EMULE_TASKS] ?: false,
+            showBtSearch = prefs[SHOW_BT_SEARCH] ?: false,
             defaultSort = prefs[DEFAULT_SORT] ?: "DATE",
             sortAscending = prefs[SORT_ASCENDING] ?: false,
             confirmBeforeDelete = prefs[CONFIRM_BEFORE_DELETE] ?: true,
@@ -97,6 +99,10 @@ class PreferencesStore(private val context: Context) {
 
     suspend fun setShowEmuleTasks(show: Boolean) {
         context.appPreferencesDataStore.edit { it[SHOW_EMULE_TASKS] = show }
+    }
+
+    suspend fun setShowBtSearch(show: Boolean) {
+        context.appPreferencesDataStore.edit { it[SHOW_BT_SEARCH] = show }
     }
 
     suspend fun setTaskSort(sort: String, ascending: Boolean) {
@@ -154,6 +160,7 @@ class PreferencesStore(private val context: Context) {
         val HIDE_FINISHED_IN_BADGE = booleanPreferencesKey("hide_finished_in_badge")
         val DEFAULT_FILTER = stringPreferencesKey("default_filter")
         val SHOW_EMULE_TASKS = booleanPreferencesKey("show_emule_tasks")
+        val SHOW_BT_SEARCH = booleanPreferencesKey("show_bt_search")
         val DEFAULT_SORT = stringPreferencesKey("default_sort")
         val SORT_ASCENDING = booleanPreferencesKey("sort_ascending")
         val CONFIRM_BEFORE_DELETE = booleanPreferencesKey("confirm_before_delete")

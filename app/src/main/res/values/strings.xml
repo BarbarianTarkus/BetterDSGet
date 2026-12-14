@@ -246,6 +246,8 @@
     <string name="settings_hide_finished_badge">Hide finished from badge</string>
     <string name="settings_confirm_delete">Confirm before deleting</string>
     <string name="settings_confirm_delete_desc">Ask before removing tasks</string>
+    <string name="settings_show_bt_search">BT Search tab</string>
+    <string name="settings_show_bt_search_desc">Show torrent search in the navigation bar</string>
     <string name="task_refresh">Refresh</string>
 
     <!-- Appearance & Browser -->

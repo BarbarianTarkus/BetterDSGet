@@ -212,7 +212,8 @@ private fun AppNav(
     }
 
     val tab = backStack.lastOrNull()
-    val isTab = tabs.any { it.key == tab }
+    val visibleTabs = if (prefs.showBtSearch) tabs else tabs.filterNot { it.key == BtSearchKey }
+    val isTab = visibleTabs.any { it.key == tab }
     val isDetailChrome = tab is TaskDetailKey || tab is RssItemsKey || tab is RssFeedConfigKey
     val showChrome = isTab || isDetailChrome
     val selectedTab: NavKey? = when (tab) {
@@ -232,7 +233,7 @@ private fun AppNav(
         Row(Modifier.fillMaxSize()) {
             if (useRail) {
                 NavigationRail {
-                    tabs.forEach { item ->
+                    visibleTabs.forEach { item ->
                         NavigationRailItem(
                             selected = selectedTab == item.key,
                             onClick = { backStack.jumpTo(item.key) },
@@ -255,7 +256,7 @@ private fun AppNav(
                 bottomBar = {
                     if (!useRail && showChrome) {
                         NavigationBar {
-                            tabs.forEach { item ->
+                            visibleTabs.forEach { item ->
                                 NavigationBarItem(
                                     selected = selectedTab == item.key,
                                     onClick = { backStack.jumpTo(item.key) },
@@ -387,6 +388,9 @@ private fun AppNav(
                     },
                     onHideFinishedInBadgeChange = { hide ->
                         scope.launch { container.preferences.setHideFinishedInBadge(hide) }
+                    },
+                    onShowBtSearchChange = { show ->
+                        scope.launch { container.preferences.setShowBtSearch(show) }
                     },
                     onConfirmBeforeDeleteChange = { confirm ->
                         scope.launch { container.preferences.setConfirmBeforeDelete(confirm) }
