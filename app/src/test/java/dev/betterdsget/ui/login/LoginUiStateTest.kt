@@ -1,0 +1,39 @@
+package dev.betterdsget.ui.login
+
+import dev.betterdsget.R
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LoginUiStateTest {
+
+    private fun failed() = LoginUiState(
+        address = "nas.local",
+        check = ServerCheck.Failed(R.string.login_error_network),
+    )
+
+    @Test
+    fun `server edit drops a failed check`() {
+        val next = failed().withServerEdit { it.copy(address = "other.local") }
+        assertEquals(ServerCheck.Idle, next.check)
+    }
+
+    @Test
+    fun `protocol change drops a failed check`() {
+        val next = failed().withServerEdit { it.copy(secure = false) }
+        assertEquals(ServerCheck.Idle, next.check)
+    }
+
+    @Test
+    fun `account edit keeps a failed check`() {
+        assertTrue(failed().withServerEdit { it.copy(account = "admin") }.check is ServerCheck.Failed)
+    }
+
+    @Test
+    fun `checking blocks another test`() {
+        assertFalse(LoginUiState(address = "nas.local", check = ServerCheck.Checking).canTest)
+        assertTrue(LoginUiState(address = "nas.local").canTest)
+        assertFalse(LoginUiState().canTest)
+    }
+}

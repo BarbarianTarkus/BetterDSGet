@@ -73,6 +73,14 @@ class DsmRepository(
     }
 
     /**
+     * Probes the address without signing in: TLS (TOFU pin included), the DSM API map
+     * and the Download Station package. Leaves the live session untouched.
+     */
+    suspend fun testConnection(address: SynoAddress) {
+        newClient(address).loadApiInfo()
+    }
+
+    /**
      * Returns the live session, signing in again from the saved profile when the
      * process was restarted. Throws [NotSignedInException] when that is not possible.
      */

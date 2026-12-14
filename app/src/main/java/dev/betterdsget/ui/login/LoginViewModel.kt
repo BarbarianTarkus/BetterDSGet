@@ -11,6 +11,8 @@ import dev.betterdsget.dsm.DownloadStationMissingException
 import dev.betterdsget.dsm.DsmException
 import dev.betterdsget.dsm.SynoAddressParser
 import dev.betterdsget.dsm.net.CertificateChangedException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,6 +21,16 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.IOException
 import javax.net.ssl.SSLException
+
+/** Wizard page: reach the NAS first, then sign in. */
+enum class LoginStep { Server, Account }
+
+/** Result of the connection check on the server page. */
+sealed interface ServerCheck {
+    data object Idle : ServerCheck
+    data object Checking : ServerCheck
+    data class Failed(@StringRes val message: Int, val errorCode: Int? = null) : ServerCheck
+}
 
 data class LoginUiState(
     val address: String = "",
@@ -33,6 +45,8 @@ data class LoginUiState(
     @StringRes val error: Int? = null,
     val errorCode: Int? = null,
     val done: Boolean = false,
+    val step: LoginStep = LoginStep.Server,
+    val check: ServerCheck = ServerCheck.Idle,
 ) {
     val canSubmit: Boolean
         get() = !busy &&
@@ -40,6 +54,26 @@ data class LoginUiState(
             account.isNotBlank() &&
             password.isNotEmpty() &&
             (!otpRequired || otp.isNotBlank())
+
+    val canTest: Boolean
+        get() = address.isNotBlank() && check != ServerCheck.Checking
+
+    /** The server the account page will sign in to. */
+    val endpoint: String
+        get() = SynoAddressParser.parse(address, secure).baseUrl
+}
+
+/**
+ * Applies [block], dropping the connection result when the server target changed:
+ * a new address or protocol has to be tested again.
+ */
+fun LoginUiState.withServerEdit(block: (LoginUiState) -> LoginUiState): LoginUiState {
+    val next = block(this)
+    return if (next.address != address || next.secure != secure) {
+        next.copy(check = ServerCheck.Idle, error = null, errorCode = null)
+    } else {
+        next
+    }
 }
 
 class LoginViewModel(
@@ -52,6 +86,7 @@ class LoginViewModel(
     val state: StateFlow<LoginUiState> = _state.asStateFlow()
 
     private var saved: Profile? = null
+    private var testJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -70,9 +105,17 @@ class LoginViewModel(
         }
     }
 
-    fun edit(block: (LoginUiState) -> LoginUiState) = _state.update(block)
+    fun edit(block: (LoginUiState) -> LoginUiState) {
+        val before = _state.value
+        _state.update { it.withServerEdit(block) }
+        val after = _state.value
+        if (after.address != before.address || after.secure != before.secure) {
+            testJob?.cancel()
+        }
+    }
 
     fun selectProfile(profile: Profile) {
+        testJob?.cancel()
         saved = profile
         _state.update {
             it.copy(
@@ -86,11 +129,14 @@ class LoginViewModel(
                 error = null,
                 errorCode = null,
                 done = false,
+                step = LoginStep.Server,
+                check = ServerCheck.Idle,
             )
         }
     }
 
     fun startNewProfile() {
+        testJob?.cancel()
         saved = null
         _state.update {
             it.copy(
@@ -99,6 +145,63 @@ class LoginViewModel(
                 password = "",
                 otp = "",
                 otpRequired = false,
+                error = null,
+                errorCode = null,
+                step = LoginStep.Server,
+                check = ServerCheck.Idle,
+            )
+        }
+    }
+
+    /** Probes the typed server without signing in; success moves on to the account page. */
+    fun testServer() {
+        val current = _state.value
+        if (!current.canTest) return
+
+        val address = SynoAddressParser.parse(current.address, current.secure)
+        if (address.host.isBlank()) {
+            _state.update { it.copy(check = ServerCheck.Failed(R.string.login_error_address)) }
+            return
+        }
+
+        val target = current.address.trim() to current.secure
+        _state.update { it.copy(check = ServerCheck.Checking) }
+        testJob = viewModelScope.launch {
+            try {
+                repository.testConnection(address)
+                _state.update {
+                    if (it.address.trim() to it.secure == target) {
+                        it.copy(step = LoginStep.Account, check = ServerCheck.Idle)
+                    } else {
+                        it.copy(check = ServerCheck.Idle)
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update {
+                    if (it.address.trim() to it.secure == target) {
+                        it.copy(check = ServerCheck.Failed(e.toMessage(), e.toErrorCode()))
+                    } else {
+                        it.copy(check = ServerCheck.Idle)
+                    }
+                }
+            }
+        }
+    }
+
+    /** Signs in without a passing check; the account page then shows the server as unverified. */
+    fun continueAnyway() {
+        _state.update {
+            if (it.check is ServerCheck.Failed) it.copy(step = LoginStep.Account) else it
+        }
+    }
+
+    fun backToServer() {
+        _state.update {
+            it.copy(
+                step = LoginStep.Server,
+                check = ServerCheck.Idle,
                 error = null,
                 errorCode = null,
             )

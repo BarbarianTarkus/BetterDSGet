@@ -55,10 +55,22 @@
 
     <!-- Login -->
     <string name="login_subtitle">Connect to your Synology NAS</string>
-    <string name="login_address">Server address</string>
-    <string name="login_address_hint">nas.local, 192.168.1.10:5001 or name.synology.me</string>
+    <string name="login_step_server">Server</string>
+    <string name="login_step_account">Account</string>
+    <string name="login_protocol">Protocol</string>
+    <string name="login_http">HTTP</string>
+    <string name="login_http_hint">Unencrypted connection on port 5000</string>
     <string name="login_https">HTTPS</string>
     <string name="login_https_hint">Recommended: encrypted connection on port 5001</string>
+    <string name="login_test">Test connection</string>
+    <string name="login_testing">Testing connection…</string>
+    <string name="login_continue_anyway">Continue anyway</string>
+    <string name="login_connected">Connected</string>
+    <string name="login_not_verified">Not verified</string>
+    <string name="login_change_server">Change</string>
+    <string name="login_endpoint">Connects to %1$s</string>
+    <string name="login_address">Server address</string>
+    <string name="login_address_hint">nas.local, 192.168.1.10:5001 or name.synology.me</string>
     <string name="login_account">Account</string>
     <string name="login_password">Password</string>
     <string name="login_otp">Verification code</string>
