@@ -16,8 +16,8 @@ android {
         applicationId = "dev.betterdsget"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.1.5"
+        versionCode = 5
+        versionName = "0.1.6"
     }
 
     buildTypes {
