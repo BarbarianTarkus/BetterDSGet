@@ -1,6 +1,7 @@
 package dev.betterdsget.ui.rss
 
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,10 +51,16 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import dev.betterdsget.R
+import dev.betterdsget.data.AppPreferences
+import dev.betterdsget.data.TitleTag
 import dev.betterdsget.dsm.api.RssItem
 import dev.betterdsget.ui.components.CountFilterChip
 import dev.betterdsget.ui.components.IconActionButton
 import dev.betterdsget.ui.components.SearchField
+import dev.betterdsget.ui.components.TagBadges
+import dev.betterdsget.ui.components.allMatch
+import dev.betterdsget.ui.components.matches
+import dev.betterdsget.ui.components.matching
 import dev.betterdsget.ui.icons.AppIcons
 import dev.betterdsget.ui.theme.tabular
 import java.text.DateFormat
@@ -76,6 +83,7 @@ fun RssItemsScreen(
     onSignedOut: () -> Unit,
     onQuickAdd: ((String) -> Unit)? = null,
     onConfigClick: (() -> Unit)? = null,
+    preferences: AppPreferences = AppPreferences(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val rssState by rss.state.collectAsStateWithLifecycle()
@@ -83,6 +91,14 @@ fun RssItemsScreen(
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     var onlyReady by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
+    var selectedTags by rememberSaveable { mutableStateOf(emptySet<String>()) }
+    val titleTags = preferences.titleTags
+    LaunchedEffect(titleTags) {
+        // Saved filter choices may outlive a deleted tag; keep only known ones.
+        if (titleTags.isEmpty()) return@LaunchedEffect
+        val known = titleTags.map { it.text }.toSet()
+        if (selectedTags.any { it !in known }) selectedTags = selectedTags intersect known
+    }
     var sort by rememberSaveable { mutableStateOf(ItemSort.DATE) }
     var sortMenuOpen by remember { mutableStateOf(false) }
     var fullTitleItem by remember { mutableStateOf<RssItem?>(null) }
@@ -100,7 +116,7 @@ fun RssItemsScreen(
         }
     }
 
-    val visibleItems = remember(state.items, query, sort, onlyReady) {
+    val visibleItems = remember(state.items, query, sort, onlyReady, titleTags, selectedTags) {
         val needle = query.trim()
         var filtered = if (needle.isEmpty()) {
             state.items
@@ -108,6 +124,8 @@ fun RssItemsScreen(
             state.items.filter { it.title.contains(needle, ignoreCase = true) }
         }
         if (onlyReady) filtered = filtered.filter { it.download_uri.isNotBlank() }
+        val activeTags = titleTags.filter { it.text in selectedTags }
+        filtered = filtered.filter { activeTags.allMatch(it.title) }
         when (sort) {
             ItemSort.DATE -> filtered
             ItemSort.TITLE -> filtered.sortedBy { it.title.lowercase() }
@@ -180,6 +198,7 @@ fun RssItemsScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -195,6 +214,20 @@ fun RssItemsScreen(
                     selected = onlyReady,
                     onClick = { onlyReady = true },
                 )
+                titleTags.forEach { tag ->
+                    CountFilterChip(
+                        label = tag.text,
+                        count = state.items.count { tag.matches(it.title) },
+                        selected = tag.text in selectedTags,
+                        onClick = {
+                            selectedTags = if (tag.text in selectedTags) {
+                                selectedTags - tag.text
+                            } else {
+                                selectedTags + tag.text
+                            }
+                        },
+                    )
+                }
             }
             PullToRefreshBox(
                 isRefreshing = isRefreshing,
@@ -223,6 +256,7 @@ fun RssItemsScreen(
                         items(visibleItems, key = { it.download_uri.ifBlank { it.title } }) { item ->
                             ItemCard(
                                 item = item,
+                                tags = titleTags,
                                 onViewFullTitle = { fullTitleItem = item },
                                 onAdd = { onAdd(item.download_uri) },
                                 onQuickAdd = onQuickAdd?.let { quick -> { quick(item.download_uri) } },
@@ -295,6 +329,7 @@ private fun ItemCard(
     onViewFullTitle: () -> Unit,
     onAdd: () -> Unit,
     onQuickAdd: (() -> Unit)?,
+    tags: List<TitleTag> = emptyList(),
 ) {
     val ready = item.download_uri.isNotBlank()
     val meta = itemMetaText(item)
@@ -316,6 +351,7 @@ private fun ItemCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+                TagBadges(tags = tags.matching(item.title))
                 if (meta.isNotEmpty()) {
                     Text(
                         text = meta,

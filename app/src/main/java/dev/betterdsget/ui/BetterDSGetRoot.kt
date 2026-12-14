@@ -404,6 +404,9 @@ private fun AppNav(
                     onThemeModeChange = { mode ->
                         scope.launch { container.preferences.setThemeMode(mode) }
                     },
+                    onTitleTagsChange = { tags ->
+                        scope.launch { container.preferences.setTitleTags(tags) }
+                    },
                 )
             }
 
@@ -445,6 +448,7 @@ private fun AppNav(
                     },
                     onQuickAdd = quickAdd,
                     onConfigClick = { backStack.add(RssFeedConfigKey(key.feedId, key.title)) },
+                    preferences = prefs,
                 )
             }
 

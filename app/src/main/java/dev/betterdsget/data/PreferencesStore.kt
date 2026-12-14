@@ -47,6 +47,7 @@ data class AppPreferences(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val browserHomeUrl: String = "",
     val recentFolders: List<String> = emptyList(),
+    val titleTags: List<TitleTag> = emptyList(),
 )
 
 /**
@@ -74,6 +75,7 @@ class PreferencesStore(private val context: Context) {
             themeMode = themeMode,
             browserHomeUrl = prefs[BROWSER_HOME_URL] ?: "",
             recentFolders = parseRecentFolders(prefs[RECENT_FOLDERS]),
+            titleTags = TitleTagCodec.decode(prefs[TITLE_TAGS]),
         )
     }
 
@@ -128,6 +130,10 @@ class PreferencesStore(private val context: Context) {
         context.appPreferencesDataStore.edit { it[BROWSER_HOME_URL] = url }
     }
 
+    suspend fun setTitleTags(tags: List<TitleTag>) {
+        context.appPreferencesDataStore.edit { it[TITLE_TAGS] = TitleTagCodec.encode(tags) }
+    }
+
     /**
      * Prepends [path] (trimmed, if non-blank) to the deduplicated recent folders list,
      * keeping at most [MAX_RECENT_FOLDERS] entries.
@@ -168,5 +174,6 @@ class PreferencesStore(private val context: Context) {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val BROWSER_HOME_URL = stringPreferencesKey("browser_home_url")
         val RECENT_FOLDERS = stringPreferencesKey("recent_folders")
+        val TITLE_TAGS = stringPreferencesKey("title_tags")
     }
 }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -66,7 +67,10 @@ import dev.betterdsget.data.AppPreferences
 import dev.betterdsget.data.PollInterval
 import dev.betterdsget.data.Profile
 import dev.betterdsget.data.ThemeMode
+import dev.betterdsget.data.TitleTag
 import dev.betterdsget.ui.components.ScreenHeader
+import dev.betterdsget.ui.components.TagBadge
+import dev.betterdsget.ui.components.TitleTagDialog
 import dev.betterdsget.ui.icons.AppIcons
 import kotlinx.coroutines.launch
 
@@ -93,6 +97,7 @@ fun SettingsScreen(
     onOledModeChange: (Boolean) -> Unit = {},
     onBrowserHomeUrlChange: (String) -> Unit = {},
     onThemeModeChange: (ThemeMode) -> Unit = {},
+    onTitleTagsChange: (List<TitleTag>) -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val darkTheme = when (preferences.themeMode) {
@@ -105,6 +110,8 @@ fun SettingsScreen(
     var pickingPollInterval by remember { mutableStateOf(false) }
     var editingBrowserHome by remember { mutableStateOf(false) }
     var browserHomeDraft by remember { mutableStateOf("") }
+    var tagDraft by remember { mutableStateOf<TitleTag?>(null) }
+    var editingTag by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -311,7 +318,50 @@ fun SettingsScreen(
                     }
                 }
 
-                // 5. Notifications
+                // 5. Tags shown on task and RSS titles
+                SettingsSection(title = stringResource(R.string.settings_title_tags).uppercase()) {
+                    SettingsCard {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.settings_title_tags_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            if (preferences.titleTags.isNotEmpty()) {
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    preferences.titleTags.forEach { tag ->
+                                        TagBadge(
+                                            tag = tag,
+                                            onClick = {
+                                                tagDraft = tag
+                                                editingTag = true
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        SectionDivider()
+
+                        SettingsNavRow(
+                            icon = AppIcons.Add,
+                            title = stringResource(R.string.title_tag_add),
+                            onClick = {
+                                tagDraft = TitleTag("")
+                                editingTag = false
+                            },
+                        )
+                    }
+                }
+
+                // 6. Notifications
                 SettingsSection(title = stringResource(R.string.settings_notifications).uppercase()) {
                     SettingsCard {
                         SettingsSwitchRow(
@@ -341,7 +391,7 @@ fun SettingsScreen(
                     }
                 }
 
-                // 6. Security
+                // 7. Security
                 SettingsSection(title = stringResource(R.string.settings_app_lock).uppercase()) {
                     SettingsCard {
                         SettingsSwitchRow(
@@ -361,7 +411,7 @@ fun SettingsScreen(
                     }
                 }
 
-                // 7. About
+                // 8. About
                 val uriHandler = LocalUriHandler.current
                 SettingsSection(title = stringResource(R.string.settings_about).uppercase()) {
                     SettingsCard {
@@ -376,7 +426,7 @@ fun SettingsScreen(
                     }
                 }
 
-                // 8. Sign out
+                // 9. Sign out
                 Button(
                     onClick = onSignOut,
                     modifier = Modifier
@@ -506,6 +556,30 @@ fun SettingsScreen(
                 TextButton(onClick = { editingBrowserHome = false }) {
                     Text(stringResource(R.string.cancel))
                 }
+            },
+        )
+    }
+
+    tagDraft?.let { draft ->
+        TitleTagDialog(
+            initial = draft.takeIf { editingTag },
+            existing = preferences.titleTags,
+            onDismiss = { tagDraft = null },
+            onSave = { updated ->
+                val current = preferences.titleTags
+                onTitleTagsChange(
+                    if (editingTag) current.map { if (it == draft) updated else it }
+                    else current + updated,
+                )
+                tagDraft = null
+            },
+            onDelete = if (editingTag) {
+                {
+                    onTitleTagsChange(preferences.titleTags.filterNot { it == draft })
+                    tagDraft = null
+                }
+            } else {
+                null
             },
         )
     }

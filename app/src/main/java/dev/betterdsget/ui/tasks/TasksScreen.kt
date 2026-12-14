@@ -83,11 +83,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import dev.betterdsget.R
 import dev.betterdsget.data.PollInterval
+import dev.betterdsget.data.TitleTag
 import dev.betterdsget.dsm.api.DsTask
 import dev.betterdsget.ui.components.CountFilterChip
 import dev.betterdsget.ui.components.ExpressiveCard
 import dev.betterdsget.ui.components.ExpressiveTextField
 import dev.betterdsget.ui.components.StatusPill
+import dev.betterdsget.ui.components.TagBadges
+import dev.betterdsget.ui.components.allMatch
+import dev.betterdsget.ui.components.matches
+import dev.betterdsget.ui.components.matching
 import dev.betterdsget.ui.formatBytes
 import dev.betterdsget.ui.formatSpeed
 import dev.betterdsget.ui.formatTaskTime
@@ -157,6 +162,14 @@ fun TasksScreen(
     var sortMenu by remember { mutableStateOf(false) }
     var overflowMenu by remember { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
+    var selectedTags by rememberSaveable { mutableStateOf(emptySet<String>()) }
+    val titleTags = prefs.titleTags
+    LaunchedEffect(titleTags) {
+        // Saved filter choices may outlive a deleted tag; keep only known ones.
+        if (titleTags.isEmpty()) return@LaunchedEffect
+        val known = titleTags.map { it.text }.toSet()
+        if (selectedTags.any { it !in known }) selectedTags = selectedTags intersect known
+    }
     var selecting by rememberSaveable { mutableStateOf(false) }
     val selected = remember { mutableStateListOf<String>() }
     var pendingBulkDelete by remember { mutableStateOf(false) }
@@ -189,9 +202,10 @@ fun TasksScreen(
         if (state.signedOut) onSignedOut()
     }
 
+    val activeTags = titleTags.filter { it.text in selectedTags }
     val visible = state.tasks
         .withoutHiddenEmule(filter, prefs.showEmuleTasks)
-        .filter { task -> task.matches(query) && task.matchesFilter(filter) }
+        .filter { task -> task.matches(query) && task.matchesFilter(filter) && activeTags.allMatch(task.title) }
         .sortedFor(sort, ascending)
     val listState = rememberLazyListState()
     val fabExpanded by remember {
@@ -492,6 +506,22 @@ fun TasksScreen(
                                     },
                                 )
                             }
+                            if (titleTags.isNotEmpty()) {
+                                item {
+                                    TagFilterRow(
+                                        tasks = state.tasks,
+                                        tags = titleTags,
+                                        selected = selectedTags,
+                                        onToggle = { tag ->
+                                            selectedTags = if (tag.text in selectedTags) {
+                                                selectedTags - tag.text
+                                            } else {
+                                                selectedTags + tag.text
+                                            }
+                                        },
+                                    )
+                                }
+                            }
                             item {
                                 SummaryCard(
                                     tasks = state.tasks,
@@ -518,6 +548,7 @@ fun TasksScreen(
                                     Box(modifier = Modifier.padding(horizontal = 16.dp)) {
                                         SwipeableTaskCard(
                                             task = task,
+                                            tags = titleTags,
                                             selecting = selecting,
                                             selected = task.id in selected,
                                             expanded = expanded,
@@ -715,6 +746,31 @@ private fun FilterRow(
 }
 
 @Composable
+private fun TagFilterRow(
+    tasks: List<DsTask>,
+    tags: List<TitleTag>,
+    selected: Set<String>,
+    onToggle: (TitleTag) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        tags.forEach { tag ->
+            CountFilterChip(
+                label = tag.text,
+                count = tasks.count { tag.matches(it.title) },
+                selected = tag.text in selected,
+                onClick = { onToggle(tag) },
+            )
+        }
+    }
+}
+
+@Composable
 private fun SummaryCard(
     tasks: List<DsTask>,
     onPauseAll: () -> Unit,
@@ -876,6 +932,7 @@ private fun ClipboardLinkBanner(
 @Composable
 private fun SwipeableTaskCard(
     task: DsTask,
+    tags: List<TitleTag>,
     selecting: Boolean,
     selected: Boolean,
     expanded: Boolean,
@@ -953,6 +1010,7 @@ private fun SwipeableTaskCard(
     ) {
         TaskCard(
             task = task,
+            tags = tags,
             selecting = selecting,
             selected = selected,
             expanded = expanded,
@@ -1069,6 +1127,7 @@ private fun TaskCard(
     onPause: () -> Unit,
     onResume: () -> Unit,
     onDelete: () -> Unit,
+    tags: List<TitleTag> = emptyList(),
 ) {
     var menu by remember { mutableStateOf(false) }
     var isTruncated by remember(task.id, task.title) { mutableStateOf(false) }
@@ -1136,6 +1195,7 @@ private fun TaskCard(
                         overflow = TextOverflow.Ellipsis,
                         onTextLayout = { if (!expanded) isTruncated = it.hasVisualOverflow },
                     )
+                    TagBadges(tags = tags.matching(task.title))
                     if (!isFinished) {
                         Text(
                             text = task.subtitleText(),
