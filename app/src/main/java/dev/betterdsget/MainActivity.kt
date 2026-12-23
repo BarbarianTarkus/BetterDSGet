@@ -18,6 +18,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.betterdsget.data.AppPreferences
 import dev.betterdsget.data.ThemeMode
 import dev.betterdsget.ui.BetterDSGetRoot
+import dev.betterdsget.ui.browser.isDownloadLink
 import dev.betterdsget.ui.tasks.PendingUpload
 import dev.betterdsget.ui.theme.BetterDSGetTheme
 import kotlin.concurrent.thread
@@ -74,12 +75,8 @@ class MainActivity : FragmentActivity() {
         readOpenedFile(intent)
     }
 
-    /** Text shared from another app, or the address of a link the user opened. */
-    private fun linkFrom(intent: Intent?): String? = when (intent?.action) {
-        Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()?.ifBlank { null }
-        Intent.ACTION_VIEW -> intent.dataString?.takeIf { it.startsWith("http") }
-        else -> null
-    }
+    private fun linkFrom(intent: Intent?): String? =
+        externalLink(intent?.action, intent?.dataString, intent?.getStringExtra(Intent.EXTRA_TEXT))
 
     /** Reads a torrent/NZB opened from a file manager; the NAS cannot fetch a content:// address. */
     private fun readOpenedFile(intent: Intent?) {
@@ -107,4 +104,15 @@ class MainActivity : FragmentActivity() {
     companion object {
         const val EXTRA_TASK_ID = "task_id"
     }
+}
+
+/** Text shared from another app, or the address of a link the user opened. */
+internal fun externalLink(action: String?, data: String?, sharedText: String?): String? = when (action) {
+    Intent.ACTION_SEND -> sharedText?.trim()?.ifBlank { null }
+    Intent.ACTION_VIEW -> data?.takeIf { url ->
+        val scheme = url.substringBefore(':').lowercase()
+        scheme != "content" && scheme != "file" &&
+            (scheme in setOf("http", "https", "ftp") || isDownloadLink(url))
+    }
+    else -> null
 }
