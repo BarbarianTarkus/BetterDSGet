@@ -1,9 +1,31 @@
+import com.android.build.api.variant.FilterConfiguration
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+}
+
+val appName = "BetterDSGet"
+val appVersionName = "0.1.7"
+
+val signingEnvNames = listOf(
+    "ANDROID_KEYSTORE_FILE",
+    "ANDROID_KEYSTORE_PASSWORD",
+    "ANDROID_KEY_ALIAS",
+    "ANDROID_KEY_PASSWORD",
+)
+val missingSigningEnv = signingEnvNames.filter {
+    providers.environmentVariable(it).orNull.isNullOrBlank()
+}
+val hasReleaseSigning = missingSigningEnv.isEmpty()
+check(hasReleaseSigning || missingSigningEnv.size == signingEnvNames.size) {
+    "Incomplete release signing environment; missing: ${missingSigningEnv.joinToString()}"
+}
+// AGP does not support ABI splits and app bundles in the same build.
+val buildingBundle = gradle.startParameter.taskNames.any {
+    it.contains("bundle", ignoreCase = true)
 }
 
 android {
@@ -17,11 +39,34 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = 6
-        versionName = "0.1.7"
+        versionName = appVersionName
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(providers.environmentVariable("ANDROID_KEYSTORE_FILE").get())
+                storePassword = providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("ANDROID_KEY_ALIAS").get()
+                keyPassword = providers.environmentVariable("ANDROID_KEY_PASSWORD").get()
+            }
+        }
+    }
+
+    splits {
+        abi {
+            isEnable = !buildingBundle
+            reset()
+            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            isUniversalApk = true
+        }
     }
 
     buildTypes {
         release {
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -38,6 +83,17 @@ android {
 
     buildFeatures {
         compose = true
+    }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        variant.outputs.forEach { output ->
+            val abi = output.filters
+                .find { it.filterType == FilterConfiguration.FilterType.ABI }
+                ?.identifier
+            output.outputFileName.set("$appName-$appVersionName-${abi ?: "universal"}.apk")
+        }
     }
 }
 
