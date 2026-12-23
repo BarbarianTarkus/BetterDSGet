@@ -8,7 +8,7 @@ plugins {
 }
 
 val appName = "BetterDSGet"
-val appVersionName = "0.1.9"
+val appVersionName = "0.1.10"
 
 val signingEnvNames = listOf(
     "ANDROID_KEYSTORE_FILE",
@@ -38,7 +38,7 @@ android {
         applicationId = "dev.betterdsget"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
+        versionCode = 9
         versionName = appVersionName
     }
 
