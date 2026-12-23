@@ -828,11 +828,6 @@ private fun SummaryCard(
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f),
                 )
-                StatusPill(
-                    text = stringResource(R.string.tasks_status_counts, downloading, seeding, paused),
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
                 Icon(
                     imageVector = if (expanded) AppIcons.KeyboardArrowUp else AppIcons.KeyboardArrowDown,
                     contentDescription = stringResource(
@@ -841,6 +836,12 @@ private fun SummaryCard(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            StatusPill(
+                text = stringResource(R.string.tasks_status_counts, downloading, seeding, paused),
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.padding(top = 6.dp),
+            )
             if (expanded) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(
@@ -860,7 +861,6 @@ private fun SummaryCard(
                                     fontWeight = FontWeight.SemiBold,
                                 ),
                                 color = MaterialTheme.colorScheme.primary,
-                                maxLines = 1,
                             )
                         }
                         Column(modifier = Modifier.weight(1f)) {
@@ -876,7 +876,6 @@ private fun SummaryCard(
                                     fontWeight = FontWeight.SemiBold,
                                 ),
                                 color = MaterialTheme.colorScheme.tertiary,
-                                maxLines = 1,
                             )
                         }
                     }

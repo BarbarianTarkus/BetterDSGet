@@ -69,6 +69,13 @@ data class LoginUiState(
  * Applies [block], dropping the connection result when the server target changed:
  * a new address or protocol has to be tested again.
  */
+fun LoginUiState.withProtocol(secure: Boolean): LoginUiState =
+    copy(secure = secure, address = SynoAddressParser.withProtocol(address, secure))
+
+/** Keeps [secure] in step with a scheme or DSM port typed into the address field. */
+fun LoginUiState.withAddress(value: String): LoginUiState =
+    copy(address = value, secure = SynoAddressParser.parse(value, secure).secure)
+
 fun LoginUiState.withServerEdit(block: (LoginUiState) -> LoginUiState): LoginUiState {
     val next = block(this)
     return if (next.address != address || next.secure != secure) {

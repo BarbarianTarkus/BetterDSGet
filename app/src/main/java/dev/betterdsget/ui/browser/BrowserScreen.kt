@@ -318,7 +318,7 @@ fun BrowserScreen(
                             )
                             IconActionButton(
                                 icon = AppIcons.ArrowForward,
-                                contentDescription = null,
+                                contentDescription = stringResource(R.string.forward),
                                 enabled = browser.canGoForward,
                                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                 onClick = { webView.goForward() },
@@ -515,7 +515,10 @@ fun BrowserScreen(
                                 },
                                 trailingContent = {
                                     IconButton(onClick = { scope.launch { bookmarks.remove(bookmark.url) } }) {
-                                        Icon(AppIcons.Close, contentDescription = null)
+                                        Icon(
+                                            AppIcons.Close,
+                                            contentDescription = stringResource(R.string.browser_remove_bookmark),
+                                        )
                                     }
                                 },
                             )

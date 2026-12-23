@@ -364,29 +364,29 @@ private fun ServerStep(
     )
     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
         SegmentedButton(
-            selected = !state.secure,
-            onClick = { onEdit { it.copy(secure = false) } },
+            selected = !address.secure,
+            onClick = { onEdit { it.withProtocol(false) } },
             shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
         ) {
             Text(stringResource(R.string.login_http))
         }
         SegmentedButton(
-            selected = state.secure,
-            onClick = { onEdit { it.copy(secure = true) } },
+            selected = address.secure,
+            onClick = { onEdit { it.withProtocol(true) } },
             shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
         ) {
             Text(stringResource(R.string.login_https))
         }
     }
     Text(
-        text = stringResource(if (state.secure) R.string.login_https_hint else R.string.login_http_hint),
+        text = stringResource(if (address.secure) R.string.login_https_hint else R.string.login_http_hint),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 
     OutlinedTextField(
         value = state.address,
-        onValueChange = { value -> onEdit { it.copy(address = value) } },
+        onValueChange = { value -> onEdit { it.withAddress(value) } },
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         label = { Text(stringResource(R.string.login_address)) },

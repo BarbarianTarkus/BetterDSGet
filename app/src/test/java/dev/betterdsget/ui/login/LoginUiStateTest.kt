@@ -31,6 +31,14 @@ class LoginUiStateTest {
     }
 
     @Test
+    fun `typed scheme updates secure and toggling rewrites the address`() {
+        val typed = LoginUiState().withAddress("http://10.0.2.2:5000")
+        assertFalse(typed.secure)
+        assertEquals("https://10.0.2.2:5001", typed.withProtocol(true).address)
+        assertTrue(typed.withProtocol(true).secure)
+    }
+
+    @Test
     fun `checking blocks another test`() {
         assertFalse(LoginUiState(address = "nas.local", check = ServerCheck.Checking).canTest)
         assertTrue(LoginUiState(address = "nas.local").canTest)

@@ -95,4 +95,51 @@ object SynoAddressParser {
         DEFAULT_HTTP_PORT, SRM_HTTP_PORT -> false
         else -> null
     }
+
+    /**
+     * Rewrites the typed workaround for a protocol toggle: updates a typed scheme and
+     * swaps DSM's default HTTP/HTTPS ports, so the selected protocol always wins.
+     */
+    fun withProtocol(input: String, secure: Boolean): String {
+        val text = input.trim()
+        val schemeSeparator = text.indexOf("://")
+        val hasScheme = schemeSeparator > 0
+        val rest = if (hasScheme) text.substring(schemeSeparator + 3) else text
+        val slash = rest.indexOf('/')
+        val authority = if (slash >= 0) rest.substring(0, slash) else rest
+        val path = if (slash >= 0) rest.substring(slash) else ""
+        val host: String
+        val portText: String?
+        when {
+            authority.startsWith("[") -> {
+                val end = authority.indexOf(']')
+                if (end < 0) return text
+                host = authority.substring(0, end + 1)
+                portText = authority.substring(end + 1).removePrefix(":").takeIf { it.isNotEmpty() }
+            }
+
+            authority.count { it == ':' } > 1 -> {
+                host = authority
+                portText = null
+            }
+
+            else -> {
+                val separator = authority.lastIndexOf(':')
+                host = if (separator >= 0) authority.substring(0, separator) else authority
+                portText = if (separator >= 0) {
+                    authority.substring(separator + 1).takeIf { it.isNotEmpty() }
+                } else {
+                    null
+                }
+            }
+        }
+        val mappedPort = when (portText?.toIntOrNull()) {
+            DEFAULT_HTTP_PORT, DEFAULT_HTTPS_PORT -> if (secure) DEFAULT_HTTPS_PORT else DEFAULT_HTTP_PORT
+            SRM_HTTP_PORT, SRM_HTTPS_PORT -> if (secure) SRM_HTTPS_PORT else SRM_HTTP_PORT
+            else -> null
+        }
+        val authorityOut = if (mappedPort != null) "$host:$mappedPort" else authority
+        val schemeOut = if (hasScheme) (if (secure) "https" else "http") + "://" else ""
+        return schemeOut + authorityOut + path
+    }
 }

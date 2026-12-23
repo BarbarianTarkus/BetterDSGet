@@ -45,6 +45,16 @@ class SynoAddressParserTest {
     }
 
     @Test
+    fun withProtocolSwapsSchemeAndDsmPorts() {
+        assertEquals("https://10.0.2.2:5001", SynoAddressParser.withProtocol("http://10.0.2.2:5000", secure = true))
+        assertEquals("http://10.0.2.2:5000", SynoAddressParser.withProtocol("https://10.0.2.2:5001", secure = false))
+        assertEquals("nas.local:8001/dsm", SynoAddressParser.withProtocol("nas.local:8000/dsm", secure = true))
+        assertEquals("[fe80::1]:5001", SynoAddressParser.withProtocol("[fe80::1]:5000", secure = true))
+        assertEquals("https://nas.local:4443", SynoAddressParser.withProtocol("http://nas.local:4443", secure = true))
+        assertEquals("nas.local", SynoAddressParser.withProtocol("nas.local", secure = false))
+    }
+
+    @Test
     fun typedDsmPortDecidesScheme() {
         assertEquals("https://192.168.1.129:5001", SynoAddressParser.parse("192.168.1.129:5001", secure = false).baseUrl)
         assertEquals("http://nas.local:5000", SynoAddressParser.parse("nas.local:5000", secure = true).baseUrl)
