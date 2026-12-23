@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -311,7 +312,7 @@ private fun AppNav(
                 },
             ) { inner ->
         NavDisplay(
-            modifier = Modifier.padding(inner),
+            modifier = Modifier.padding(inner).imePadding(),
             backStack = backStack,
             onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
             sceneStrategies = listOf(listDetailStrategy),
