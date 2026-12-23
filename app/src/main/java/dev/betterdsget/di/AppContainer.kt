@@ -3,6 +3,7 @@ package dev.betterdsget.di
 import android.content.Context
 import dev.betterdsget.data.AppLockStore
 import dev.betterdsget.data.BookmarkStore
+import dev.betterdsget.data.BrowserHistoryStore
 import dev.betterdsget.data.DsmRepository
 import dev.betterdsget.data.NasDiscovery
 import dev.betterdsget.data.PreferencesStore
@@ -25,6 +26,8 @@ class AppContainer(
     val nasDiscovery = NasDiscovery(context)
 
     val bookmarks = BookmarkStore(context)
+
+    val browserHistory = BrowserHistoryStore(context)
 
     val appLock = AppLockStore(context)
 

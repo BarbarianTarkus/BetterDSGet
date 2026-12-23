@@ -23,6 +23,7 @@ data class ServerSettingsUiState(
     @StringRes val error: Int? = null,
     val errorCode: Int? = null,
     val saved: Boolean = false,
+    val isManager: Boolean = true,
 )
 
 class ServerSettingsViewModel(private val repository: DsmRepository) : ViewModel() {
@@ -37,6 +38,8 @@ class ServerSettingsViewModel(private val repository: DsmRepository) : ViewModel
     /** Folders for the destination picker. */
     suspend fun folders(path: String) = repository.listFolders(path)
 
+    suspend fun createFolder(path: String, name: String) = repository.createFolder(path, name)
+
     fun load() {
         _state.update { it.copy(loading = true, error = null) }
         viewModelScope.launch {
@@ -44,7 +47,13 @@ class ServerSettingsViewModel(private val repository: DsmRepository) : ViewModel
                 Triple(repository.info(), repository.config(), repository.schedule())
             }.onSuccess { (info, config, schedule) ->
                 _state.update {
-                    it.copy(loading = false, info = info, config = config, schedule = schedule)
+                    it.copy(
+                        loading = false,
+                        info = info,
+                        config = config,
+                        schedule = schedule,
+                        isManager = info?.is_manager ?: true,
+                    )
                 }
             }.onFailure {
                 val message = it.toErrorMessage()
@@ -54,23 +63,28 @@ class ServerSettingsViewModel(private val repository: DsmRepository) : ViewModel
     }
 
     /** Writes the Download Station settings; DSM takes one key per call. */    fun save(config: DsConfig, schedule: DsSchedule) {
+        val manager = _state.value.isManager
         _state.update { it.copy(saving = true, saved = false, error = null) }
         viewModelScope.launch {
             runCatching {
-                val keys = listOf(
-                    "bt_max_download" to config.bt_max_download,
-                    "bt_max_upload" to config.bt_max_upload,
-                    "ftp_max_download" to config.ftp_max_download,
-                    "http_max_download" to config.http_max_download,
-                    "nzb_max_download" to config.nzb_max_download,
-                    "emule_max_download" to config.emule_max_download,
-                    "emule_max_upload" to config.emule_max_upload,
-                )
-                keys.forEach { (key, value) -> repository.setServerConfig(key, value.toString()) }
+                if (manager) {
+                    val keys = listOf(
+                        "bt_max_download" to config.bt_max_download,
+                        "bt_max_upload" to config.bt_max_upload,
+                        "ftp_max_download" to config.ftp_max_download,
+                        "http_max_download" to config.http_max_download,
+                        "nzb_max_download" to config.nzb_max_download,
+                        "emule_max_download" to config.emule_max_download,
+                        "emule_max_upload" to config.emule_max_upload,
+                    )
+                    keys.forEach { (key, value) -> repository.setServerConfig(key, value.toString()) }
+                }
                 repository.setServerConfig("default_destination", config.default_destination.orEmpty())
                 repository.setServerConfig("emule_default_destination", config.emule_default_destination.orEmpty())
-                repository.setSchedule("enabled", if (schedule.enabled) "yes" else "no")
-                repository.setSchedule("emule_enabled", if (schedule.emule_enabled) "yes" else "no")
+                if (manager) {
+                    repository.setSchedule("enabled", if (schedule.enabled) "yes" else "no")
+                    repository.setSchedule("emule_enabled", if (schedule.emule_enabled) "yes" else "no")
+                }
             }.onSuccess {
                 _state.update { it.copy(saving = false, saved = true, error = null, errorCode = null) }
             }.onFailure {

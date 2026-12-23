@@ -23,7 +23,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -110,6 +112,9 @@ fun TaskDetailScreen(
     var pendingDestination by remember { mutableStateOf(false) }
     var pendingCaptcha by remember { mutableStateOf(false) }
     var pendingPriority by remember { mutableStateOf(false) }
+    var pendingFileDownload by remember { mutableStateOf<List<Int>?>(null) }
+    var selectingFiles by rememberSaveable(taskId) { mutableStateOf(false) }
+    var selectedFiles by remember(taskId) { mutableStateOf(setOf<Int>()) }
     var detail by remember(taskId) { mutableStateOf<DsTask?>(null) }
     var menuOpen by remember { mutableStateOf(false) }
     var tab by rememberSaveable(taskId) { mutableStateOf(0) }
@@ -278,18 +283,75 @@ fun TaskDetailScreen(
                         EmptyTabLine()
                     } else {
                         val visibleFiles = files.take(MAX_FILES)
+                        val canSelect = task.status == "finished"
+                        if (canSelect) {
+                            val allSelected = selectedFiles.size == visibleFiles.size &&
+                                visibleFiles.all { it.index in selectedFiles }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                if (!selectingFiles) {
+                                    TextButton(onClick = {
+                                        selectingFiles = true
+                                        selectedFiles = emptySet()
+                                    }) { Text(stringResource(R.string.task_select_files)) }
+                                } else {
+                                    TextButton(onClick = {
+                                        selectedFiles = if (allSelected) {
+                                            emptySet()
+                                        } else {
+                                            visibleFiles.map { it.index }.toSet()
+                                        }
+                                    }) {
+                                        Text(
+                                            stringResource(
+                                                if (allSelected) R.string.task_clear_selection else R.string.task_select_all,
+                                            ),
+                                        )
+                                    }
+                                    TextButton(onClick = {
+                                        selectingFiles = false
+                                        selectedFiles = emptySet()
+                                    }) { Text(stringResource(R.string.cancel)) }
+                                    TextButton(
+                                        enabled = selectedFiles.isNotEmpty(),
+                                        onClick = { pendingFileDownload = selectedFiles.sorted() },
+                                    ) {
+                                        Text(stringResource(R.string.task_download_count, selectedFiles.size))
+                                    }
+                                }
+                            }
+                        }
                         visibleFiles.forEachIndexed { idx, file ->
                             FileRow(
                                 file = file,
-                                onDownload = if (task.status == "finished") {
+                                onDownload = if (task.status == "finished" && !selectingFiles) {
                                     { viewModel.downloadFile(task.id, file.index, task.destination) }
                                 } else {
                                     null
                                 },
-                                onSelectPriority = { priority ->
-                                    viewModel.setFilePriority(task.id, file.index, priority) {
-                                        viewModel.loadDetail(taskId) { detail = it }
+                                onSelectPriority = if (selectingFiles) {
+                                    null
+                                } else {
+                                    { priority ->
+                                        viewModel.setFilePriority(task.id, file.index, priority) {
+                                            viewModel.loadDetail(taskId) { detail = it }
+                                        }
                                     }
+                                },
+                                selected = if (selectingFiles) file.index in selectedFiles else null,
+                                onToggleSelected = if (selectingFiles) {
+                                    {
+                                        selectedFiles = if (file.index in selectedFiles) {
+                                            selectedFiles - file.index
+                                        } else {
+                                            selectedFiles + file.index
+                                        }
+                                    }
+                                } else {
+                                    null
                                 },
                             )
                             if (idx < visibleFiles.lastIndex) {
@@ -416,10 +478,27 @@ fun TaskDetailScreen(
         FolderPickerDialog(
             startPath = task.destination.orEmpty(),
             load = viewModel::folders,
+            create = { path, name -> viewModel.createFolder(path, name) },
             onDismiss = { pendingDestination = false },
             onPick = { path ->
                 viewModel.changeDestination(task.id, path)
                 pendingDestination = false
+            },
+        )
+    }
+
+    if (pendingFileDownload != null && task != null) {
+        val indices = pendingFileDownload.orEmpty()
+        FolderPickerDialog(
+            startPath = task.destination.orEmpty().ifBlank { "/" },
+            load = viewModel::folders,
+            create = { path, name -> viewModel.createFolder(path, name) },
+            onDismiss = { pendingFileDownload = null },
+            onPick = { path ->
+                viewModel.downloadFiles(task.id, indices, path)
+                pendingFileDownload = null
+                selectingFiles = false
+                selectedFiles = emptySet()
             },
         )
     }
@@ -893,6 +972,8 @@ private fun FileRow(
     file: TaskFile,
     onDownload: (() -> Unit)?,
     onSelectPriority: ((String) -> Unit)?,
+    selected: Boolean? = null,
+    onToggleSelected: (() -> Unit)? = null,
 ) {
     val completed = file.size > 0 && file.size_downloaded >= file.size
     val fileProgress = if (file.size > 0) {
@@ -903,23 +984,35 @@ private fun FileRow(
 
     ListItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        modifier = if (onToggleSelected != null) {
+            Modifier.clickable { onToggleSelected() }
+        } else {
+            Modifier
+        },
         leadingContent = {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                modifier = Modifier.size(36.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = if (completed) AppIcons.Check else AppIcons.List,
-                        contentDescription = null,
-                        tint = if (completed) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        modifier = Modifier.size(18.dp),
-                    )
+            if (onToggleSelected != null) {
+                Checkbox(
+                    checked = selected == true,
+                    onCheckedChange = { onToggleSelected() },
+                )
+            } else {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = if (completed) AppIcons.Check else AppIcons.List,
+                            contentDescription = null,
+                            tint = if (completed) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
                 }
             }
         },

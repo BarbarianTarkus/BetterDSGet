@@ -246,6 +246,8 @@ class RssViewModel(private val repository: DsmRepository) : ViewModel() {
     /** Folders under [path], for the destination picker. */
     suspend fun folders(path: String) = repository.listFolders(path)
 
+    suspend fun createFolder(path: String, name: String) = repository.createFolder(path, name)
+
     /** The NAS default destination, so a new rule is one tap away. */
     private suspend fun defaultDestination(): String =
         nasDefaultDestination ?: runCatching { repository.config()?.default_destination }

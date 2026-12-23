@@ -397,4 +397,26 @@
     <string name="task_error_nzb_missing_article">Unavailable</string>
     <string name="task_error_unknown">Unknown error.</string>
     <string name="task_error_read_file">Cannot read that file</string>
+
+    <string name="folder_new">New folder</string>
+    <string name="folder_new_title">Create new folder</string>
+    <string name="folder_new_name">Folder name</string>
+    <string name="folder_name_invalid">Folder name cannot be . or .. or contain /</string>
+    <string name="folder_create">Create</string>
+    <string name="settings_lock_timeout">Lock after</string>
+    <string name="lock_timeout_immediately">Immediately</string>
+    <string name="lock_timeout_1m">1 minute</string>
+    <string name="lock_timeout_2m">2 minutes</string>
+    <string name="lock_timeout_5m">5 minutes</string>
+    <string name="lock_timeout_10m">10 minutes</string>
+    <string name="lock_timeout_30m">30 minutes</string>
+    <string name="browser_history">History</string>
+    <string name="browser_no_history">No browsing history</string>
+    <string name="browser_clear_history">Clear history</string>
+    <string name="browser_remove_history">Remove from history</string>
+    <string name="settings_manager_only_note">Only DSM administrators can change speed limits and schedule. Destination folders remain editable for your account.</string>
+    <string name="task_select_files">Select files</string>
+    <string name="task_select_all">Select all</string>
+    <string name="task_clear_selection">Clear</string>
+    <string name="task_download_count">Download (%1$d)</string>
 </resources>

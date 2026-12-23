@@ -230,6 +230,8 @@ class DsmRepository(
 
     suspend fun listFolders(path: String) = withSession { it.listFolders(path) }
 
+    suspend fun createFolder(path: String, name: String) = withSession { it.createFolder(path, name) }
+
     suspend fun btSearchStart(keyword: String): String =
         withSession { it.btSearchStart(keyword) }
 

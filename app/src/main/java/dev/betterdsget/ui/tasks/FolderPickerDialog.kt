@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -46,7 +48,9 @@ import dev.betterdsget.BetterDSGetApplication
 import dev.betterdsget.R
 import dev.betterdsget.data.AppPreferences
 import dev.betterdsget.dsm.api.CoreFile
+import dev.betterdsget.ui.ErrorMessage
 import dev.betterdsget.ui.icons.AppIcons
+import dev.betterdsget.ui.toErrorMessage
 import kotlinx.coroutines.launch
 
 /** Browser for the NAS file system, limited to folders. */
@@ -57,6 +61,7 @@ fun FolderPickerDialog(
     load: suspend (String) -> List<CoreFile>,
     onDismiss: () -> Unit,
     onPick: (String) -> Unit,
+    create: (suspend (path: String, name: String) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val preferences = remember(context) {
@@ -70,8 +75,13 @@ fun FolderPickerDialog(
     var folders by remember { mutableStateOf<List<CoreFile>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var query by remember { mutableStateOf("") }
+    var reloadKey by remember { mutableStateOf(0) }
+    var showCreate by remember { mutableStateOf(false) }
+    var newFolderName by remember { mutableStateOf("") }
+    var creating by remember { mutableStateOf(false) }
+    var createError by remember { mutableStateOf<ErrorMessage?>(null) }
 
-    LaunchedEffect(path) {
+    LaunchedEffect(path, reloadKey) {
         loading = true
         folders = runCatching { load(path) }.getOrDefault(emptyList())
         loading = false
@@ -258,9 +268,20 @@ fun FolderPickerDialog(
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                if (create != null) {
+                    TextButton(
+                        onClick = {
+                            newFolderName = ""
+                            createError = null
+                            showCreate = true
+                        },
+                        enabled = !loading,
+                    ) { Text(stringResource(R.string.folder_new)) }
+                }
+                Spacer(Modifier.weight(1f))
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
                 TextButton(
                     onClick = {
@@ -274,4 +295,65 @@ fun FolderPickerDialog(
         }
     }
 
+    if (showCreate && create != null) {
+        val trimmedName = newFolderName.trim()
+        val invalidName = '/' in trimmedName || trimmedName == "." || trimmedName == ".."
+        AlertDialog(
+            onDismissRequest = { if (!creating) showCreate = false },
+            title = { Text(stringResource(R.string.folder_new_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = newFolderName,
+                        onValueChange = {
+                            newFolderName = it
+                            createError = null
+                        },
+                        label = { Text(stringResource(R.string.folder_new_name)) },
+                        isError = invalidName,
+                        supportingText = if (invalidName) {
+                            { Text(stringResource(R.string.folder_name_invalid)) }
+                        } else {
+                            null
+                        },
+                        singleLine = true,
+                        enabled = !creating,
+                    )
+                    val errText = createError?.let { err ->
+                        err.code?.let { stringResource(err.res, it) } ?: stringResource(err.res)
+                    }
+                    if (errText != null) {
+                        Text(
+                            text = errText,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !creating && trimmedName.isNotEmpty() && !invalidName,
+                    onClick = {
+                        creating = true
+                        scope.launch {
+                            val result = runCatching { create(path, trimmedName) }
+                            creating = false
+                            result.onSuccess {
+                                showCreate = false
+                                newFolderName = ""
+                                reloadKey++
+                            }.onFailure { createError = it.toErrorMessage() }
+                        }
+                    },
+                ) { Text(stringResource(R.string.folder_create)) }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showCreate = false },
+                    enabled = !creating,
+                ) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
 }

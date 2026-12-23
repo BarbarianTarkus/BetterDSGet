@@ -10,6 +10,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.net.InetSocketAddress
+import java.net.URLDecoder
+import java.security.KeyPair
+import java.security.KeyPairGenerator
+import java.util.Base64
+import javax.crypto.Cipher
 
 class DsmClientTest {
 
@@ -57,6 +62,10 @@ class DsmClientTest {
             "/webapi/DownloadStation/task.cgi" ->
                 if (body.contains("method=getinfo")) TaskDetailJson else TaskListJson
             "/webapi/entry.cgi" -> when {
+                body.contains("api=SYNO.API.Encryption") -> {
+                    val key = encryptionKeyPair?.public?.encoded ?: error("no test key")
+                    """{"success":true,"data":{"cipherkey":"securepass","ciphertoken":"time","public_key":"${Base64.getEncoder().encodeToString(key)}","server_time":1700000000}}"""
+                }
                 body.contains("api=SYNO.Core.File") && body.contains("method=list") -> CoreFileJson
                 body.contains("api=SYNO.DownloadStation.RSS.Site") &&
                     body.contains("method=list") -> RssSitesJson
@@ -82,7 +91,7 @@ class DsmClientTest {
                     """{"success":true,"data":{"task_id":["dbid_upload"],"list_id":[]}}"""
                 body.contains("api=SYNO.DownloadStation.Schedule") -> ScheduleJson
                 body.contains("method=getconfig") -> ConfigJson
-                body.contains("method=getinfo") -> """{"success":true,"data":{"version":3,"version_string":"3.10.1","is_manager":true}}"""
+                body.contains("method=getinfo") -> """{"success":true,"data":{"version":3,"version_string":"3.10.1","is_manager":$infoIsManager}}"""
                 else -> """{"success":true,"data":{}}"""
             }
             else -> """{"success":true,"data":{}}"""
@@ -111,6 +120,62 @@ class DsmClientTest {
     private val BtStartJson = """{"success":true,"data":{"taskid":"btsearch_mock"}}"""
     private val BtListJson = """{"success":true,"data":{"taskid":"btsearch_mock","finished":true,"offset":0,"total":1,"items":[{"id":"bt_1","title":"Ubuntu 24.04","size":"5.9 GB","seeds":812,"leechs":34,"date":"2026-04-25","module_title":"Mock","download_uri":"magnet:?xt=urn:btih:1","external_link":""}]}}"""
     private val BtCategoriesJson = "{\"success\":true,\"data\":{\"categories\":[{\"id\":\"_allcat_\",\"title\":\"All categories\"},{\"id\":\"movie\",\"title\":\"Movies\"}]}}"
+
+    @Test
+    fun `login encrypts account and password when the nas offers encryption`() = runTest {
+        val keys = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
+        encryptionKeyPair = keys
+        client.loadApiInfo()
+
+        val did = client.login(
+            account = "nas",
+            password = "p@ss word",
+            otp = null,
+            trustDevice = true,
+            deviceId = null,
+            deviceName = "Pixel - BetterDSGet",
+        )
+
+        assertEquals("did-1", did)
+        val encryptionCall = requestBodies.first { it.contains("api=SYNO.API.Encryption") }
+        assertTrue(encryptionCall.contains("method=getinfo"))
+        val login = requestBodies.last()
+        assertTrue(login.contains("api=SYNO.API.Auth"))
+        assertTrue(!login.contains("account=nas"))
+        assertTrue(!login.contains("passwd="))
+        val fields = login.split("&").associate { pair ->
+            URLDecoder.decode(pair.substringBefore('='), "UTF-8") to
+                URLDecoder.decode(pair.substringAfter('='), "UTF-8")
+        }
+        val encrypted = fields["securepass"] ?: error("missing encrypted form field")
+        val plain = Cipher.getInstance("RSA/ECB/PKCS1Padding")
+            .apply { init(Cipher.DECRYPT_MODE, keys.private) }
+            .doFinal(Base64.getDecoder().decode(encrypted))
+            .toString(Charsets.UTF_8)
+        assertEquals("time=1700000000&account=nas&passwd=p%40ss+word", plain)
+    }
+
+    @Test
+    fun `folder is created under the selected path`() = runTest {
+        client.loadApiInfo()
+        client.login(account = "nas", password = "secret", otp = null, trustDevice = true, deviceId = null, deviceName = "Pixel")
+
+        client.createFolder("/volume1/video", "Movies")
+
+        val create = requestBodies.first { it.contains("SYNO.Core.File") && it.contains("method=create") }
+        assertTrue(create.contains("version=1"))
+        assertTrue(create.contains("type=%22folder%22"))
+        assertTrue(create.contains("name=%22Movies%22"))
+        assertTrue(create.contains("dest=%22%2Fvolume1%2Fvideo%22"))
+    }
+
+    @Test
+    fun `info exposes the manager flag`() = runTest {
+        infoIsManager = false
+        client.loadApiInfo()
+
+        assertEquals(false, client.info()?.is_manager)
+    }
 
     private val BtModulesJson =
         """{"success":true,"data":{"modules":[{"id":"dmhy","title":"DMHY","enabled":true},{"id":"off","title":"Off","enabled":false}]}}"""
@@ -511,12 +576,12 @@ class DsmClientTest {
         client.loadApiInfo()
         client.login("nas", "secret", null, true, null, "Pixel - BetterDSGet")
 
-        val created = client.downloadTaskFiles("dbid_42", listOf(1), "/volume1/video")
+        val created = client.downloadTaskFiles("dbid_42", listOf(1, 3), "/volume1/video")
 
         assertEquals(listOf("dbid_copy_9"), created)
         val body = requestBodies.first { it.contains("DownloadStation2.Task.List") }
         assertTrue(body.contains("list_id=dbid_42"))
-        assertTrue(body.contains("selected=%5B1%5D"))
+        assertTrue(body.contains("selected=%5B1%2C3%5D"))
         assertTrue(body.contains("destination=%22volume1%2Fvideo%22"))
     }
 
@@ -532,6 +597,15 @@ class DsmClientTest {
     private var withoutDownloadStation = false
     private var filterApiV1Only = false
     private var withoutFilterApi = false
+    private var infoIsManager = true
+    private var encryptionKeyPair: KeyPair? = null
+
+    private val encryptionApiJson: String
+        get() = if (encryptionKeyPair != null) {
+            ""","SYNO.API.Encryption":{"path":"entry.cgi","minVersion":1,"maxVersion":1}"""
+        } else {
+            ""
+        }
 
     private val filterApiJson: String
         get() = when {
@@ -584,7 +658,7 @@ class DsmClientTest {
             "SYNO.DownloadStation.RSS.Feed":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
             "SYNO.DownloadStation2.RSS.Feed":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
             "SYNO.DownloadStation.RSS.Site":{"path":"entry.cgi","minVersion":1,"maxVersion":1},
-            "SYNO.Core.File":{"path":"entry.cgi","minVersion":1,"maxVersion":2}$filterApiJson
+            "SYNO.Core.File":{"path":"entry.cgi","minVersion":1,"maxVersion":2}$filterApiJson$encryptionApiJson
             }}"""
         }
 }

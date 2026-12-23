@@ -458,6 +458,7 @@ fun CreateTaskScreen(
                 FolderPickerDialog(
                     startPath = destination,
                     load = { path -> viewModel.folders(path) },
+                    create = { path, name -> viewModel.createFolder(path, name) },
                     onDismiss = { showFolders = false },
                     onPick = {
                         destination = it

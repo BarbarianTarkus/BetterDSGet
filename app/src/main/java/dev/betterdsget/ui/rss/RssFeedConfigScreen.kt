@@ -197,6 +197,7 @@ fun RssFeedConfigScreen(
             feedTitle = feed?.title ?: title,
             defaultDestination = state.defaultDestination,
             loadFolders = { viewModel.folders(it) },
+            createFolder = { path, name -> viewModel.createFolder(path, name) },
             onDismiss = { editing = null },
             onSave = {
                 viewModel.saveFilter(it)
@@ -323,6 +324,7 @@ internal fun FilterEditDialog(
     feedTitle: String,
     defaultDestination: String,
     loadFolders: suspend (String) -> List<CoreFile>,
+    createFolder: suspend (String, String) -> Unit,
     onDismiss: () -> Unit,
     onSave: (RssFilter) -> Unit,
 ) {
@@ -340,6 +342,7 @@ internal fun FilterEditDialog(
         FolderPickerDialog(
             startPath = destination.ifBlank { "/" },
             load = loadFolders,
+            create = createFolder,
             onDismiss = { picking = false },
             onPick = {
                 destination = it.trimStart('/')

@@ -43,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -63,6 +64,8 @@ import androidx.navigation3.runtime.NavKey
 import dev.betterdsget.R
 import dev.betterdsget.data.Bookmark
 import dev.betterdsget.data.BookmarkStore
+import dev.betterdsget.data.BrowserHistoryStore
+import dev.betterdsget.data.HistoryEntry
 import dev.betterdsget.ui.components.IconActionButton
 import dev.betterdsget.ui.icons.AppIcons
 import kotlinx.coroutines.launch
@@ -76,6 +79,7 @@ data object BrowserKey : NavKey
 fun BrowserScreen(
     browser: BrowserState,
     bookmarks: BookmarkStore,
+    history: BrowserHistoryStore,
     homeUrl: String = "",
     onSetHome: (String) -> Unit = {},
     onAdd: ((String) -> Unit)? = null,
@@ -83,13 +87,28 @@ fun BrowserScreen(
 ) {
     val scope = rememberCoroutineScope()
     val savedBookmarks by bookmarks.bookmarks.collectAsStateWithLifecycle(emptyList())
+    val savedHistory by history.history.collectAsStateWithLifecycle(emptyList())
     val webView = browser.webView
     var showBookmarks by remember { mutableStateOf(false) }
+    var showHistory by remember { mutableStateOf(false) }
     var longPressedUrl by remember { mutableStateOf<String?>(null) }
     val isBookmarked = browser.url != null && savedBookmarks.any { it.url == browser.url }
     val urlStyle = MaterialTheme.typography.bodyMedium
 
     BackHandler(enabled = browser.canGoBack) { webView.goBack() }
+
+    LaunchedEffect(browser.url, browser.title) {
+        val current = browser.url
+        if (!current.isNullOrBlank() && !current.startsWith("about:")) {
+            history.add(
+                HistoryEntry(
+                    title = browser.title.ifBlank { current },
+                    url = current,
+                    visitedAt = System.currentTimeMillis(),
+                ),
+            )
+        }
+    }
 
     DisposableEffect(webView) {
         webView.setOnLongClickListener { view ->
@@ -308,6 +327,11 @@ fun BrowserScreen(
                                     }
                                 },
                             )
+                            IconActionButton(
+                                icon = AppIcons.List,
+                                contentDescription = stringResource(R.string.browser_history),
+                                onClick = { showHistory = true },
+                            )
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             IconActionButton(
@@ -524,6 +548,67 @@ fun BrowserScreen(
                             )
                         }
                     }
+                }
+            },
+        )
+    }
+
+    if (showHistory) {
+        AlertDialog(
+            onDismissRequest = { showHistory = false },
+            title = { Text(stringResource(R.string.browser_history)) },
+            text = {
+                if (savedHistory.isEmpty()) {
+                    Text(stringResource(R.string.browser_no_history))
+                } else {
+                    LazyColumn {
+                        items(savedHistory, key = { it.url }) { entry ->
+                            ListItem(
+                                headlineContent = {
+                                    Text(
+                                        text = entry.title,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                },
+                                supportingContent = {
+                                    Text(
+                                        text = entry.url,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                },
+                                leadingContent = {
+                                    TextButton(onClick = {
+                                        showHistory = false
+                                        browser.go(entry.url)
+                                    }) {
+                                        Text(stringResource(R.string.browser_open))
+                                    }
+                                },
+                                trailingContent = {
+                                    IconButton(onClick = { scope.launch { history.remove(entry.url) } }) {
+                                        Icon(
+                                            AppIcons.Close,
+                                            contentDescription = stringResource(R.string.browser_remove_history),
+                                        )
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                if (savedHistory.isNotEmpty()) {
+                    TextButton(onClick = { scope.launch { history.clear() } }) {
+                        Text(stringResource(R.string.browser_clear_history))
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showHistory = false }) {
+                    Text(stringResource(R.string.cancel))
                 }
             },
         )

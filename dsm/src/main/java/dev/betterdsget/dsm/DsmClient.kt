@@ -28,6 +28,8 @@ import dev.betterdsget.dsm.api.RssItemData
 import dev.betterdsget.dsm.api.RssSite
 import dev.betterdsget.dsm.api.RssSiteData
 import dev.betterdsget.dsm.api.TaskListData
+import dev.betterdsget.dsm.net.CgiEncryption
+import dev.betterdsget.dsm.net.EncryptionData
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
@@ -35,6 +37,7 @@ import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.FormBody
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
@@ -99,6 +102,7 @@ class DsmClient(
         if (apis.isEmpty()) loadApiInfo()
         val entry = apis[API_AUTH] ?: throw DownloadStationMissingException()
         val version = minOf(entry.maxVersion, 6).coerceAtLeast(entry.minVersion)
+        val nowSeconds = System.currentTimeMillis() / 1000
         val text = post(
             entry.path,
             AuthParams.build(
@@ -109,12 +113,29 @@ class DsmClient(
                 deviceId = deviceId,
                 deviceName = deviceName,
                 version = version,
-                clientTimeSeconds = System.currentTimeMillis() / 1000,
+                clientTimeSeconds = nowSeconds,
+                encryption = fetchEncryption(nowSeconds),
             ),
         )
         val data = decode(text, LoginData.serializer()) ?: throw DsmException(0, "Empty login response")
         sessionId = data.sid
         return data.did
+    }
+
+    /**
+     * Fetches the NAS public key for login encryption. Returns null when the API is
+     * absent or malformed, so older DSM servers keep the plain form login.
+     */
+    private suspend fun fetchEncryption(nowSeconds: Long): CgiEncryption? {
+        val entry = apis[API_ENCRYPTION] ?: return null
+        val data = runCatching {
+            decode(
+                post(entry.path, listOf("api" to API_ENCRYPTION, "version" to "1", "method" to "getinfo")),
+                EncryptionData.serializer(),
+            )
+        }.getOrNull() ?: return null
+        val bias = if (data.server_time > 0) data.server_time - nowSeconds.toInt() else 0
+        return CgiEncryption(data.public_key, data.cipherkey, data.ciphertoken, bias)
     }
 
     /** Cheap authenticated call; throws [DsmException] when the session expired. */
@@ -479,6 +500,26 @@ class DsmClient(
         )?.files.orEmpty()
     }
 
+    /** Creates a folder under [path] with the same JSON parameters DS get sends. */
+    suspend fun createFolder(path: String, name: String) {
+        val entry = apiEntry(API_CORE_FILE)
+        val dest = path.ifBlank { "/" }
+        decode(
+            post(
+                entry.path,
+                listOf(
+                    "api" to API_CORE_FILE,
+                    "version" to "1",
+                    "method" to "create",
+                    "type" to JsonPrimitive("folder").toString(),
+                    "name" to JsonPrimitive(name).toString(),
+                    "dest" to JsonPrimitive(dest).toString(),
+                ),
+            ),
+            JsonObject.serializer(),
+        )
+    }
+
     /**
      * Adds an RSS feed by its site URL; Download Station follows one feed per site.
      *
@@ -774,6 +815,7 @@ class DsmClient(
     private companion object {
         const val API_INFO = "SYNO.API.Info"
         const val API_AUTH = "SYNO.API.Auth"
+        const val API_ENCRYPTION = "SYNO.API.Encryption"
         const val API_DS_INFO = "SYNO.DownloadStation.Info"
         const val API_SESSION_CHECK = "SYNO.Core.Desktop.Timeout"
         const val API_DS_SCHEDULE = "SYNO.DownloadStation.Schedule"

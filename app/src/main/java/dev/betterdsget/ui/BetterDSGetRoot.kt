@@ -1,5 +1,7 @@
 package dev.betterdsget.ui
 
+import android.os.SystemClock
+import androidx.activity.compose.LocalActivity
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
@@ -23,6 +25,7 @@ import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +40,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.updateAll
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
@@ -46,7 +52,9 @@ import androidx.navigation3.ui.NavDisplay
 import dev.betterdsget.BetterDSGetApplication
 import dev.betterdsget.R
 import dev.betterdsget.data.AppPreferences
+import dev.betterdsget.data.LockTimeout
 import dev.betterdsget.data.Profile
+import dev.betterdsget.data.shouldRelock
 import dev.betterdsget.data.toRecentDownloads
 import dev.betterdsget.di.AppContainer
 import dev.betterdsget.ui.browser.BrowserKey
@@ -112,7 +120,34 @@ fun BetterDSGetRoot(
 
     val lockEnabled by remember(container) { container.appLock.enabled }
         .collectAsStateWithLifecycle(initialValue = false)
+    val lockTimeout by remember(container) { container.appLock.timeout }
+        .collectAsStateWithLifecycle(initialValue = LockTimeout.FIVE_MINUTES)
     var unlocked by rememberSaveable { mutableStateOf(false) }
+    var backgroundedAt by remember { mutableStateOf<Long?>(null) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val activity = LocalActivity.current
+    DisposableEffect(lifecycleOwner, lockEnabled, lockTimeout) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_STOP -> {
+                    if (lockEnabled && activity?.isChangingConfigurations != true) {
+                        backgroundedAt = SystemClock.elapsedRealtime()
+                    }
+                }
+                Lifecycle.Event.ON_START -> {
+                    if (lockEnabled && unlocked &&
+                        shouldRelock(backgroundedAt, SystemClock.elapsedRealtime(), lockTimeout)
+                    ) {
+                        unlocked = false
+                    }
+                    backgroundedAt = null
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     if (lockEnabled && !unlocked) {
         LockScreen(store = container.appLock, onUnlocked = { unlocked = true })
@@ -468,6 +503,7 @@ private fun AppNav(
                 BrowserScreen(
                     browser = browser,
                     bookmarks = container.bookmarks,
+                    history = container.browserHistory,
                     homeUrl = prefs.browserHomeUrl,
                     onSetHome = { url -> scope.launch { container.preferences.setBrowserHomeUrl(url) } },
                     onAdd = { link -> backStack.add(CreateTaskKey(link)) },

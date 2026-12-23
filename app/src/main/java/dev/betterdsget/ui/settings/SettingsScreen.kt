@@ -61,9 +61,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.betterdsget.R
 import dev.betterdsget.data.AppLockStore
 import dev.betterdsget.data.AppPreferences
+import dev.betterdsget.data.LockTimeout
 import dev.betterdsget.data.PollInterval
 import dev.betterdsget.data.Profile
 import dev.betterdsget.data.ThemeMode
@@ -100,6 +102,8 @@ fun SettingsScreen(
     onTitleTagsChange: (List<TitleTag>) -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
+    val lockTimeout by lock.timeout.collectAsStateWithLifecycle(initialValue = LockTimeout.FIVE_MINUTES)
+    var pickingLockTimeout by remember { mutableStateOf(false) }
     val darkTheme = when (preferences.themeMode) {
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
@@ -408,6 +412,15 @@ fun SettingsScreen(
                                 }
                             },
                         )
+                        if (lockEnabled) {
+                            SectionDivider()
+                            SettingsNavRow(
+                                icon = AppIcons.Lock,
+                                title = stringResource(R.string.settings_lock_timeout),
+                                subtitle = stringResource(lockTimeoutLabelRes(lockTimeout)),
+                                onClick = { pickingLockTimeout = true },
+                            )
+                        }
                     }
                 }
 
@@ -522,6 +535,47 @@ fun SettingsScreen(
             },
             confirmButton = {
                 TextButton(onClick = { pickingPollInterval = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
+    }
+
+    if (pickingLockTimeout) {
+        AlertDialog(
+            onDismissRequest = { pickingLockTimeout = false },
+            title = { Text(stringResource(R.string.settings_lock_timeout)) },
+            text = {
+                Column {
+                    LockTimeout.entries.forEach { option ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    scope.launch { lock.setTimeout(option) }
+                                    pickingLockTimeout = false
+                                }
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            RadioButton(
+                                selected = option == lockTimeout,
+                                onClick = {
+                                    scope.launch { lock.setTimeout(option) }
+                                    pickingLockTimeout = false
+                                },
+                            )
+                            Text(
+                                text = stringResource(lockTimeoutLabelRes(option)),
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { pickingLockTimeout = false }) {
                     Text(stringResource(R.string.cancel))
                 }
             },
@@ -701,6 +755,16 @@ private fun SettingsSwitchRow(
             onCheckedChange = onCheckedChange,
         )
     }
+}
+
+@StringRes
+private fun lockTimeoutLabelRes(timeout: LockTimeout): Int = when (timeout) {
+    LockTimeout.IMMEDIATELY -> R.string.lock_timeout_immediately
+    LockTimeout.ONE_MINUTE -> R.string.lock_timeout_1m
+    LockTimeout.TWO_MINUTES -> R.string.lock_timeout_2m
+    LockTimeout.FIVE_MINUTES -> R.string.lock_timeout_5m
+    LockTimeout.TEN_MINUTES -> R.string.lock_timeout_10m
+    LockTimeout.THIRTY_MINUTES -> R.string.lock_timeout_30m
 }
 
 @StringRes

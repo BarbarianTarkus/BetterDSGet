@@ -188,6 +188,32 @@ fun ServerSettingsScreen(
                 }
             }
 
+            if (!state.isManager) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        Icon(
+                            imageVector = AppIcons.Info,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_manager_only_note),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+
+            if (state.isManager) {
             // Bandwidth limits
             ServerSettingsSection(title = stringResource(R.string.settings_speed_limits).uppercase()) {
                 Surface(
@@ -254,6 +280,8 @@ fun ServerSettingsScreen(
                         )
                     }
                 }
+            }
+
             }
 
             // Default destination
@@ -344,6 +372,7 @@ fun ServerSettingsScreen(
             FolderPickerDialog(
                 startPath = currentDraft.emule_default_destination.orEmpty().ifBlank { "/" },
                 load = { viewModel.folders(it) },
+                create = { path, name -> viewModel.createFolder(path, name) },
                 onDismiss = { picking = false },
                 onPick = { picked ->
                     draft = currentDraft.copy(emule_default_destination = picked)

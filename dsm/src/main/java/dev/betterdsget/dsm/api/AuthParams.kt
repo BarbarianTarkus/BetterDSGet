@@ -1,5 +1,7 @@
 package dev.betterdsget.dsm.api
 
+import dev.betterdsget.dsm.net.CgiEncryption
+
 /**
  * Parameters of `SYNO.API.Auth` `login`, matching what DSM expects:
  * device trust (2FA skip) only exists from auth version 6.
@@ -15,12 +17,21 @@ internal object AuthParams {
         deviceName: String,
         version: Int,
         clientTimeSeconds: Long,
+        encryption: CgiEncryption? = null,
     ): List<Pair<String, String>> = buildList {
         add("api" to "SYNO.API.Auth")
         add("version" to version.toString())
         add("method" to "login")
-        add("account" to account)
-        add("passwd" to password)
+        val encrypted = encryption?.encrypt(
+            listOf("account" to account, "passwd" to password),
+            clientTimeSeconds,
+        )
+        if (encrypted != null) {
+            add(encrypted)
+        } else {
+            add("account" to account)
+            add("passwd" to password)
+        }
         add("session" to "DownloadStation")
         add("format" to "sid")
         add("client_time" to clientTimeSeconds.toString())

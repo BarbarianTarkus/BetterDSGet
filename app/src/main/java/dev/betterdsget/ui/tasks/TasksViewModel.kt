@@ -44,6 +44,8 @@ class TasksViewModel(
 
     suspend fun folders(path: String) = repository.listFolders(path)
 
+    suspend fun createFolder(path: String, name: String) = repository.createFolder(path, name)
+
     val preferencesState: StateFlow<AppPreferences> = preferences?.preferences
         ?.stateIn(viewModelScope, SharingStarted.Eagerly, AppPreferences())
         ?: MutableStateFlow(AppPreferences())
@@ -211,7 +213,13 @@ class TasksViewModel(
 
     /** Asks the NAS to fetch a file of a finished task again, into the task's folder. */
     fun downloadFile(taskId: String, index: Int, destination: String?) =
-        runAction({ repository.downloadTaskFiles(taskId, listOf(index), destination) })
+        downloadFiles(taskId, listOf(index), destination)
+
+    /** Asks the NAS to fetch the selected files of a finished task again. */
+    fun downloadFiles(taskId: String, indices: List<Int>, destination: String?) {
+        if (indices.isEmpty()) return
+        runAction({ repository.downloadTaskFiles(taskId, indices, destination) })
+    }
 
     suspend fun captchaImage(taskId: String): ByteArray? =
         runCatching { repository.captchaImage(taskId) }.getOrNull()
