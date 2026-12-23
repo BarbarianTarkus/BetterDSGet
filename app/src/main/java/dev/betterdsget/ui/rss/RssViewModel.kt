@@ -9,6 +9,7 @@ import dev.betterdsget.data.NotSignedInException
 import dev.betterdsget.dsm.DsmException
 import dev.betterdsget.dsm.api.RssFeed
 import dev.betterdsget.dsm.api.RssFilter
+import dev.betterdsget.ui.toErrorMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -259,16 +260,12 @@ class RssViewModel(private val repository: DsmRepository) : ViewModel() {
         this is NotSignedInException || (this is DsmException && code == DsmException.SESSION_EXPIRED)
 
     @StringRes
-    private fun Exception.messageRes(): Int = when {
-        this is IOException -> R.string.login_error_network
-        this is DsmException -> R.string.login_error_server_code
-        else -> R.string.login_error_server
-    }
+    private fun Exception.messageRes(): Int = toErrorMessage().res
 
     /** Saving a filter answers 403 when the destination folder does not exist. */
     @StringRes
     private fun Exception.filterMessageRes(): Int =
         if (this is DsmException && code == 403) R.string.rss_filter_error_destination else messageRes()
 
-    private fun Exception.codeOrNull(): Int? = (this as? DsmException)?.code
+    private fun Exception.codeOrNull(): Int? = toErrorMessage().code
 }

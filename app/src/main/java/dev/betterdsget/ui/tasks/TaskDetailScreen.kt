@@ -87,6 +87,7 @@ import dev.betterdsget.ui.previews.previewFile
 import dev.betterdsget.ui.previews.previewPeer
 import dev.betterdsget.ui.previews.previewTask
 import dev.betterdsget.ui.previews.previewTracker
+import dev.betterdsget.ui.taskErrorRes
 import dev.betterdsget.ui.theme.LocalExtendedColors
 import java.text.DateFormat
 import java.util.Date
@@ -102,6 +103,9 @@ fun TaskDetailScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val prefs by viewModel.preferencesState.collectAsStateWithLifecycle()
     val task = state.tasks.firstOrNull { it.id == taskId }
+    val errorText = state.error?.let { res ->
+        state.errorCode?.let { stringResource(res, it) } ?: stringResource(res)
+    }
     var pendingDelete by remember { mutableStateOf(false) }
     var pendingDestination by remember { mutableStateOf(false) }
     var pendingCaptcha by remember { mutableStateOf(false) }
@@ -111,6 +115,12 @@ fun TaskDetailScreen(
     var tab by rememberSaveable(taskId) { mutableStateOf(0) }
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
+    LaunchedEffect(errorText) {
+        if (errorText != null) {
+            snackbarHostState.showSnackbar(errorText)
+            viewModel.clearError()
+        }
+    }
     @Suppress("DEPRECATION")
     val clipboardManager = LocalClipboardManager.current
     val copyToClipboard: (String) -> Unit = { text ->
@@ -472,6 +482,14 @@ private fun HeroHeader(task: DsTask) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
+        val detail = task.additional?.detail?.error_detail?.takeIf { it.isNotBlank() }
+        if ((task.status == "error" || task.status == "captcha_needed") && detail != null) {
+            Text(
+                text = taskErrorRes(detail)?.let { stringResource(it) } ?: detail,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
         }
     }
 }

@@ -6,10 +6,10 @@ import androidx.lifecycle.viewModelScope
 import dev.betterdsget.R
 import dev.betterdsget.data.DsmRepository
 import dev.betterdsget.data.NotSignedInException
-import dev.betterdsget.dsm.DsmException
 import dev.betterdsget.dsm.api.BtCategory
 import dev.betterdsget.dsm.api.BtResult
-import java.io.IOException
+import dev.betterdsget.ui.ErrorMessage
+import dev.betterdsget.ui.toErrorMessage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,6 +20,7 @@ data class BtUiState(
     val results: List<BtResult> = emptyList(),
     val searching: Boolean = false,
     @StringRes val error: Int? = null,
+    val errorCode: Int? = null,
     val signedOut: Boolean = false,
     val categories: List<BtCategory> = emptyList(),
     val category: String? = null,
@@ -65,22 +66,26 @@ class BtSearchViewModel(private val repository: DsmRepository) : ViewModel() {
                 runCatching { repository.btSearchClean(taskId) }
                 _state.update { it.copy(searching = false) }
             } catch (e: Exception) {
-                _state.update { it.copy(searching = false, error = e.toMessage(), signedOut = e is NotSignedInException) }
+                val message = if (e is NotSignedInException) {
+                    ErrorMessage(R.string.login_error_network)
+                } else {
+                    e.toErrorMessage()
+                }
+                _state.update {
+                    it.copy(
+                        searching = false,
+                        error = message.res,
+                        errorCode = message.code,
+                        signedOut = e is NotSignedInException,
+                    )
+                }
             }
         }
     }
 
-    fun clearError() = _state.update { it.copy(error = null) }
+    fun clearError() = _state.update { it.copy(error = null, errorCode = null) }
 
     fun signedOutHandled() = _state.update { it.copy(signedOut = false) }
-
-    private fun Exception.toMessage(): Int = when (this) {
-        is NotSignedInException -> R.string.login_error_network
-        is DsmException -> if (code == DsmException.SESSION_EXPIRED) R.string.login_error_network
-        else R.string.login_error_server_code
-        is IOException -> R.string.login_error_network
-        else -> R.string.login_error_server
-    }
 
     private companion object {
         const val POLL_MS = 800L

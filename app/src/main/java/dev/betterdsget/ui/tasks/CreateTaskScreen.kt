@@ -55,8 +55,9 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import dev.betterdsget.R
 import dev.betterdsget.data.NotSignedInException
-import dev.betterdsget.dsm.DsmException
+import dev.betterdsget.ui.ErrorMessage
 import dev.betterdsget.ui.icons.AppIcons
+import dev.betterdsget.ui.toErrorMessage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -88,7 +89,7 @@ fun CreateTaskScreen(
     var password by remember { mutableStateOf("") }
     var showCredentials by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<ErrorMessage?>(null) }
     var pickedName by remember { mutableStateOf(initialFile?.name) }
     var pickedBytes by remember { mutableStateOf(initialFile?.bytes) }
     var showFolders by remember { mutableStateOf(false) }
@@ -105,7 +106,7 @@ fun CreateTaskScreen(
                 context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
             }
             if (bytes == null) {
-                error = "Cannot read that file"
+                error = ErrorMessage(R.string.task_error_read_file)
             } else {
                 pickedName = name
                 pickedBytes = bytes
@@ -126,9 +127,8 @@ fun CreateTaskScreen(
                 failure == null && taskId != null && file != null && uploadName.endsWith(".torrent", true) ->
                     torrentTask = taskId
                 failure == null -> onDone()
-                failure is DsmException -> error = "The NAS rejected the request (code ${failure.code})"
                 failure is NotSignedInException -> onDone()
-                else -> error = "Cannot reach the NAS"
+                else -> error = failure.toErrorMessage()
             }
         }
         if (file != null) {
@@ -436,8 +436,11 @@ fun CreateTaskScreen(
                 }
             }
 
-            error?.let {
-                Text(it, color = MaterialTheme.colorScheme.error)
+            error?.let { err ->
+                Text(
+                    text = err.code?.let { stringResource(err.res, it) } ?: stringResource(err.res),
+                    color = MaterialTheme.colorScheme.error,
+                )
             }
             torrentTask?.let { id ->
                 TorrentFilesDialog(

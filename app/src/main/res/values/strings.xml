@@ -356,4 +356,44 @@
     <string name="browser_home_saved">Home saved</string>
     <string name="action_expand">Expand</string>
     <string name="action_collapse">Collapse</string>
+
+    <!-- Server errors (mapped from original DS get) -->
+    <string name="error_dsm_unsupported">Please update your DSM to 4.0 or above and install Download Station 3.2 or above in Package Center.</string>
+    <string name="error_not_authorized">You are not authorized to use this service.</string>
+    <string name="error_session_expired">Connection expired. Please sign in again.</string>
+    <string name="error_relay_disabled">Connection to your Synology NAS cannot be established in your network environment. Make sure QuickConnect relay service is enabled on your Synology NAS.</string>
+    <string name="error_operation_failed">Operation failed. Please try again later.</string>
+    <string name="error_dest_denied">You are not authorized to access this folder.</string>
+    <string name="error_dest_not_exist">Destination folder does not exist.</string>
+    <string name="error_no_default_destination">Select a destination folder.</string>
+    <string name="error_duplicate_task">The file you are trying to download already exists in your download queue.</string>
+    <string name="error_invalid_url">Invalid URL.</string>
+    <string name="login_error_port_invalid">Login failed. Use the valid DSM or application portal port.</string>
+
+    <!-- Download Station task errors -->
+    <string name="task_error_broken_link">Broken link</string>
+    <string name="task_error_dest_not_exist">Destination folder does not exist.</string>
+    <string name="task_error_dest_denied">You are not authorized to access this folder.</string>
+    <string name="task_error_disk_full">No free space available on the selected volume.</string>
+    <string name="task_error_quota_reached">Quota reached.</string>
+    <string name="task_error_timeout">Connection timed out.</string>
+    <string name="task_error_exceed_max_file_system_size">Download service or destination folder is on a FAT file system and cannot store files over 4GB.</string>
+    <string name="task_error_exceed_max_destination_size">Destination folder file system does not allow single files over 4GB.</string>
+    <string name="task_error_exceed_max_temp_size">Temporary folder file system does not allow single files over 4GB.</string>
+    <string name="task_error_encrypt_name_too_long">The name of the encrypted file or folder should be within 143 characters.</string>
+    <string name="task_error_name_too_long">File or folder name should be within 255 characters.</string>
+    <string name="task_error_torrent_duplicated">Duplicate torrent file</string>
+    <string name="task_error_file_not_exist">Files not found.</string>
+    <string name="task_error_require_premium_account">Premium account required.</string>
+    <string name="task_error_not_support_type">Unsupported</string>
+    <string name="task_error_try_it_later">Download requests have been sent too frequently. Please try again later.</string>
+    <string name="task_error_task_encryption">The download link is encrypted for copyright purposes.</string>
+    <string name="task_error_missing_python">Please install the Python package first before downloading the file.</string>
+    <string name="task_error_private_video">This file cannot be downloaded because it is a private video.</string>
+    <string name="task_error_ftp_encryption">FTPS/SFTP does not support directory download.</string>
+    <string name="task_error_extract_failed">Extraction failed</string>
+    <string name="task_error_extract_failed_folder_not_exist">Destination directory for the auto-extracting archive does not exist</string>
+    <string name="task_error_nzb_missing_article">Unavailable</string>
+    <string name="task_error_unknown">Unknown error.</string>
+    <string name="task_error_read_file">Cannot read that file</string>
 </resources>

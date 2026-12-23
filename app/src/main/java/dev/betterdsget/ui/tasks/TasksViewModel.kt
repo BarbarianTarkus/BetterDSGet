@@ -3,7 +3,6 @@ package dev.betterdsget.ui.tasks
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dev.betterdsget.R
 import dev.betterdsget.data.AppPreferences
 import dev.betterdsget.data.DsmRepository
 import dev.betterdsget.data.NotSignedInException
@@ -11,6 +10,7 @@ import dev.betterdsget.data.PreferencesStore
 import dev.betterdsget.dsm.DsmException
 import dev.betterdsget.dsm.api.BtFile
 import dev.betterdsget.dsm.api.DsTask
+import dev.betterdsget.ui.toErrorMessage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,6 +30,7 @@ data class TasksUiState(
     val tasks: List<DsTask> = emptyList(),
     val loading: Boolean = true,
     @StringRes val error: Int? = null,
+    val errorCode: Int? = null,
     val signedOut: Boolean = false,
     val slowMode: Boolean = false,
 ) {
@@ -115,6 +116,7 @@ class TasksViewModel(
                         tasks = tasks,
                         loading = false,
                         error = null,
+                        errorCode = null,
                         signedOut = false,
                         slowMode = syncedSlowMode ?: it.slowMode,
                     )
@@ -127,14 +129,16 @@ class TasksViewModel(
                 if (e.code == DsmException.SESSION_EXPIRED) {
                     _state.update { it.copy(loading = false, signedOut = true) }
                 } else {
-                    _state.update { it.copy(loading = false, error = e.toError()) }
+                    showError(e)
                 }
             } catch (e: IOException) {
                 android.util.Log.w(TAG, "tasks: io error", e)
-                _state.update { it.copy(loading = false, error = R.string.login_error_network) }
+                showError(e)
             }
         }
     }
+
+    fun clearError() = _state.update { it.copy(error = null, errorCode = null) }
 
     fun pause(task: DsTask) = act("pause", task.id)
 
@@ -142,53 +146,31 @@ class TasksViewModel(
 
     fun delete(task: DsTask) = act("delete", task.id)
 
-    fun changeDestination(id: String, destination: String) {
-        viewModelScope.launch {
-            runCatching { repository.editDestination(id, destination) }
-            refresh()
-        }
-    }
+    fun changeDestination(id: String, destination: String) =
+        runAction({ repository.editDestination(id, destination) })
 
-    fun setPriority(id: String, priority: String) {
-        viewModelScope.launch {
-            runCatching { repository.setTaskPriority(id, priority) }
-            refresh()
-        }
-    }
+    fun setPriority(id: String, priority: String) =
+        runAction({ repository.setTaskPriority(id, priority) })
 
     /** Ends the download now, keeping the files already fetched (delete with force_complete). */
-    fun finishNow(task: DsTask) {
-        viewModelScope.launch {
-            runCatching { repository.taskAction("delete", listOf(task.id), forceComplete = true) }
-            refresh()
-        }
-    }
+    fun finishNow(task: DsTask) =
+        runAction({ repository.taskAction("delete", listOf(task.id), forceComplete = true) })
 
     /** Removes every task that has finished, as the NAS "clear completed" action does. */
     fun clearCompleted() {
         val ids = state.value.tasks.filter { it.status == "finished" }.map { it.id }
         if (ids.isEmpty()) return
-        viewModelScope.launch {
-            runCatching { repository.taskAction("delete", ids) }
-            refresh()
-        }
+        runAction({ repository.taskAction("delete", ids) })
     }
 
     /** Applies [method] to every id in one request; the NAS accepts a comma separated list. */
     fun actOnAll(method: String, ids: List<String>) {
         if (ids.isEmpty()) return
-        viewModelScope.launch {
-            runCatching { repository.taskAction(method, ids) }
-            refresh()
-        }
+        runAction({ repository.taskAction(method, ids) })
     }
 
-    private fun act(method: String, id: String) {
-        viewModelScope.launch {
-            runCatching { repository.taskAction(method, listOf(id)) }
-            refresh()
-        }
-    }
+    private fun act(method: String, id: String) =
+        runAction({ repository.taskAction(method, listOf(id)) })
 
     /** Loads one task with its files; [onLoaded] gets null when the call fails. */
     fun loadDetail(id: String, onLoaded: (DsTask?) -> Unit) {
@@ -220,39 +202,22 @@ class TasksViewModel(
     /** Drops the files the user unchecked from the download. */
     fun dropTorrentFiles(taskId: String, indices: List<Int>) {
         if (indices.isEmpty()) return
-        viewModelScope.launch {
-            runCatching { repository.setBtFilesWanted(taskId, indices, wanted = false) }
-            refresh()
-        }
+        runAction({ repository.setBtFilesWanted(taskId, indices, wanted = false) })
     }
 
     /** Changes one file's download priority inside a torrent task. */
-    fun setFilePriority(taskId: String, index: Int, priority: String, onDone: () -> Unit) {
-        viewModelScope.launch {
-            runCatching { repository.setBtFilesPriority(taskId, listOf(index), priority) }
-            refresh()
-            onDone()
-        }
-    }
+    fun setFilePriority(taskId: String, index: Int, priority: String, onDone: () -> Unit) =
+        runAction({ repository.setBtFilesPriority(taskId, listOf(index), priority) }, onDone)
 
     /** Asks the NAS to fetch a file of a finished task again, into the task's folder. */
-    fun downloadFile(taskId: String, index: Int, destination: String?) {
-        viewModelScope.launch {
-            runCatching { repository.downloadTaskFiles(taskId, listOf(index), destination) }
-            refresh()
-        }
-    }
+    fun downloadFile(taskId: String, index: Int, destination: String?) =
+        runAction({ repository.downloadTaskFiles(taskId, listOf(index), destination) })
 
     suspend fun captchaImage(taskId: String): ByteArray? =
         runCatching { repository.captchaImage(taskId) }.getOrNull()
 
-    fun submitCaptcha(taskId: String, code: String, onDone: () -> Unit) {
-        viewModelScope.launch {
-            runCatching { repository.submitCaptcha(taskId, code) }
-            refresh()
-            onDone()
-        }
-    }
+    fun submitCaptcha(taskId: String, code: String, onDone: () -> Unit) =
+        runAction({ repository.submitCaptcha(taskId, code) }, onDone)
 
     /** Adds the URLs; [onResult] gets the failure, or null on success. */
     fun create(
@@ -271,7 +236,7 @@ class TasksViewModel(
         }
     }
 
-    /** Toggles a 1024 KB/s download speed cap on the NAS; fails gracefully if rejected. */
+    /** Toggles a 1024 KB/s download speed cap on the NAS. */
     fun toggleSlowMode() {
         val enabling = !_state.value.slowMode
         val limit = if (enabling) SLOW_MODE_LIMIT_KBPS else 0
@@ -281,17 +246,25 @@ class TasksViewModel(
                     repository.setServerConfig(key, limit.toString())
                 }
             }
-            if (result.isSuccess) {
-                _state.update { it.copy(slowMode = enabling) }
-            } else {
-                android.util.Log.w(TAG, "toggleSlowMode failed", result.exceptionOrNull())
+            result.onSuccess {
+                _state.update { it.copy(slowMode = enabling, error = null, errorCode = null) }
             }
+            result.onFailure { showError(it) }
         }
     }
 
-    private fun Exception.toError(): Int = when (this) {
-        is java.net.UnknownHostException -> R.string.login_error_network
-        else -> R.string.login_error_server
+    private fun runAction(block: suspend () -> Unit, onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            val result = runCatching { block() }
+            result.onFailure { showError(it) }
+            if (result.isSuccess) refresh()
+            onDone()
+        }
+    }
+
+    private fun showError(e: Throwable) {
+        val message = e.toErrorMessage()
+        _state.update { it.copy(error = message.res, errorCode = message.code) }
     }
 
     private companion object {

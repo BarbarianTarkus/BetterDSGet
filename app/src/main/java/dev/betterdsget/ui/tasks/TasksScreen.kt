@@ -100,6 +100,7 @@ import dev.betterdsget.ui.icons.AppIcons
 import dev.betterdsget.ui.previews.PreviewLightDark
 import dev.betterdsget.ui.previews.PreviewSurface
 import dev.betterdsget.ui.previews.previewTask
+import dev.betterdsget.ui.taskErrorRes
 import dev.betterdsget.ui.theme.LocalExtendedColors
 import kotlinx.serialization.Serializable
 
@@ -147,6 +148,9 @@ fun TasksScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val prefs by viewModel.preferencesState.collectAsStateWithLifecycle()
+    val errorText = state.error?.let { res ->
+        state.errorCode?.let { stringResource(res, it) } ?: stringResource(res)
+    }
     var pendingDelete by remember { mutableStateOf<DsTask?>(null) }
     var fullTitleTask by remember { mutableStateOf<DsTask?>(null) }
     var expandedIds by remember { mutableStateOf(emptySet<String>()) }
@@ -495,6 +499,34 @@ fun TasksScreen(
                             contentPadding = PaddingValues(top = 8.dp, bottom = 96.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
+                            if (errorText != null) {
+                                item(key = "task_error") {
+                                    Surface(
+                                        shape = RoundedCornerShape(16.dp),
+                                        color = MaterialTheme.colorScheme.errorContainer,
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            Text(
+                                                text = errorText,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                            TextButton(onClick = viewModel::clearError) {
+                                                Text(
+                                                    text = stringResource(R.string.cancel),
+                                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                             item {
                                 FilterRow(
                                     tasks = state.tasks,
@@ -592,7 +624,7 @@ fun TasksScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text(
-                            text = stringResource(state.error!!),
+                            text = errorText.orEmpty(),
                             color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodyLarge,
                         )
@@ -1402,11 +1434,14 @@ private fun TitleExpandToggle(
 @Composable
 private fun DsTask.subtitleText(): String {
     val label = statusText(status)
+    val detail = additional?.detail?.error_detail?.takeIf { it.isNotBlank() }
     return when {
         status == "downloading" && downloadSpeed > 0 -> "$label · ${downloadSpeed.formatSpeed()}"
         status == "seeding" && uploadSpeed > 0 -> "$label · ${uploadSpeed.formatSpeed()}"
-        (status == "error" || status == "captcha_needed") && !additional?.detail?.error_detail.isNullOrBlank() ->
-            "$label · ${additional?.detail?.error_detail}"
+        (status == "error" || status == "captcha_needed") && detail != null -> {
+            val message = taskErrorRes(detail)?.let { stringResource(it) } ?: detail
+            "$label · $message"
+        }
         status == "paused" && progress != null -> "$label · ${(progress!! * 100).toInt()}%"
         else -> label
     }

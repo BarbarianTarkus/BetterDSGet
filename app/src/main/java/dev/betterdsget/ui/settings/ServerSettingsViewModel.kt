@@ -3,11 +3,11 @@ package dev.betterdsget.ui.settings
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dev.betterdsget.R
 import dev.betterdsget.data.DsmRepository
 import dev.betterdsget.dsm.api.DsConfig
 import dev.betterdsget.dsm.api.DsInfo
 import dev.betterdsget.dsm.api.DsSchedule
+import dev.betterdsget.ui.toErrorMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,6 +21,7 @@ data class ServerSettingsUiState(
     val schedule: DsSchedule? = null,
     val saving: Boolean = false,
     @StringRes val error: Int? = null,
+    val errorCode: Int? = null,
     val saved: Boolean = false,
 )
 
@@ -46,7 +47,8 @@ class ServerSettingsViewModel(private val repository: DsmRepository) : ViewModel
                     it.copy(loading = false, info = info, config = config, schedule = schedule)
                 }
             }.onFailure {
-                _state.update { it.copy(loading = false, error = R.string.login_error_server) }
+                val message = it.toErrorMessage()
+                _state.update { it.copy(loading = false, error = message.res, errorCode = message.code) }
             }
         }
     }
@@ -70,10 +72,11 @@ class ServerSettingsViewModel(private val repository: DsmRepository) : ViewModel
                 repository.setSchedule("enabled", if (schedule.enabled) "yes" else "no")
                 repository.setSchedule("emule_enabled", if (schedule.emule_enabled) "yes" else "no")
             }.onSuccess {
-                _state.update { it.copy(saving = false, saved = true) }
+                _state.update { it.copy(saving = false, saved = true, error = null, errorCode = null) }
             }.onFailure {
+                val message = it.toErrorMessage()
                 _state.update {
-                    it.copy(saving = false, error = R.string.login_error_server)
+                    it.copy(saving = false, error = message.res, errorCode = message.code)
                 }
             }
         }

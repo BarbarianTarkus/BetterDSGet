@@ -276,6 +276,7 @@ fun BtSearchScreen(
                 ) {
                 state.error?.let { error ->
                     item {
+                        val errorText = state.errorCode?.let { stringResource(error, it) } ?: stringResource(error)
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(16.dp),
@@ -289,7 +290,7 @@ fun BtSearchScreen(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 Text(
-                                    text = stringResource(error),
+                                    text = errorText,
                                     modifier = Modifier.weight(1f),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onErrorContainer,

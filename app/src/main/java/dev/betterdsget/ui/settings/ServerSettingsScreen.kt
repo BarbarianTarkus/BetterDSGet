@@ -60,6 +60,9 @@ fun ServerSettingsScreen(
     onBack: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val errorText = state.error?.let { res ->
+        state.errorCode?.let { stringResource(res, it) } ?: stringResource(res)
+    }
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     val navigateBack: () -> Unit = onBack ?: { backDispatcher?.onBackPressed() }
 
@@ -134,7 +137,7 @@ fun ServerSettingsScreen(
                     CircularWavyProgressIndicator()
                 } else {
                     Text(
-                        text = stringResource(state.error ?: R.string.login_error_server),
+                        text = errorText ?: stringResource(R.string.login_error_server),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.error,
                     )
@@ -319,14 +322,14 @@ fun ServerSettingsScreen(
                 }
             }
 
-            state.error?.let { errRes ->
+            errorText?.let { err ->
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.errorContainer,
                 ) {
                     Text(
-                        text = stringResource(errRes),
+                        text = err,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onErrorContainer,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),

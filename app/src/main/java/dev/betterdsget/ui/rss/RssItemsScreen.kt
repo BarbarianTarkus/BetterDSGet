@@ -241,8 +241,9 @@ fun RssItemsScreen(
                     state.loading -> CircularWavyProgressIndicator(modifier = Modifier.align(Alignment.Center))
 
                     visibleItems.isEmpty() -> Text(
-                        text = state.error?.let { stringResource(it) }
-                            ?: stringResource(if (state.items.isEmpty()) R.string.rss_empty else R.string.rss_no_match),
+                        text = state.error?.let { res ->
+                            state.errorCode?.let { stringResource(res, it) } ?: stringResource(res)
+                        } ?: stringResource(if (state.items.isEmpty()) R.string.rss_empty else R.string.rss_no_match),
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (state.error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.align(Alignment.Center).padding(24.dp),

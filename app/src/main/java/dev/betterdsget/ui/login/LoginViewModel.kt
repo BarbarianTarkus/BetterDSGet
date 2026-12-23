@@ -11,6 +11,8 @@ import dev.betterdsget.dsm.DownloadStationMissingException
 import dev.betterdsget.dsm.DsmException
 import dev.betterdsget.dsm.SynoAddressParser
 import dev.betterdsget.dsm.net.CertificateChangedException
+import dev.betterdsget.ui.authErrorMessage
+import dev.betterdsget.ui.authErrorRes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -258,7 +260,7 @@ class LoginViewModel(
         this is DsmException && code in OTP_CODES
 
     private fun Exception.toErrorCode(): Int? =
-        (this as? DsmException)?.code?.takeIf { it !in MAPPED_CODES }
+        (this as? DsmException)?.let { authErrorMessage(it.code).code }
 
     private fun Exception.toMessage(): Int {
         if (generateSequence(this as Throwable) { it.cause }.any { it is CertificateChangedException }) {
@@ -266,23 +268,7 @@ class LoginViewModel(
         }
         return when (this) {
             is DownloadStationMissingException -> R.string.login_error_no_download_station
-            is DsmException -> when (code) {
-                DsmException.AUTH_INVALID_CREDENTIALS -> R.string.login_error_credentials
-                DsmException.AUTH_ACCOUNT_DISABLED -> R.string.login_error_account_disabled
-                DsmException.AUTH_NO_PERMISSION -> R.string.login_error_no_permission
-                DsmException.AUTH_OTP_REQUIRED -> R.string.login_error_otp_required
-                DsmException.AUTH_OTP_INVALID -> R.string.login_error_otp_invalid
-                DsmException.AUTH_OTP_ENFORCED -> R.string.login_error_otp_enforced
-                DsmException.AUTH_TOO_MANY_ATTEMPTS -> R.string.login_error_too_many_attempts
-                DsmException.AUTH_PASSWORD_EXPIRED,
-                DsmException.AUTH_MUST_CHANGE_PASSWORD,
-                -> R.string.login_error_password_expired
-
-                DsmException.AUTH_ACCOUNT_LOCKED -> R.string.login_error_account_locked
-                DsmException.AUTH_BLOCKED -> R.string.login_error_blocked
-                else -> R.string.login_error_server_code
-            }
-
+            is DsmException -> authErrorRes(code)
             is SSLException -> R.string.login_error_secure
             is IOException -> R.string.login_error_network
             else -> R.string.login_error_server
@@ -291,17 +277,5 @@ class LoginViewModel(
 
     private companion object {
         val OTP_CODES = setOf(DsmException.AUTH_OTP_REQUIRED, DsmException.AUTH_OTP_ENFORCED)
-        val MAPPED_CODES = setOf(
-            DsmException.AUTH_INVALID_CREDENTIALS,
-            DsmException.AUTH_ACCOUNT_DISABLED,
-            DsmException.AUTH_NO_PERMISSION,
-            DsmException.AUTH_OTP_REQUIRED,
-            DsmException.AUTH_OTP_INVALID,
-            DsmException.AUTH_OTP_ENFORCED,
-            DsmException.AUTH_TOO_MANY_ATTEMPTS,
-            DsmException.AUTH_PASSWORD_EXPIRED,
-            DsmException.AUTH_MUST_CHANGE_PASSWORD,
-            DsmException.AUTH_ACCOUNT_LOCKED,
-        )
     }
 }
