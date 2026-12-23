@@ -39,6 +39,17 @@ class LoginUiStateTest {
     }
 
     @Test
+    fun `public domain endpoint uses standard https port`() {
+        assertEquals(
+            "https://dsm.verduguez.com",
+            LoginUiState(address = "dsm.verduguez.com", secure = true).endpoint,
+        )
+        val typed = LoginUiState().withAddress("http://dsm.verduguez.com")
+        assertFalse(typed.secure)
+        assertEquals("https://dsm.verduguez.com", typed.withProtocol(true).address)
+    }
+
+    @Test
     fun `checking blocks another test`() {
         assertFalse(LoginUiState(address = "nas.local", check = ServerCheck.Checking).canTest)
         assertTrue(LoginUiState(address = "nas.local").canTest)

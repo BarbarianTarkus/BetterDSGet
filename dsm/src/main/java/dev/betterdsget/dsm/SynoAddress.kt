@@ -13,8 +13,12 @@ data class SynoAddress(
             append(if (secure) "https" else "http")
             append("://")
             append(if (':' in host) "[$host]" else host)
-            append(':')
-            append(port)
+            if (!(secure && port == SynoAddressParser.STANDARD_HTTPS_PORT) &&
+                !(!secure && port == SynoAddressParser.STANDARD_HTTP_PORT)
+            ) {
+                append(':')
+                append(port)
+            }
             if (path.isNotEmpty()) {
                 append('/')
                 append(path)
@@ -28,10 +32,13 @@ object SynoAddressParser {
     const val DEFAULT_HTTPS_PORT = 5001
     const val SRM_HTTP_PORT = 8000
     const val SRM_HTTPS_PORT = 8001
+    const val STANDARD_HTTP_PORT = 80
+    const val STANDARD_HTTPS_PORT = 443
 
     /**
      * Accepts `nas`, `nas:5001`, `https://nas:5001/dsm`, `[fe80::1]:5000` and bare IPv6.
-     * The scheme in the text wins over [secure]; a missing port falls back to the DSM default.
+     * The scheme in the text wins over [secure]; a missing port falls back to the DSM
+     * default for local names and IPs, or the standard web port for public hostnames.
      */
     fun parse(input: String, secure: Boolean = true): SynoAddress {
         var text = input.trim()
@@ -48,19 +55,16 @@ object SynoAddressParser {
         val path = if (slash >= 0) text.substring(slash + 1).trim('/') else ""
 
         val host: String
-        val port: Int
         var explicitPort: Int? = null
         when {
             authority.startsWith("[") -> {
                 val end = authority.indexOf(']')
                 host = authority.substring(1, end)
                 explicitPort = authority.substring(end + 1).removePrefix(":").toIntOrNull()
-                port = explicitPort ?: defaultPort(isSecure)
             }
 
             authority.count { it == ':' } > 1 -> {
                 host = authority
-                port = defaultPort(isSecure)
             }
 
             else -> {
@@ -71,11 +75,11 @@ object SynoAddressParser {
                 } else {
                     null
                 }
-                port = explicitPort ?: defaultPort(isSecure)
             }
         }
+        val port = explicitPort ?: defaultPort(host, isSecure)
 
-        // A typed DSM port beats the toggle: 5001/8001 mean HTTPS, 5000/8000 mean HTTP.
+        // A typed standard or DSM port beats the toggle: 443/5001/8001 mean HTTPS, 80/5000/8000 HTTP.
         if (schemeSeparator <= 0) {
             secureForPort(explicitPort)?.let { isSecure = it }
         }
@@ -88,11 +92,27 @@ object SynoAddressParser {
         )
     }
 
-    private fun defaultPort(secure: Boolean) = if (secure) DEFAULT_HTTPS_PORT else DEFAULT_HTTP_PORT
+    private fun defaultPort(host: String, secure: Boolean): Int = when {
+        usesStandardWebPorts(host) -> if (secure) STANDARD_HTTPS_PORT else STANDARD_HTTP_PORT
+        secure -> DEFAULT_HTTPS_PORT
+        else -> DEFAULT_HTTP_PORT
+    }
+
+    /** Public hostnames use 80/443 (reverse proxy); local names and IPs keep DSM's 5000/5001. */
+    private fun usesStandardWebPorts(host: String): Boolean {
+        val name = host.trim().trimEnd('.').lowercase()
+        if (name.isEmpty() || ':' in name || !name.contains('.')) return false
+        if (name.endsWith(".local") || name.endsWith(".localhost")) return false
+        val parts = name.split('.')
+        val ipv4 = parts.size == 4 && parts.all { part ->
+            part.isNotEmpty() && part.length <= 3 && part.all(Char::isDigit) && part.toInt() in 0..255
+        }
+        return !ipv4
+    }
 
     private fun secureForPort(port: Int?): Boolean? = when (port) {
-        DEFAULT_HTTPS_PORT, SRM_HTTPS_PORT -> true
-        DEFAULT_HTTP_PORT, SRM_HTTP_PORT -> false
+        STANDARD_HTTPS_PORT, DEFAULT_HTTPS_PORT, SRM_HTTPS_PORT -> true
+        STANDARD_HTTP_PORT, DEFAULT_HTTP_PORT, SRM_HTTP_PORT -> false
         else -> null
     }
 
@@ -134,6 +154,8 @@ object SynoAddressParser {
             }
         }
         val mappedPort = when (portText?.toIntOrNull()) {
+            STANDARD_HTTP_PORT, STANDARD_HTTPS_PORT ->
+                if (secure) STANDARD_HTTPS_PORT else STANDARD_HTTP_PORT
             DEFAULT_HTTP_PORT, DEFAULT_HTTPS_PORT -> if (secure) DEFAULT_HTTPS_PORT else DEFAULT_HTTP_PORT
             SRM_HTTP_PORT, SRM_HTTPS_PORT -> if (secure) SRM_HTTPS_PORT else SRM_HTTP_PORT
             else -> null
