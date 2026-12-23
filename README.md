@@ -14,8 +14,11 @@ Compose UI built for phones, foldables and tablets.
 
 ## Install
 
-[Add BetterDSGet to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2FBarbarianTarkus%2FBetterDSGet)
-to install it from GitHub releases and get automatic updates.
+[<img src="docs/assets/badge-obtainium.png" alt="Get it on Obtainium" height="60">](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2FBarbarianTarkus%2FBetterDSGet)
+
+Tap the badge on an Android device to add BetterDSGet to
+[Obtainium](https://github.com/ImranR98/Obtainium); it installs from GitHub
+releases and checks for updates automatically.
 
 ## Previews
 
