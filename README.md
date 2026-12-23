@@ -12,6 +12,11 @@ Compose UI built for phones, foldables and tablets.
 > tap-to-add, bookmarks, app passcode lock, background completion notifications,
 > and Glance home screen widgets are implemented.
 
+## Install
+
+[Add BetterDSGet to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2FBarbarianTarkus%2FBetterDSGet)
+to install it from GitHub releases and get automatic updates.
+
 ## Previews
 
 | Downloads | Task Detail | BT Search |
@@ -45,7 +50,7 @@ Compose UI built for phones, foldables and tablets.
 - Enhanced destination folder picker backed by `SYNO.Core.File` with folder search and recent folders.
 - Persisted filter (all, active, inactive and eMule tasks) and sort (name, size or progress); search by title;
   select several tasks and pause, resume or delete them in one request.
-- Shared text and opened `.torrent`/`.nzb` links land on the new-task screen.
+- Shared text and opened magnet, eD2k and `.torrent`/`.nzb` links land on the new-task screen.
 
 **Server**
 - Download, upload and per-category speed limits, default destination,
