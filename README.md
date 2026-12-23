@@ -14,11 +14,23 @@ Compose UI built for phones, foldables and tablets.
 
 ## Install
 
-[<img src="docs/assets/badge-obtainium.png" alt="Get it on Obtainium" height="60">](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2FBarbarianTarkus%2FBetterDSGet)
+[<img src="docs/assets/badge-obtainium.png" alt="Get it on Obtainium" height="60">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22dev.betterdsget%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FBarbarianTarkus%2FBetterDSGet%22%2C%22author%22%3A%22BarbarianTarkus%22%2C%22name%22%3A%22BetterDSGet%22%2C%22preferredApkIndex%22%3A-1%2C%22additionalSettings%22%3A%22%7B%5C%22autoApkFilterByArch%5C%22%3Atrue%7D%22%7D)
 
 Tap the badge on an Android device to add BetterDSGet to
 [Obtainium](https://github.com/ImranR98/Obtainium); it installs from GitHub
-releases and checks for updates automatically.
+releases, picks the APK for your device architecture and updates
+automatically.
+
+Each [release](https://github.com/BarbarianTarkus/BetterDSGet/releases)
+publishes signed APKs:
+
+| File | Use |
+|------|-----|
+| `BetterDSGet-<version>-arm64-v8a.apk` | Most phones and tablets |
+| `BetterDSGet-<version>-armeabi-v7a.apk` | Older 32-bit ARM devices |
+| `BetterDSGet-<version>-x86_64.apk` | x86_64 emulators |
+| `BetterDSGet-<version>-x86.apk` | Older x86 emulators |
+| `BetterDSGet-<version>-universal.apk` | Any supported device |
 
 ## Previews
 
